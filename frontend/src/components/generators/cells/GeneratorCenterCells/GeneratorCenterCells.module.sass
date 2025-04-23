@@ -1,0 +1,48 @@
+@use '@/SASS/blocks/vars' as *
+    
+.cellContainer
+    display: flex
+    flex-direction: column
+    align-items: center
+    gap: 1px
+    position: relative
+
+    .row
+        display: flex
+        gap: 3px
+
+.lvl-1, .lvl-2, .lvl-3, .lvl-4, .lvl-5
+    .row-1, .row-2, .row-3, .row-4, .row-5, .row-6, .row-7, .row-8, .row-9, .row-10
+        margin-top: -10px
+
+.lvl-1
+    .row-3
+        margin-left: $cellRhombusWidth + 2px
+
+    .row-5, .row-6, .row-7
+        margin-right: $cellRhombusWidth + 2px
+
+.lvl-2
+    .row-3, .row-9
+        margin-left: $cellRhombusWidth + 2px
+
+    .row-6, .row-7
+        margin-right: $cellRhombusWidth + 2px
+
+.lvl-3
+    .row-2
+        margin-left: $cellRhombusWidth + 2px
+
+    .row-6, .row-7
+        margin-right: $cellRhombusWidth + 2px
+
+.lvl-4
+    .row-4, .row-7
+        margin-right: $cellRhombusWidth + 2px
+
+.lvl-5
+    .row-4
+        margin-left: $cellRhombusWidth + 2px
+
+    .row-7, .row-8, .row-9
+        margin-right: $cellRhombusWidth + 2px

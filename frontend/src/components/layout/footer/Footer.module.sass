@@ -1,0 +1,22 @@
+@use '@/SASS/blocks/vars' as *
+    
+.footer
+    height: $footerHeight
+    border-top: 1px solid black
+    max-width: 100%
+    width: 100%
+
+    .row
+        max-width: calc( 100vw - 30% )
+        width: 100%
+        background: red
+        margin: 0 auto
+        height: 100%
+        display: flex
+        align-items: center
+        justify-content: space-between
+
+        .mainBtns, .settingsBtns
+            display: flex
+            align-items: center
+            gap: 20px

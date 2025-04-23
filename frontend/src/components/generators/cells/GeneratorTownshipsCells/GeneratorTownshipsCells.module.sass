@@ -1,0 +1,47 @@
+@use '@/SASS/blocks/vars' as *
+    
+.cellRow
+    display: flex
+    align-items: center
+    gap: 3px
+
+.row-0, .row-1, .row-2, .row-3
+    margin-top: -11px
+
+.topLeft, .topRight, .bottomLeft, .bottomRight
+    position: absolute
+    display: flex
+    flex-direction: column
+    gap: 2px
+
+.topLeft
+    left: 0
+    top: 0
+
+    .row-1, .row-3
+        margin-left: calc($cellRhombusWidth / 2 + 2px)
+
+.topRight
+    right: 0
+    top: 0
+    align-items: flex-end
+
+    .row-1, .row-3
+        margin-right: calc($cellRhombusWidth / 2 + 2px)
+
+.bottomLeft
+    left: 0
+    bottom: 0
+
+    .row-0, .row-2
+        margin-left: calc($cellRhombusWidth / 2 + 2px)
+    
+
+.bottomRight
+    right: 0
+    bottom: 0
+    align-items: flex-end
+
+    .row-0, .row-2
+        margin-right: calc($cellRhombusWidth / 2 + 2px)
+
