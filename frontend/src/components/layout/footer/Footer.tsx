@@ -5,7 +5,6 @@ import useSettingsStore from '@/store/useSettingsStore';
 const Footer = () => {
 	const { logout } = useKindeAuth();
 	const { species, speciesChange } = useSettingsStore();
-	console.log(species);
 	return (
 		<div className={styles.footer}>
 			<div className={styles.row}>

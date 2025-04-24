@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom';
 import { useEffect, useRef } from 'react';
 import { useOnClickOutside } from '@/hooks/useOnClickOutside';
 import useCircularMenuStore from '@/store/useCircularMenuStore';
+import BuildingRemove from './CircularMenuHelpers/BuildingRemove';
 
 import styles from './CircularMenu.module.sass';
 
@@ -51,7 +52,10 @@ const CircularMenu = () => {
 								<button>Улучшить</button>
 							)}
 						{CircularMenuContent && CircularMenuContent.idBuilding > 0 && (
-							<button>Снести</button>
+							<BuildingRemove
+								CircularMenuContent={CircularMenuContent}
+								onClose={closeCircularMenu}
+							/>
 						)}
 					</div>
 				)}

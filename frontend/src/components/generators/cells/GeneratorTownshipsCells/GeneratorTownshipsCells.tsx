@@ -1,13 +1,9 @@
 import { JSX } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
-import { IDataPossessions } from '@/data/dataPossessions';
+import classNames from 'classnames';
+import useTownshipsCellStore from '@/store/useTownshipsCellStore';
 
 import styles from './GeneratorTownshipsCells.module.sass';
-import classNames from 'classnames';
-
-interface IGeneratorTownshipsCells {
-	initialData: IDataPossessions;
-}
 
 const cellStructure = {
 	topLeft: [3, 2, 2, 1],
@@ -16,15 +12,22 @@ const cellStructure = {
 	bottomRight: [1, 2, 2, 3],
 };
 
-export function GeneratorTownshipsCells({
-	initialData,
-}: IGeneratorTownshipsCells): JSX.Element {
-	const townshipsCells = initialData.dataCells.townshipsCells;
+export function GeneratorTownshipsCells(): JSX.Element {
+	const { getTownshipsCellsById } = useTownshipsCellStore();
+	const townshipsCells = getTownshipsCellsById();
+
+	if (
+		!townshipsCells ||
+		!townshipsCells.cells ||
+		townshipsCells.cells.length === 0
+	) {
+		return <></>;
+	}
 
 	// Разделяем на блоки по 8 ячеек
 	const chunks = [];
-	for (let i = 0; i < townshipsCells.length; i += 8) {
-		chunks.push(townshipsCells.slice(i, i + 8));
+	for (let i = 0; i < townshipsCells.cells.length; i += 8) {
+		chunks.push(townshipsCells.cells.slice(i, i + 8));
 	}
 
 	return (

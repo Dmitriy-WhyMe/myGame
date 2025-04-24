@@ -5,13 +5,14 @@ import useCircularMenuStore from '@/store/useCircularMenuStore';
 import { buildings } from '@/constants/Buildings';
 
 import styles from './RhombusCell.module.sass';
+import useAllPossessionsStore from '@/store/useAllPossessionsStore';
 
 interface IRhombus {
 	number?: number;
 	type: 'empty' | 'active' | 'blocked' | 'township';
 	idBuilding?: number;
 	lvlBuilding?: number;
-	resourceType?: 'empty' | 'ore';
+	resourceType?: 'empty' | 'ore' | null;
 }
 
 const RhombusCell = ({
@@ -24,6 +25,13 @@ const RhombusCell = ({
 	const { species } = useSettingsStore();
 	const { openModal } = useModalStore();
 	const { openCircularMenu } = useCircularMenuStore();
+	const { getActivePossession } = useAllPossessionsStore();
+
+	// Получаем активное владение
+	const activePossession = getActivePossession();
+	const mainBuildingLevel = activePossession
+		? activePossession.lvlMainBuilding
+		: 1;
 
 	// Поиск здания по idBuilding
 	const building = idBuilding
@@ -31,7 +39,7 @@ const RhombusCell = ({
 		: null;
 
 	const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-		if (idBuilding && building) {
+		if (idBuilding && building && lvlBuilding && number) {
 			const rect = event.currentTarget.getBoundingClientRect();
 			const position = {
 				top: `${rect.top + window.scrollY - 36}px`,
@@ -40,12 +48,15 @@ const RhombusCell = ({
 
 			openCircularMenu(
 				building.id,
-				building.level,
+				lvlBuilding,
 				building.maxLevel,
 				'building',
-				position
+				position,
+				number,
+				building.title,
+				type === 'township' ? 'township' : 'center'
 			);
-		} else if (type === 'township') {
+		} else if (type === 'township' && mainBuildingLevel !== 5) {
 			openModal(
 				<p>Запрещено строить в посёлках пока ЦЗ не улучшено до 5 уровня</p>,
 				'info'

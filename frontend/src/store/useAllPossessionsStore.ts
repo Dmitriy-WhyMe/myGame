@@ -1,43 +1,18 @@
 import { create } from 'zustand';
 
-interface ICoordinate {
-	width: number;
-	longitude: number;
-	cellNumber: number;
-}
+import { ICoordinate, IPossession, TypeVisual } from '@/types/GlobalTypes';
 
-interface IPossession {
-	type: 'mainPossession' | 'defaultPossession';
-	id: number;
-	title: string;
-	visualType: 'default';
-	lvlMainBuilding: 1 | 2 | 3 | 4 | 5;
-	activePossession: boolean;
-	coordinates: ICoordinate;
-}
+import { initialPossession } from '@/InitializingDataForNewGame';
 
-type StoreState = {
+interface IAllPossessionsStore {
 	possessions: IPossession[];
-	addBuilding: (coordinates: ICoordinate) => void;
-	removeBuilding: (id: number) => void;
+	addPossession: (coordinates: ICoordinate) => void;
+	removePossession: (id: number) => void;
 	switchActivePossession: (id: number) => void;
-};
+	getActivePossession: () => IPossession | undefined;
+}
 
 const LOCAL_STORAGE_KEY = 'possessionsStore';
-
-const initialPossession: IPossession = {
-	type: 'mainPossession',
-	id: 1,
-	title: 'Столица',
-	visualType: 'default',
-	lvlMainBuilding: 1,
-	activePossession: true,
-	coordinates: {
-		width: 37,
-		longitude: 11,
-		cellNumber: 27,
-	},
-}; // Установка первого города пользователя в будущем будем генерить координаты взависимости от свободного места на карте
 
 const loadFromLocalStorage = (): IPossession[] => {
 	const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -53,17 +28,17 @@ const loadFromLocalStorage = (): IPossession[] => {
 	}
 };
 
-const useAllPossessionsStore = create<StoreState>((set) => ({
+const useAllPossessionsStore = create<IAllPossessionsStore>((set) => ({
 	possessions: loadFromLocalStorage(),
 	//Для добавления нового владения - колонизации земли, передаём только координаты где основать
-	addBuilding: (coordinates) => {
+	addPossession: (coordinates) => {
 		set((state) => {
 			const newId = state.possessions.length + 1;
 			const newPossession: IPossession = {
 				type: 'defaultPossession',
 				id: newId,
 				title: 'Новый город',
-				visualType: 'default',
+				visualType: TypeVisual.default,
 				lvlMainBuilding: 1,
 				activePossession: false,
 				coordinates: coordinates,
@@ -77,7 +52,7 @@ const useAllPossessionsStore = create<StoreState>((set) => ({
 		});
 	},
 	// Для удаления владения по id
-	removeBuilding: (id) =>
+	removePossession: (id) =>
 		set((state) => {
 			const updatedPossessions = state.possessions.filter(
 				(possession) => possession.id !== id
@@ -104,6 +79,12 @@ const useAllPossessionsStore = create<StoreState>((set) => ({
 			);
 			return { possessions: updatedPossessions };
 		}),
+
+	// Функция для получения текущего активного владения
+	getActivePossession: (): IPossession | undefined => {
+		const state = useAllPossessionsStore.getState();
+		return state.possessions.find((possession) => possession.activePossession);
+	},
 }));
 
 export default useAllPossessionsStore;

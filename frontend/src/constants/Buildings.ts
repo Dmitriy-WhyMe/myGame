@@ -5,7 +5,6 @@ interface Building {
 	type: string; // Тип здания
 	resource?: 'ore' | 'wood' | 'gold'; // Ресурс
 	buildingLocation: ['main', 'township']; // Где можно строить в центре или в посёлке
-	level: number; // Текущий уровень
 	maxLevel: number; // Максимальный уровень
 	levels: Array<{
 		level: number; // Уровень
@@ -29,7 +28,6 @@ export const buildings: Building[] = [
 		type: 'Добывающее',
 		resource: 'gold',
 		buildingLocation: ['main', 'township'],
-		level: 1,
 		maxLevel: 5,
 		levels: [
 			{
@@ -76,7 +74,6 @@ export const buildings: Building[] = [
 		type: 'Добывающее',
 		resource: 'wood',
 		buildingLocation: ['main', 'township'],
-		level: 1,
 		maxLevel: 5,
 		levels: [
 			{
@@ -123,7 +120,6 @@ export const buildings: Building[] = [
 		type: 'Добывающее',
 		resource: 'ore',
 		buildingLocation: ['main', 'township'],
-		level: 1,
 		maxLevel: 5,
 		levels: [
 			{

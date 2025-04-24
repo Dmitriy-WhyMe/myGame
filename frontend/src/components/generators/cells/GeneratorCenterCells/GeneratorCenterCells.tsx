@@ -2,19 +2,15 @@ import { JSX } from 'react';
 
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
 import CentralBuilding from '@/components/shared/CentralBuilding/CentralBuilding';
+import useAllPossessionsStore from '@/store/useAllPossessionsStore';
+import useCenterCellsStore from '@/store/useCenterCellsStore';
 
 import {
 	emptyCellsMap,
 	rowCounts,
 } from '@/constants/ConstGeneratorCenterCells';
 
-import { IDataPossessions } from '@/data/dataPossessions';
-
 import styles from './GeneratorCenterCells.module.sass';
-
-interface IGeneratorCenterCells {
-	initalData: IDataPossessions;
-}
 
 const isEmptyCell = (
 	mainBuildingLevel: 1 | 2 | 3 | 4 | 5,
@@ -29,30 +25,41 @@ const isEmptyCell = (
 	);
 };
 
-export function GeneratorCenterCells({
-	initalData,
-}: IGeneratorCenterCells): JSX.Element {
-	const rows = rowCounts[initalData.lvlMainBuilding] || [];
+export function GeneratorCenterCells(): JSX.Element {
+	const { getActivePossession } = useAllPossessionsStore();
+	const { getCenterCellById } = useCenterCellsStore();
+
+	// Получаем активное владение
+	const activePossession = getActivePossession();
+	const mainBuildingLevel = activePossession
+		? activePossession.lvlMainBuilding
+		: 1;
+	const rows = rowCounts[mainBuildingLevel] || [];
 	let cellCounter = 1;
+	const centerCells = getCenterCellById();
+
+	if (!centerCells || !centerCells.cells || centerCells.cells.length === 0) {
+		return <></>;
+	}
 
 	return (
 		<div
 			className={`${styles.cellContainer} ${
-				styles[`lvl-${initalData.lvlMainBuilding}`]
+				styles[`lvl-${mainBuildingLevel}`]
 			}`}
 		>
-			<CentralBuilding mainBuildingLevel={initalData.lvlMainBuilding} />
+			<CentralBuilding />
 			{rows.map((cellCount, rowIndex) => (
 				<div
 					key={rowIndex}
 					className={`${styles.row} ${styles[`row-${rowIndex}`]}`}
 				>
 					{Array.from({ length: cellCount }, (_, cellIndex) => {
-						if (isEmptyCell(initalData.lvlMainBuilding, rowIndex, cellIndex)) {
+						if (isEmptyCell(mainBuildingLevel, rowIndex, cellIndex)) {
 							return <RhombusCell key={cellIndex} type={'empty'} />;
 						}
 						const cellNumber = cellCounter++;
-						const cellData = initalData.dataCells.centerCells.find(
+						const cellData = centerCells.cells.find(
 							(data) => data.numberCell === cellNumber
 						);
 

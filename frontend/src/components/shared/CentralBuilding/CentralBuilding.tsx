@@ -1,15 +1,20 @@
 import useSettingsStore from '@/store/useSettingsStore';
-import classNames from 'classnames';
-import styles from './CentralBuilding.module.sass';
 import useCircularMenuStore from '@/store/useCircularMenuStore';
+import useAllPossessionsStore from '@/store/useAllPossessionsStore';
+import classNames from 'classnames';
 
-interface ICentralBuilding {
-	mainBuildingLevel: 1 | 2 | 3 | 4 | 5;
-}
+import styles from './CentralBuilding.module.sass';
 
-const CentralBuilding = ({ mainBuildingLevel }: ICentralBuilding) => {
+const CentralBuilding = () => {
 	const { species } = useSettingsStore();
 	const { openCircularMenu } = useCircularMenuStore();
+	const { getActivePossession } = useAllPossessionsStore();
+
+	// Получаем активное владение
+	const activePossession = getActivePossession();
+	const mainBuildingLevel = activePossession
+		? activePossession.lvlMainBuilding
+		: 1;
 
 	// Определяем класс для главного здания по mainBuildingLevel
 	const mainClass = classNames(styles.mainClass, {
