@@ -1,0 +1,47 @@
+@use '@/SASS/blocks/vars' as *
+
+.tabs
+    display: flex
+    align-items: center
+    background: $gray
+    height: 40px
+    width: 100%
+    margin-bottom: $const-base
+    padding: 0 $const-base
+
+    >button
+        height: 100%
+        width: 100%
+        padding: 0 $const-base
+        font-size: $text-xl
+
+.tabContet
+    width: 100%
+    display: flex
+    gap: $const-base
+    margin-bottom: $const-base
+
+    >button
+        width: 70px
+        height: 70px
+        display: flex
+        align-items: center
+        justify-content: center
+        background: $gray
+
+.info
+    h4
+        font-size: $text-xl
+        margin-bottom: $const-xs
+
+    p
+        font-size: $text-base
+        display: flex
+        align-items: center
+        gap: 6px
+
+    .btns
+        display: flex
+        align-items: center
+        gap: $const-xs
+        margin-top: $const-xs

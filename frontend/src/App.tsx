@@ -7,16 +7,16 @@ import Modal from './components/ui/Modal/Modal';
 import CircularMenu from './components/ui/CircularMenu/CircularMenu';
 
 function App() {
-	const { isAuthenticated } = useKindeAuth();
-	if (!isAuthenticated) return <Navigate to='/auth' />;
+  const { isAuthenticated } = useKindeAuth();
+  if (!isAuthenticated) return <Navigate to="/auth" />;
 
-	return (
-		<MainLayout type='Advanced'>
-			<MainScreen />
-			<Modal />
-			<CircularMenu />
-		</MainLayout>
-	);
+  return (
+    <MainLayout type="Advanced">
+      <MainScreen />
+      <Modal />
+      <CircularMenu />
+    </MainLayout>
+  );
 }
 
 export default App;

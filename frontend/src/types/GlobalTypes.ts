@@ -1,43 +1,69 @@
+import { ResourceType } from './ResourceTypes';
+
 // Перечень визуального отображения замка на карте
 export enum TypeVisual {
-	'default',
+  'default',
 }
 
 // Перечень месторожднеий в клетке
 export enum TypeResourceCell {
-	'Ore',
-	null,
+  'Ore' = 'ore',
+  null = 'null',
 }
 
 // Перечень типов зданий
 export enum TypeBuilding {
-	'Extraction',
-	null,
+  'Extraction' = 'Extraction',
+  null = 'null',
 }
 
 // Интерфейс для ячейки
 export interface ICellData {
-	numberCell: number;
-	idBuilding: number;
-	lvlBuilding: number;
-	typeBuilding: TypeBuilding;
-	resourceType: TypeResourceCell;
+  numberCell: number;
+  idBuilding: number;
+  lvlBuilding: number;
+  typeBuilding: TypeBuilding;
+  resourceType: TypeResourceCell;
 }
 
 // Интерфейс для координат
 export interface ICoordinate {
-	width: number;
-	longitude: number;
-	cellNumber: number;
+  width: number;
+  longitude: number;
+  cellNumber: number;
 }
 
 // Интерфейс для главного здания
 export interface IPossession {
-	type: 'mainPossession' | 'defaultPossession';
-	id: number;
-	title: string;
-	visualType: TypeVisual;
-	lvlMainBuilding: 1 | 2 | 3 | 4 | 5;
-	activePossession: boolean;
-	coordinates: ICoordinate;
+  type: 'mainPossession' | 'defaultPossession';
+  id: number;
+  title: string;
+  visualType: TypeVisual;
+  lvlMainBuilding: 1 | 2 | 3 | 4 | 5;
+  activePossession: boolean;
+  coordinates: ICoordinate;
+}
+
+export interface IConstructionСost {
+  ore: number;
+  wood: number;
+  gold: number;
+  population: number;
+}
+
+export interface Building {
+  id: number;
+  title: string; // Название
+  imageUrl: string;
+  type: string; // Тип здания
+  resource?: ResourceType; // Ресурс
+  buildingLocation: ['main', 'township']; // Где можно строить в центре или в посёлке
+  maxLevel: number; // Максимальный уровень
+  levels: Array<{
+    level: number; // Уровень
+    upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
+    extractionSpeed?: number; //Скорость добычи единиц в час
+    numberOfWorkers?: number; // Требуемое количество рабочих
+    сonstructionСost: IConstructionСost; // Цена строительства/улучшения
+  }>;
 }
