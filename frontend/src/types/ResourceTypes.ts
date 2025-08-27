@@ -8,6 +8,7 @@ export enum ResourceType {
 interface Resource {
   count: number;
   productionPerHour: number;
+  accumulated?: number;
 }
 
 export interface Resources {

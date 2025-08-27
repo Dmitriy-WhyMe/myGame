@@ -17,6 +17,16 @@ export enum TypeBuilding {
   null = 'null',
 }
 
+export enum BuildingLocation {
+  'Main' = 'Main',
+  'Township' = 'Township',
+}
+
+export enum StatusBuilding {
+  'Сonstruction' = 'Сonstruction',
+  'Improvements' = 'Improvements',
+}
+
 // Интерфейс для ячейки
 export interface ICellData {
   numberCell: number;
@@ -24,6 +34,7 @@ export interface ICellData {
   lvlBuilding: number;
   typeBuilding: TypeBuilding;
   resourceType: TypeResourceCell;
+  status: StatusBuilding | null;
 }
 
 // Интерфейс для координат
@@ -55,9 +66,9 @@ export interface Building {
   id: number;
   title: string; // Название
   imageUrl: string;
-  type: string; // Тип здания
+  type: TypeBuilding; // Тип здания
   resource?: ResourceType; // Ресурс
-  buildingLocation: ['main', 'township']; // Где можно строить в центре или в посёлке
+  buildingLocation: BuildingLocation; // Где можно строить в центре или в посёлке
   maxLevel: number; // Максимальный уровень
   levels: Array<{
     level: number; // Уровень

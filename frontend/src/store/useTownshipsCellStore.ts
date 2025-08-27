@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useAllPossessionsStore, useResourcesStore } from './stores';
 import { initialTownshipsCells } from '@/InitializingDataForNewGame';
-import { ICellData, TypeBuilding } from '@/types/GlobalTypes';
+import { ICellData, StatusBuilding, TypeBuilding } from '@/types/GlobalTypes';
 
 interface ITownshipCell {
   id: number;
@@ -16,8 +16,14 @@ interface ITownshipsCellsStore {
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
+    statusBuilding: StatusBuilding | null,
+    idPossession: number,
   ) => void; // Функция для строительства здания на определённой ячейке
-  buildingImprovements: (numberCell: number, newLvlBuilding: number) => void; // Функция улучшения здания на определённой ячейке
+  buildingImprovements: (
+    numberCell: number,
+    newLvlBuilding: number,
+    idPossession: number,
+  ) => void; // Функция улучшения здания на определённой ячейке
   buildingRemove: (numberCell: number) => void; // Функция удаления здания на определённой ячейке
 }
 
@@ -66,24 +72,32 @@ const useTownshipsCellStore = create<ITownshipsCellsStore>((set, get) => ({
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
+    statusBuilding: StatusBuilding | null,
+    idPossession: number,
   ) => {
     updateBuilding(get, set, numberCell, (cellData) => {
       cellData.idBuilding = newIdBuilding;
       cellData.lvlBuilding = 1; // Обновляем уровень на 1
       cellData.typeBuilding = typeBuilding;
+      cellData.status = statusBuilding;
     });
 
     // Для обновления добычи в час
-    if (typeBuilding === TypeBuilding.Extraction) {
-      useResourcesStore.getState().updateProductionPerHour();
+    if (statusBuilding === null && typeBuilding === TypeBuilding.Extraction) {
+      useResourcesStore.getState().updateProductionPerHour(idPossession);
     }
   },
-  buildingImprovements: (numberCell: number, newLvlBuilding: number) => {
+  buildingImprovements: (
+    numberCell: number,
+    newLvlBuilding: number,
+    idPossession: number,
+  ) => {
     updateBuilding(get, set, numberCell, (cellData) => {
       cellData.lvlBuilding = newLvlBuilding;
+      cellData.status = null;
     });
     // Для обновления добычи в час
-    useResourcesStore.getState().updateProductionPerHour();
+    useResourcesStore.getState().updateProductionPerHour(idPossession);
   },
   buildingRemove: (numberCell: number) => {
     updateBuilding(get, set, numberCell, (cellData) => {
@@ -91,8 +105,12 @@ const useTownshipsCellStore = create<ITownshipsCellsStore>((set, get) => ({
       cellData.lvlBuilding = 0;
       cellData.typeBuilding = TypeBuilding.null;
     });
+
     // Для обновления добычи в час
-    useResourcesStore.getState().updateProductionPerHour();
+    const activePossession = useAllPossessionsStore.getState().getActivePossession();
+    if (activePossession) {
+      useResourcesStore.getState().updateProductionPerHour(activePossession.id);
+    }
   },
 }));
 

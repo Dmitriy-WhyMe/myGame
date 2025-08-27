@@ -1,6 +1,7 @@
 @use '@/SASS/blocks/vars' as *
 
 .tabs
+    min-width: 600px
     display: flex
     align-items: center
     background: $gray
@@ -16,6 +17,7 @@
         font-size: $text-xl
 
 .tabContet
+    min-width: 600px
     width: 100%
     display: flex
     gap: $const-base
@@ -30,9 +32,20 @@
         background: $gray
 
 .info
-    h4
-        font-size: $text-xl
+    min-width: 600px
+    width: 100%
+
+    .row
+        display: flex
+        align-items: center
+        gap: $const-xs
         margin-bottom: $const-xs
+
+        h4
+            font-size: $text-xl
+
+        p
+            color: $warning
 
     p
         font-size: $text-base

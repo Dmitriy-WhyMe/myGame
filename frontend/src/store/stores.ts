@@ -5,6 +5,7 @@ import useModalStore from './useModalStore';
 import useResourcesStore from './useResourcesStore';
 import useSettingsStore from './useSettingsStore';
 import useTownshipsCellStore from './useTownshipsCellStore';
+import useQueueConstructionImprovementsStore from './useQueueConstructionImprovementsStore';
 
 export {
   useAllPossessionsStore,
@@ -14,4 +15,5 @@ export {
   useResourcesStore,
   useSettingsStore,
   useTownshipsCellStore,
+  useQueueConstructionImprovementsStore,
 };

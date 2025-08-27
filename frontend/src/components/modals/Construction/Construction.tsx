@@ -4,16 +4,15 @@ import { useActivePossessionId } from '@/hooks/useActivePossessionId';
 import { hasSufficientResources } from '@/helpers/hasSufficientResources';
 
 import {
-  useCenterCellsStore,
   useModalStore,
+  useQueueConstructionImprovementsStore,
   useResourcesStore,
-  useTownshipsCellStore,
 } from '@/store/stores';
 import { Button } from '@/components/ui/button/Button';
 
 import { BuildingsExtraction } from '@/constants/Buildings/BuildingsExtraction';
 
-import { TypeBuilding } from '@/types/GlobalTypes';
+import { StatusBuilding, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
 import styles from './Construction.module.sass';
@@ -25,72 +24,36 @@ interface IConstructionProps {
 
 const Construction = ({ number, type }: IConstructionProps) => {
   const { closeModal } = useModalStore();
-  const { buildingСonstruction: buildingСonstructionCenter } = useCenterCellsStore();
-  const { buildingСonstruction: buildingСonstructionTownship } = useTownshipsCellStore();
-  const { resourceObjects, decrement, updateProductionPerHour } = useResourcesStore();
+  const { addToQueue } = useQueueConstructionImprovementsStore();
+  const { resourceObjects, decrement } = useResourcesStore();
 
   const { activeTab, setActiveTab } = useTabs(TypeBuilding.Extraction);
   const IdActivePossession = useActivePossessionId();
   const [activeBuilding, setActiveBuilding] = useState(BuildingsExtraction[0]);
 
+  const constructionCost = activeBuilding.levels[0].сonstructionСost;
+  const resources = resourceObjects[0].resources;
+
   const construct = () => {
-    if (!number) return;
+    if (!number || !hasSufficientResources(resources, constructionCost)) return;
 
-    const constructionCost = activeBuilding.levels[0].сonstructionСost;
-    const resources = resourceObjects[0].resources;
+    const { gold, wood, ore } = activeBuilding.levels[0].сonstructionСost;
 
-    if (type === 'center' && hasSufficientResources(resources, constructionCost)) {
-      // Для строительства в центре
-      decrement(
-        IdActivePossession,
-        ResourceType.Gold,
-        activeBuilding.levels[0].сonstructionСost.gold,
-      );
-      decrement(
-        IdActivePossession,
-        ResourceType.Wood,
-        activeBuilding.levels[0].сonstructionСost.wood,
-      );
-      decrement(
-        IdActivePossession,
-        ResourceType.Ore,
-        activeBuilding.levels[0].сonstructionСost.ore,
-      );
-      buildingСonstructionCenter(
-        number,
-        activeBuilding.id,
-        activeBuilding.type as TypeBuilding,
-      );
-      updateProductionPerHour();
-      closeModal();
-    } else if (
-      type === 'township' &&
-      hasSufficientResources(resources, constructionCost)
-    ) {
-      // Для строительства в посёлках
-      decrement(
-        IdActivePossession,
-        ResourceType.Gold,
-        activeBuilding.levels[0].сonstructionСost.gold,
-      );
-      decrement(
-        IdActivePossession,
-        ResourceType.Wood,
-        activeBuilding.levels[0].сonstructionСost.wood,
-      );
-      decrement(
-        IdActivePossession,
-        ResourceType.Ore,
-        activeBuilding.levels[0].сonstructionСost.ore,
-      );
-      updateProductionPerHour();
-      buildingСonstructionTownship(
-        number,
-        activeBuilding.id,
-        activeBuilding.type as TypeBuilding,
-      );
-      closeModal();
+    decrement(IdActivePossession, ResourceType.Gold, gold);
+    decrement(IdActivePossession, ResourceType.Wood, wood);
+    decrement(IdActivePossession, ResourceType.Ore, ore);
+
+    if (type === 'center' || type === 'township') {
+      addToQueue({
+        idBuilding: activeBuilding.id,
+        cellNumber: number,
+        buildingLocation: type,
+        typeBuilding: activeBuilding.type as TypeBuilding,
+        upgradeTime: activeBuilding.levels[0].upgradeTime * 20,
+        status: StatusBuilding.Сonstruction,
+      });
     }
+    closeModal();
   };
 
   return (
@@ -109,7 +72,13 @@ const Construction = ({ number, type }: IConstructionProps) => {
           ))}
       </div>
       <div className={styles.info}>
-        <h4>{activeBuilding.title}</h4>
+        <div className={styles.row}>
+          <h4>{activeBuilding.title}</h4>
+          {!hasSufficientResources(resources, constructionCost) && (
+            <p>Недостаточно ресурсов для строительства</p>
+          )}
+        </div>
+
         <p>
           Необходимо:
           {activeBuilding.levels[0].сonstructionСost?.gold > 0 && (

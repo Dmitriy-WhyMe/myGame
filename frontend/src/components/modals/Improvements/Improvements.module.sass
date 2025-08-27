@@ -1,0 +1,39 @@
+@use '@/SASS/blocks/vars' as *
+
+.modal
+    min-width: 600px
+    width: 100%
+    background: $gray
+    display: flex
+    flex-direction: column
+    justify-content: center
+    align-items: center
+
+    >h4
+        font-size: $text-lg
+        margin-bottom: $const-base
+
+    .items
+        display: flex
+        align-items: center
+        gap: 40px
+        margin-bottom: $const-xl
+
+        .item
+            >p
+                margin-bottom: $const-xs
+
+    .info
+        display: flex
+        align-items: center
+        gap: 10px
+        margin-bottom: $const-xs
+
+    .warning
+        color: $warning
+
+    .btns
+        display: flex
+        align-items: center
+        gap: $const-xs
+        margin-top: $const-xs

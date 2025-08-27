@@ -43,7 +43,7 @@ export function GeneratorCenterCells(): JSX.Element {
         <div key={rowIndex} className={`${styles.row} ${styles[`row-${rowIndex}`]}`}>
           {Array.from({ length: cellCount }, (_, cellIndex) => {
             if (isEmptyCell(mainBuildingLevel, rowIndex, cellIndex)) {
-              return <RhombusCell key={cellIndex} type={'empty'} />;
+              return <RhombusCell key={cellIndex} type={'empty'} status={null} />;
             }
             const cellNumber = cellCounter++;
             const cellData = centerCells.cells.find(
@@ -60,11 +60,19 @@ export function GeneratorCenterCells(): JSX.Element {
                   idBuilding={cellData.idBuilding}
                   lvlBuilding={cellData.lvlBuilding}
                   resourceType={cellData.resourceType}
+                  status={cellData.status}
                 />
               );
             } else {
               // Если данных для ячейки нет, просто отрисовываем активную ячейку без дополнительных данных
-              return <RhombusCell key={cellNumber} type={'center'} number={cellNumber} />;
+              return (
+                <RhombusCell
+                  key={cellNumber}
+                  type={'center'}
+                  number={cellNumber}
+                  status={null}
+                />
+              );
             }
           })}
         </div>

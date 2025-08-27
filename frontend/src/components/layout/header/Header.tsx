@@ -14,34 +14,34 @@ const Header = () => {
   const { resourceObjects, startProduction, stopProduction } = useResourcesStore();
 
   useEffect(() => {
-    // начало производства при монтировании
+    // Start production when component mounts
     startProduction(IdActivePossession, ResourceType.Gold);
     startProduction(IdActivePossession, ResourceType.Wood);
     startProduction(IdActivePossession, ResourceType.Ore);
-    return () => stopProduction(IdActivePossession); // остановка при размонтировании
+
+    return () => {
+      stopProduction(IdActivePossession);
+    };
   }, []);
+
+  // Safely get resources count
+  const getResourceCount = (resourceType: ResourceType) => {
+    if (!resourceObjects[IdActivePossession - 1]) return 0;
+    return resourceObjects[IdActivePossession - 1].resources[resourceType]?.count || 0;
+  };
 
   return (
     <div className={styles.header}>
       <div className={styles.row}>
         <div className={styles.resources}>
           <div className={styles.item}>
-            Золото:{' '}
-            <span>
-              {resourceObjects[IdActivePossession - 1].resources.gold.count.toFixed(0)}
-            </span>
+            Золото: <span>{getResourceCount(ResourceType.Gold).toFixed(0)}</span>
           </div>
           <div className={styles.item}>
-            Дерево:{' '}
-            <span>
-              {resourceObjects[IdActivePossession - 1].resources.wood.count.toFixed(0)}
-            </span>
+            Дерево: <span>{getResourceCount(ResourceType.Wood).toFixed(0)}</span>
           </div>
           <div className={styles.item}>
-            Руда:{' '}
-            <span>
-              {resourceObjects[IdActivePossession - 1].resources.ore.count.toFixed(0)}
-            </span>
+            Руда: <span>{getResourceCount(ResourceType.Ore).toFixed(0)}</span>
           </div>
         </div>
         <p>Пользователь: {user?.familyName + ' ' + user?.givenName}</p>

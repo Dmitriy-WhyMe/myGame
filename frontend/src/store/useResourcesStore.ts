@@ -16,11 +16,12 @@ interface ResourcesState {
   resourceObjects: ResourceObject[];
   increment: (id: number, type: ResourceType, count: number) => void; //Выдача ресурсов
   decrement: (id: number, type: ResourceType, count: number) => void; //Отнятие ресурсов
-  startProduction: (id: number, type: ResourceType) => void; //Для начала производства
-  stopProduction: (id: number) => void; //Для остановки производства
+  startProduction: (id: number, type: ResourceType) => void; //Для начала производства, id - Владения
+  stopProduction: (id: number) => void; //Для остановки производства, id - Владения
   addResourceObject: () => void; //Добавление ресурсов к владению при создании нового
   removeResourceObject: (id: number) => void; //Удаление ресурсов у владения при сносе владения
-  updateProductionPerHour: () => void; // Для обновления производства ресурсов в час
+  updateProductionPerHour: (id: number) => void;
+  updateProductionPerHourAll: () => void; // Для обновления производства ресурсов в час
 }
 
 const LOCAL_STORAGE_KEY = 'resourcesStore';
@@ -56,20 +57,25 @@ const useResourcesStore = create<ResourcesState>((set) => {
       };
     }
 
-    if (productionIntervals[id][type]) return; // предотвращаем множественные запуски
-
-    const resourceIndex = resourceObjects.findIndex((obj) => obj.id === id);
-    const productionRate =
-      resourceObjects[resourceIndex].resources[type].productionPerHour;
-    const productionPerTenSecond = productionRate / 360; // обновляем каждые 10 секунд
-
-    let accumulated = 0;
+    if (productionIntervals[id][type]) {
+      clearInterval(productionIntervals[id][type]!); // Очищаем существующий интервал
+    }
 
     productionIntervals[id][type] = setInterval(() => {
-      accumulated += productionPerTenSecond;
-
       set((state) => {
-        const toAdd = Math.floor(accumulated);
+        const resourceIndex = state.resourceObjects.findIndex((obj) => obj.id === id);
+        if (resourceIndex === -1) return state;
+
+        const productionRate =
+          state.resourceObjects[resourceIndex].resources[type].productionPerHour;
+        const productionPerTenSecond = productionRate / 360;
+
+        // Используем предыдущее значение accumulated из состояния
+        const currentAccumulated =
+          state.resourceObjects[resourceIndex].resources[type].accumulated || 0;
+        const newAccumulated = currentAccumulated + productionPerTenSecond;
+        const toAdd = Math.floor(newAccumulated);
+
         if (toAdd > 0) {
           const newResources = {
             ...state.resourceObjects[resourceIndex],
@@ -78,19 +84,34 @@ const useResourcesStore = create<ResourcesState>((set) => {
               [type]: {
                 ...state.resourceObjects[resourceIndex].resources[type],
                 count: state.resourceObjects[resourceIndex].resources[type].count + toAdd,
+                accumulated: newAccumulated % 1, // Сохраняем дробную часть
               },
             },
           };
 
-          accumulated %= 1; // оставляем дробную часть
           const newResourceObjects = [...state.resourceObjects];
           newResourceObjects[resourceIndex] = newResources;
           saveResourceObjects(newResourceObjects);
           return { resourceObjects: newResourceObjects };
         }
-        return state;
+
+        // Если не добавили ресурсы, но нужно сохранить accumulated
+        const newResources = {
+          ...state.resourceObjects[resourceIndex],
+          resources: {
+            ...state.resourceObjects[resourceIndex].resources,
+            [type]: {
+              ...state.resourceObjects[resourceIndex].resources[type],
+              accumulated: newAccumulated,
+            },
+          },
+        };
+
+        const newResourceObjects = [...state.resourceObjects];
+        newResourceObjects[resourceIndex] = newResources;
+        return { resourceObjects: newResourceObjects };
       });
-    }, 10000); // обновляем каждые 10 секунд
+    }, 10000);
   };
 
   const stopProduction = (id: number) => {
@@ -123,8 +144,13 @@ const useResourcesStore = create<ResourcesState>((set) => {
     set({ resourceObjects: newResourceObjects });
   };
 
-  const updateProductionPerHour = () => {
+  const updateProductionPerHour = (id: number) => {
     set((state) => {
+      const resourceIndex = state.resourceObjects.findIndex((obj) => obj.id === id);
+      if (resourceIndex === -1) return state;
+
+      stopProduction(id - 1);
+
       const getCenterCellById = useCenterCellsStore.getState().getCenterCellById();
       const getTownshipsCellsById = useTownshipsCellStore
         .getState()
@@ -136,50 +162,109 @@ const useResourcesStore = create<ResourcesState>((set) => {
         [ResourceType.Ore]: 0,
       };
 
+      const processExtractionCells = (cells: ICellData[]) => {
+        cells
+          .filter((cell) => cell.typeBuilding === 'Extraction')
+          .forEach((cell: ICellData) => {
+            const buildingData = BuildingsExtraction.find(
+              (building) => building.id === cell.idBuilding,
+            );
+
+            const levelData = buildingData?.levels.find(
+              (level) => level.level === cell.lvlBuilding,
+            );
+
+            if (buildingData?.resource && levelData?.extractionSpeed) {
+              resourceProductionMap[buildingData.resource] += levelData.extractionSpeed;
+            }
+          });
+      };
+
+      if (getCenterCellById && getCenterCellById.id === id) {
+        processExtractionCells(getCenterCellById.cells);
+      } else if (getTownshipsCellsById && getTownshipsCellsById.id === id) {
+        processExtractionCells(getTownshipsCellsById.cells);
+      }
+
+      const updatedResourceObject = {
+        ...state.resourceObjects[resourceIndex],
+        resources: {
+          [ResourceType.Gold]: {
+            ...state.resourceObjects[resourceIndex].resources[ResourceType.Gold],
+            productionPerHour: resourceProductionMap[ResourceType.Gold],
+          },
+          [ResourceType.Wood]: {
+            ...state.resourceObjects[resourceIndex].resources[ResourceType.Wood],
+            productionPerHour: resourceProductionMap[ResourceType.Wood],
+          },
+          [ResourceType.Ore]: {
+            ...state.resourceObjects[resourceIndex].resources[ResourceType.Ore],
+            productionPerHour: resourceProductionMap[ResourceType.Ore],
+          },
+        },
+      };
+
+      const newResourceObjects = [...state.resourceObjects];
+      newResourceObjects[resourceIndex] = updatedResourceObject;
+      saveResourceObjects(newResourceObjects);
+
+      setTimeout(() => {
+        Object.values(ResourceType).forEach((type) => {
+          if (updatedResourceObject.resources[type].productionPerHour > 0) {
+            startProduction(id - 1, type);
+          }
+        });
+      }, 0);
+
+      return { resourceObjects: newResourceObjects };
+    });
+  };
+
+  const updateProductionPerHourAll = () => {
+    set((state) => {
+      // 1. Останавливаем все текущие производства
+      state.resourceObjects.forEach((obj) => stopProduction(obj.id));
+
+      const getCenterCellById = useCenterCellsStore.getState().getCenterCellById();
+      const getTownshipsCellsById = useTownshipsCellStore
+        .getState()
+        .getTownshipsCellsById();
+
+      // Инициализируем карту производства
+      const resourceProductionMap: Record<ResourceType, number> = {
+        [ResourceType.Gold]: 0,
+        [ResourceType.Wood]: 300, // Базовое производство древесины
+        [ResourceType.Ore]: 0,
+      };
+
+      // Функция для обработки клеток добычи
+      const processExtractionCells = (cells: ICellData[]) => {
+        cells
+          .filter((cell) => cell.typeBuilding === 'Extraction')
+          .forEach((cell: ICellData) => {
+            const buildingData = BuildingsExtraction.find(
+              (building) => building.id === cell.idBuilding,
+            );
+
+            const levelData = buildingData?.levels.find(
+              (level) => level.level === cell.lvlBuilding,
+            );
+
+            if (buildingData?.resource && levelData?.extractionSpeed) {
+              resourceProductionMap[buildingData.resource] += levelData.extractionSpeed;
+            }
+          });
+      };
+
+      // Обрабатываем клетки центра и посёлков
       if (getCenterCellById) {
-        const centerExtractionCells = getCenterCellById.cells.filter(
-          (cell: ICellData) => cell.typeBuilding === 'Extraction',
-        );
-
-        centerExtractionCells.forEach((cell: ICellData) => {
-          const buildingData = BuildingsExtraction.find(
-            (building) => building.id === cell.idBuilding,
-          );
-
-          if (buildingData) {
-            const levelData = buildingData.levels.find(
-              (level) => level.level === cell.lvlBuilding,
-            );
-
-            if (levelData && buildingData.resource && levelData.extractionSpeed) {
-              resourceProductionMap[buildingData.resource] += levelData.extractionSpeed;
-            }
-          }
-        });
+        processExtractionCells(getCenterCellById.cells);
       }
-
       if (getTownshipsCellsById) {
-        const townshipExtractionCells = getTownshipsCellsById.cells.filter(
-          (cell: ICellData) => cell.typeBuilding === 'Extraction',
-        );
-
-        townshipExtractionCells.forEach((cell: ICellData) => {
-          const buildingData = BuildingsExtraction.find(
-            (building) => building.id === cell.idBuilding,
-          );
-
-          if (buildingData) {
-            const levelData = buildingData.levels.find(
-              (level) => level.level === cell.lvlBuilding,
-            );
-
-            if (levelData && buildingData.resource && levelData.extractionSpeed) {
-              resourceProductionMap[buildingData.resource] += levelData.extractionSpeed;
-            }
-          }
-        });
+        processExtractionCells(getTownshipsCellsById.cells);
       }
 
+      // Обновляем объекты ресурсов
       const newResourceObjects = state.resourceObjects.map((obj) => ({
         ...obj,
         resources: {
@@ -199,6 +284,18 @@ const useResourcesStore = create<ResourcesState>((set) => {
       }));
 
       saveResourceObjects(newResourceObjects);
+
+      // 2. Перезапускаем производство после обновления состояния
+      setTimeout(() => {
+        state.resourceObjects.forEach((obj) => {
+          Object.values(ResourceType).forEach((type) => {
+            if (obj.resources[type].productionPerHour > 0) {
+              startProduction(obj.id, type);
+            }
+          });
+        });
+      }, 0);
+
       return { resourceObjects: newResourceObjects };
     });
   };
@@ -257,6 +354,7 @@ const useResourcesStore = create<ResourcesState>((set) => {
     addResourceObject,
     removeResourceObject,
     updateProductionPerHour,
+    updateProductionPerHourAll,
   };
 });
 
