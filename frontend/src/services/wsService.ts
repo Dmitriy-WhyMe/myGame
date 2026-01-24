@@ -1,3 +1,4 @@
+// services/wsService.ts
 export interface WSMessage {
   type: string;
   data?: any;
@@ -33,7 +34,8 @@ class WSService {
       console.log('✅ Подключено');
       this.reconnectAttempts = 0;
       this.notifyConnectionChange(true);
-      setTimeout(() => this.send('get-resources'), 100);
+      // Запрашиваем полное состояние игры вместо только ресурсов
+      setTimeout(() => this.send('get-game-state'), 100);
     };
 
     this.ws.onmessage = (event) => {

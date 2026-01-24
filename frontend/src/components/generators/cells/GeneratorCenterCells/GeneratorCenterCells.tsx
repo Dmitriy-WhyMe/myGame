@@ -1,13 +1,11 @@
-import { JSX } from 'react';
-
+import { JSX, useEffect } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
 import CentralBuilding from '@/components/shared/CentralBuilding/CentralBuilding';
-
-import { useAllPossessionsStore, useCenterCellsStore } from '@/store/stores';
-
+import { useCenterCellsStore } from '@/store/stores';
+import { useResources } from '@/store/useResourcesStore';
 import { emptyCellsMap, rowCounts } from '@/constants/ConstGeneratorCenterCells';
-
 import styles from './GeneratorCenterCells.module.sass';
+import { PlayerBuilding } from '@/types/GlobalTypes';
 
 const isEmptyCell = (
   mainBuildingLevel: 1 | 2 | 3 | 4 | 5,
@@ -22,36 +20,56 @@ const isEmptyCell = (
 };
 
 export function GeneratorCenterCells(): JSX.Element {
-  const { getActivePossession } = useAllPossessionsStore();
-  const { getCenterCellById } = useCenterCellsStore();
+  const { centerCell, getBuildingAtCell, syncWithBackend, initialize } =
+    useCenterCellsStore();
+  const { buildings } = useResources(); // Получаем здания с бэка
 
-  // Получаем активное владение
-  const activePossession = getActivePossession();
-  const mainBuildingLevel = activePossession ? activePossession.lvlMainBuilding : 1;
+  const mainBuildingLevel = 5; // Можно получать из store центрального здания
   const rows = rowCounts[mainBuildingLevel] || [];
   let cellCounter = 1;
-  const centerCells = getCenterCellById();
 
-  if (!centerCells || !centerCells.cells || centerCells.cells.length === 0) {
-    return <></>;
-  }
+  // Синхронизируем когда приходят здания с бэка
+  useEffect(() => {
+    if (buildings && buildings.length > 0) {
+      // Фильтруем здания только для центра (Main)
+      const centerBuildings = buildings.filter(
+        (b: PlayerBuilding) => b.location === 'Main',
+      );
+
+      if (centerBuildings.length > 0) {
+        syncWithBackend(centerBuildings);
+      }
+    }
+  }, [buildings, syncWithBackend]);
+
+  // Инициализируем при первом рендере если нужно
+  useEffect(() => {
+    if (!centerCell || centerCell.cells.length !== 25) {
+      initialize();
+    }
+  }, [initialize, centerCell]);
 
   return (
     <div className={`${styles.cellContainer} ${styles[`lvl-${mainBuildingLevel}`]}`}>
       <CentralBuilding />
+
       {rows.map((cellCount, rowIndex) => (
         <div key={rowIndex} className={`${styles.row} ${styles[`row-${rowIndex}`]}`}>
           {Array.from({ length: cellCount }, (_, cellIndex) => {
             if (isEmptyCell(mainBuildingLevel, rowIndex, cellIndex)) {
-              return <RhombusCell key={cellIndex} type={'empty'} status={null} />;
+              return (
+                <RhombusCell
+                  key={`${rowIndex}-${cellIndex}`}
+                  type={'empty'}
+                  status={null}
+                />
+              );
             }
             const cellNumber = cellCounter++;
-            const cellData = centerCells.cells.find(
-              (data) => data.numberCell === cellNumber,
-            );
+
+            const cellData = getBuildingAtCell(cellNumber);
 
             if (cellData) {
-              // Если есть данные для ячейки, передаем их в RhombusCell
               return (
                 <RhombusCell
                   key={cellNumber}
@@ -64,7 +82,6 @@ export function GeneratorCenterCells(): JSX.Element {
                 />
               );
             } else {
-              // Если данных для ячейки нет, просто отрисовываем активную ячейку без дополнительных данных
               return (
                 <RhombusCell
                   key={cellNumber}

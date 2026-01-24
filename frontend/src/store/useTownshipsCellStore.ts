@@ -1,7 +1,10 @@
 import { create } from 'zustand';
-import { useAllPossessionsStore, useResourcesStore } from './stores';
-import { initialTownshipsCells } from '@/InitializingDataForNewGame';
-import { ICellData, StatusBuilding, TypeBuilding } from '@/types/GlobalTypes';
+import {
+  ICellData,
+  PlayerBuilding,
+  StatusBuilding,
+  TypeBuilding,
+} from '@/types/GlobalTypes';
 
 interface ITownshipCell {
   id: number;
@@ -9,138 +12,177 @@ interface ITownshipCell {
 }
 
 interface ITownshipsCellsStore {
-  townshipsCells: ITownshipCell[];
-  setTownshipsCells: () => void; // Используем при создании нового владения
-  getTownshipsCellsById: () => ITownshipCell | undefined; // Функция для получения ячеек определённого владения
+  townshipsCell: ITownshipCell;
   buildingСonstruction: (
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
     statusBuilding: StatusBuilding | null,
-    idPossession: number,
-  ) => void; // Функция для строительства здания на определённой ячейке
-  buildingImprovements: (
-    numberCell: number,
-    newLvlBuilding: number,
-    idPossession: number,
-  ) => void; // Функция улучшения здания на определённой ячейке
-  buildingRemove: (numberCell: number) => void; // Функция удаления здания на определённой ячейке
+  ) => void;
+  buildingImprovements: (numberCell: number, newLvlBuilding: number) => void;
+  buildingRemove: (numberCell: number) => void;
+  syncWithBackend: (buildings: PlayerBuilding[]) => void;
+  getBuildingAtCell: (numberCell: number) => ICellData | undefined;
+  initialize: () => void;
 }
 
-const LOCAL_STORAGE_KEY = 'townshipsCellStore';
-
-const loadFromLocalStorage = (): ITownshipsCellsStore['townshipsCells'] => {
-  const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (storedData) {
-    return JSON.parse(storedData);
-  } else {
-    // Если localStorage пуст, инициализировать с начальными ячейками
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(initialTownshipsCells));
-    return initialTownshipsCells;
-  }
+// Начальные данные для поселения - 32 ячейки
+const createInitialTownshipCells = (): ICellData[] => {
+  return Array.from({ length: 32 }, (_, index) => ({
+    numberCell: index + 1,
+    idBuilding: 0,
+    lvlBuilding: 0,
+    typeBuilding: TypeBuilding.null,
+    status: null,
+    resourceType: null,
+  }));
 };
 
 const useTownshipsCellStore = create<ITownshipsCellsStore>((set, get) => ({
-  townshipsCells: loadFromLocalStorage(),
-  setTownshipsCells: () => {
-    set((state) => {
-      const newId =
-        state.townshipsCells.length > 0
-          ? state.townshipsCells[state.townshipsCells.length - 1].id + 1
-          : 1; // Если нет ячеек, начнем с id 1
-
-      const newTownshipCell: ITownshipCell = {
-        id: newId,
-        cells: initialTownshipsCells[0].cells, // Здесь используем только ячейки из initialTownshipsCells
-      };
-
-      const updatedTownshipsCells = [...state.townshipsCells, newTownshipCell];
-
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedTownshipsCells));
-      return { townshipsCells: updatedTownshipsCells };
-    });
+  townshipsCell: {
+    id: 1,
+    cells: createInitialTownshipCells(),
   },
-  getTownshipsCellsById: () => {
-    const activePossession = useAllPossessionsStore.getState().getActivePossession(); // Получаем активное владение
-    if (activePossession) {
-      const townshipsCells = get().townshipsCells;
-      return townshipsCells.find((cell) => cell.id === activePossession.id); // Используем id активного владения
-    }
-    return undefined;
+
+  initialize: () => {
+    const initialTownship: ITownshipCell = {
+      id: 1,
+      cells: createInitialTownshipCells(),
+    };
+    set({ townshipsCell: initialTownship });
   },
+
   buildingСonstruction: (
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
     statusBuilding: StatusBuilding | null,
-    idPossession: number,
   ) => {
-    updateBuilding(get, set, numberCell, (cellData) => {
-      cellData.idBuilding = newIdBuilding;
-      cellData.lvlBuilding = 1; // Обновляем уровень на 1
-      cellData.typeBuilding = typeBuilding;
-      cellData.status = statusBuilding;
+    const state = get();
+
+    if (numberCell < 1 || numberCell > state.townshipsCell.cells.length) {
+      return;
+    }
+
+    const updatedCells = state.townshipsCell.cells.map((cell) => {
+      if (cell.numberCell === numberCell) {
+        return {
+          ...cell,
+          idBuilding: newIdBuilding,
+          lvlBuilding: 1,
+          typeBuilding,
+          status: statusBuilding,
+        };
+      }
+      return cell;
     });
 
-    // Для обновления добычи в час
-    /*
-    if (statusBuilding === null && typeBuilding === TypeBuilding.Extraction) {
-      useResourcesStore.getState().updateProductionPerHour(idPossession);
-    }
-    */
+    const updatedTownshipCell = {
+      ...state.townshipsCell,
+      cells: updatedCells,
+    };
+
+    set({ townshipsCell: updatedTownshipCell });
   },
-  buildingImprovements: (
-    numberCell: number,
-    newLvlBuilding: number,
-    idPossession: number,
-  ) => {
-    updateBuilding(get, set, numberCell, (cellData) => {
-      cellData.lvlBuilding = newLvlBuilding;
-      cellData.status = null;
+
+  buildingImprovements: (numberCell: number, newLvlBuilding: number) => {
+    const state = get();
+
+    const updatedCells = state.townshipsCell.cells.map((cell) => {
+      if (cell.numberCell === numberCell) {
+        return {
+          ...cell,
+          lvlBuilding: newLvlBuilding,
+          status: null,
+        };
+      }
+      return cell;
     });
-    // Для обновления добычи в час
-    //useResourcesStore.getState().updateProductionPerHour(idPossession);
+
+    const updatedTownshipCell = {
+      ...state.townshipsCell,
+      cells: updatedCells,
+    };
+
+    set({ townshipsCell: updatedTownshipCell });
   },
+
   buildingRemove: (numberCell: number) => {
-    updateBuilding(get, set, numberCell, (cellData) => {
-      cellData.idBuilding = 0;
-      cellData.lvlBuilding = 0;
-      cellData.typeBuilding = TypeBuilding.null;
+    const state = get();
+
+    const updatedCells = state.townshipsCell.cells.map((cell) => {
+      if (cell.numberCell === numberCell) {
+        return {
+          ...cell,
+          idBuilding: 0,
+          lvlBuilding: 0,
+          typeBuilding: TypeBuilding.null,
+          status: null,
+        };
+      }
+      return cell;
     });
 
-    // Для обновления добычи в час
-    /*
-    const activePossession = useAllPossessionsStore.getState().getActivePossession();
-    if (activePossession) {
-      useResourcesStore.getState().updateProductionPerHour(activePossession.id);
-    }
-    */
+    const updatedTownshipCell = {
+      ...state.townshipsCell,
+      cells: updatedCells,
+    };
+
+    set({ townshipsCell: updatedTownshipCell });
+  },
+
+  syncWithBackend: (buildings: PlayerBuilding[]) => {
+    const state = get();
+
+    const resetCells = state.townshipsCell.cells.map((cell) => ({
+      ...cell,
+      idBuilding: 0,
+      lvlBuilding: 0,
+      typeBuilding: TypeBuilding.null,
+      status: null,
+    }));
+
+    buildings?.forEach((building) => {
+      if (building.location !== 'Township') return;
+
+      const cellNumber = building.cellPosition || 1;
+      const cellIndex = resetCells.findIndex((c) => c.numberCell === cellNumber);
+
+      if (cellIndex !== -1) {
+        resetCells[cellIndex] = {
+          ...resetCells[cellIndex],
+          idBuilding: building.buildingId,
+          lvlBuilding: building.level || 1,
+          typeBuilding: building.type,
+          status: null,
+        };
+      }
+    });
+
+    const updatedTownshipCell = {
+      ...state.townshipsCell,
+      cells: resetCells,
+    };
+
+    set({ townshipsCell: updatedTownshipCell });
+  },
+
+  getBuildingAtCell: (numberCell: number) => {
+    const state = get();
+    return state.townshipsCell.cells.find((cell) => cell.numberCell === numberCell);
   },
 }));
 
-const updateBuilding = (
-  get: () => ITownshipsCellsStore,
-  set: (partial: Partial<ITownshipsCellsStore>) => void,
-  numberCell: number,
-  updateFn: (cellData: ICellData) => void,
-) => {
-  const activePossession = useAllPossessionsStore.getState().getActivePossession();
-  if (activePossession) {
-    const townshipsCells = get().townshipsCells;
-    const targetTownship = townshipsCells.find(
-      (township) => township.id === activePossession.id,
-    );
-    if (targetTownship) {
-      const cellData = targetTownship.cells.find(
-        (cell) => cell.numberCell === numberCell,
-      );
-      if (cellData) {
-        updateFn(cellData); // Обновляем данные ячейки
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(townshipsCells)); // Обновляем localStorage
-        set({ townshipsCells: townshipsCells }); // Обновляем состояние
-      }
-    }
-  }
+export const useInitializeTownships = () => {
+  const initialize = useTownshipsCellStore((state) => state.initialize);
+  const syncWithBackend = useTownshipsCellStore((state) => state.syncWithBackend);
+  const townshipsCell = useTownshipsCellStore((state) => state.townshipsCell);
+
+  return {
+    initialize,
+    syncWithBackend,
+    townshipsCell,
+  };
 };
 
 export default useTownshipsCellStore;

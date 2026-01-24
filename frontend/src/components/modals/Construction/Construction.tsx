@@ -1,13 +1,9 @@
 import { useState } from 'react';
 import useTabs from '@/hooks/useTabs';
-import { useActivePossessionId } from '@/hooks/useActivePossessionId';
 import { hasSufficientResources } from '@/helpers/hasSufficientResources';
 
-import {
-  useModalStore,
-  useQueueConstructionImprovementsStore,
-  useResourcesStore,
-} from '@/store/stores';
+import { useModalStore, useQueueConstructionImprovementsStore } from '@/store/stores';
+import { useResources } from '@/store/useResourcesStore';
 import { Button } from '@/components/ui/button/Button';
 
 import { BuildingsExtraction } from '@/constants/Buildings/BuildingsExtraction';
@@ -25,23 +21,24 @@ interface IConstructionProps {
 const Construction = ({ number, type }: IConstructionProps) => {
   const { closeModal } = useModalStore();
   const { addToQueue } = useQueueConstructionImprovementsStore();
-  const { resourceObjects, decrement } = useResourcesStore();
+  const { gold, wood, ore, constructBuilding } = useResources();
 
   const { activeTab, setActiveTab } = useTabs(TypeBuilding.Extraction);
-  const IdActivePossession = useActivePossessionId();
   const [activeBuilding, setActiveBuilding] = useState(BuildingsExtraction[0]);
 
   const constructionCost = activeBuilding.levels[0].сonstructionСost;
-  const resources = resourceObjects[0].resources;
+
+  // Формируем объект ресурсов в правильном формате
+  const resources = {
+    [ResourceType.Gold]: { count: gold, productionPerHour: 0 },
+    [ResourceType.Wood]: { count: wood, productionPerHour: 0 },
+    [ResourceType.Ore]: { count: ore, productionPerHour: 0 },
+  };
 
   const construct = () => {
     if (!number || !hasSufficientResources(resources, constructionCost)) return;
 
-    const { gold, wood, ore } = activeBuilding.levels[0].сonstructionСost;
-
-    decrement(IdActivePossession, ResourceType.Gold, gold);
-    decrement(IdActivePossession, ResourceType.Wood, wood);
-    decrement(IdActivePossession, ResourceType.Ore, ore);
+    constructBuilding(activeBuilding.id, type);
 
     if (type === 'center' || type === 'township') {
       addToQueue({
@@ -81,15 +78,9 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
         <p>
           Необходимо:
-          {activeBuilding.levels[0].сonstructionСost?.gold > 0 && (
-            <span>Золото: {activeBuilding.levels[0].сonstructionСost.gold}</span>
-          )}
-          {activeBuilding.levels[0].сonstructionСost?.wood > 0 && (
-            <span>Дерево: {activeBuilding.levels[0].сonstructionСost.wood}</span>
-          )}
-          {activeBuilding.levels[0].сonstructionСost?.ore > 0 && (
-            <span>Камень: {activeBuilding.levels[0].сonstructionСost.ore}</span>
-          )}
+          {constructionCost?.gold > 0 && <span>Золото: {constructionCost.gold}</span>}
+          {constructionCost?.wood > 0 && <span>Дерево: {constructionCost.wood}</span>}
+          {constructionCost?.ore > 0 && <span>Камень: {constructionCost.ore}</span>}
         </p>
         <div className={styles.btns}>
           <Button type="small" onClick={construct}>

@@ -33,7 +33,7 @@ export interface ICellData {
   idBuilding: number;
   lvlBuilding: number;
   typeBuilding: TypeBuilding;
-  resourceType: TypeResourceCell;
+  resourceType: TypeResourceCell | null;
   status: StatusBuilding | null;
 }
 
@@ -77,4 +77,16 @@ export interface Building {
     numberOfWorkers?: number; // Требуемое количество рабочих
     сonstructionСost: IConstructionСost; // Цена строительства/улучшения
   }>;
+}
+
+export interface PlayerBuilding {
+  id: string;
+  buildingId: number; // ссылка на building.id
+  level: number;
+  isConstructing: boolean;
+  constructionEndTime?: number; // timestamp когда закончится строительство
+  location: BuildingLocation;
+  lastCollected?: number; // время последнего сбора
+  cellPosition?: number;
+  type: TypeBuilding; // Тип здания
 }

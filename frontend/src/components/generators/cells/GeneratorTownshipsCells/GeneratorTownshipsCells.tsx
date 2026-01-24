@@ -1,9 +1,10 @@
-import { JSX } from 'react';
+import { JSX, useEffect } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
 import classNames from 'classnames';
-import useTownshipsCellStore from '@/store/useTownshipsCellStore';
-
+import { useTownshipsCellStore } from '@/store/stores';
+import { useResources } from '@/store/useResourcesStore';
 import styles from './GeneratorTownshipsCells.module.sass';
+import { PlayerBuilding } from '@/types/GlobalTypes';
 
 const cellStructure = {
   topLeft: [3, 2, 2, 1],
@@ -12,31 +13,79 @@ const cellStructure = {
   bottomRight: [1, 2, 2, 3],
 };
 
-export function GeneratorTownshipsCells(): JSX.Element {
-  const { getTownshipsCellsById } = useTownshipsCellStore();
-  const townshipsCells = getTownshipsCellsById();
+const TOTAL_CELLS = 32;
 
-  if (!townshipsCells || !townshipsCells.cells || townshipsCells.cells.length === 0) {
-    return <></>;
-  }
+export function GeneratorTownshipsCells(): JSX.Element {
+  const townshipsCell = useTownshipsCellStore((state) => state.townshipsCell);
+  const initialize = useTownshipsCellStore((state) => state.initialize);
+  const syncWithBackend = useTownshipsCellStore((state) => state.syncWithBackend);
+  const getBuildingAtCell = useTownshipsCellStore((state) => state.getBuildingAtCell);
+
+  // Получаем здания из useResourcesStore
+  const { buildings } = useResources();
+
+  // Синхронизируем когда приходят здания с бэка
+  useEffect(() => {
+    if (buildings && buildings.length > 0) {
+      // Фильтруем здания только для поселения
+      const townshipBuildings = buildings.filter(
+        (b: PlayerBuilding) => b.location === 'Township',
+      );
+
+      if (townshipBuildings.length > 0) {
+        syncWithBackend(townshipBuildings);
+      }
+    }
+  }, [buildings, syncWithBackend]);
+
+  // Инициализируем при первом рендере если нужно
+  useEffect(() => {
+    if (!townshipsCell || townshipsCell.cells.length !== TOTAL_CELLS) {
+      initialize();
+    }
+  }, [initialize, townshipsCell]);
+
+  // Создаем массив всех ячеек
+  const allCells = Array.from({ length: TOTAL_CELLS }, (_, i) => {
+    const cellNumber = i + 1;
+    if (townshipsCell && townshipsCell.cells) {
+      const cellData = getBuildingAtCell(cellNumber);
+      return (
+        cellData || {
+          numberCell: cellNumber,
+          idBuilding: 0,
+          lvlBuilding: 0,
+          typeBuilding: 'null',
+          status: null,
+          resourceType: null,
+        }
+      );
+    }
+    return {
+      numberCell: cellNumber,
+      idBuilding: 0,
+      lvlBuilding: 0,
+      typeBuilding: 'null',
+      status: null,
+      resourceType: null,
+    };
+  });
 
   // Разделяем на блоки по 8 ячеек
   const chunks = [];
-  for (let i = 0; i < townshipsCells.cells.length; i += 8) {
-    chunks.push(townshipsCells.cells.slice(i, i + 8));
+  for (let i = 0; i < allCells.length; i += 8) {
+    chunks.push(allCells.slice(i, i + 8));
   }
 
   return (
-    <>
+    <div className={styles.container}>
       {chunks.map((chunk, chunkIndex) => {
         const rows: React.ReactNode[] = [];
         let cellCounter = 0;
 
-        // Получаем соответствующую структуру ячеек для каждого чанка
         const structureKey = Object.keys(cellStructure)[chunkIndex];
         const rowStructure = cellStructure[structureKey as keyof typeof cellStructure];
 
-        // Формируем строки для текущего чанка с учетом cellStructure
         rowStructure.forEach((count, rowIndex) => {
           const cellsInRow = chunk.slice(cellCounter, cellCounter + count);
           rows.push(
@@ -57,10 +106,9 @@ export function GeneratorTownshipsCells(): JSX.Element {
               ))}
             </div>,
           );
-          cellCounter += count; // Увеличиваем счетчик на количество ячеек в текущем ряду
+          cellCounter += count;
         });
 
-        // Определяем класс для чанка по индексу
         const chunkClass = classNames(styles.chunk, {
           [styles.topLeft]: chunkIndex === 0,
           [styles.topRight]: chunkIndex === 1,
@@ -74,6 +122,6 @@ export function GeneratorTownshipsCells(): JSX.Element {
           </div>
         );
       })}
-    </>
+    </div>
   );
 }

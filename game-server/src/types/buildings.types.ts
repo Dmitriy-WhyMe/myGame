@@ -1,0 +1,56 @@
+import { ResourceType } from './resources.types';
+
+// Перечень типов зданий
+export enum TypeBuilding {
+	'Extraction' = 'Extraction',
+	null = 'null',
+}
+
+export enum BuildingLocation {
+	'Main' = 'Main',
+	'Township' = 'Township',
+}
+
+export enum StatusBuilding {
+	'Сonstruction' = 'Сonstruction',
+	'Improvements' = 'Improvements',
+}
+
+export interface IConstructionСost {
+	[ResourceType.Gold]?: number;
+	[ResourceType.Wood]?: number;
+	[ResourceType.Ore]?: number;
+	population?: number;
+}
+
+export interface BuildingLevel {
+	level: number; // Уровень
+	upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
+	extractionSpeed?: number; //Скорость добычи единиц в час
+	numberOfWorkers?: number; // Требуемое количество рабочих
+	сonstructionСost: IConstructionСost; // Цена строительства/улучшения
+}
+
+export interface Building {
+	id: number;
+	title: string; // Название
+	imageUrl: string;
+	type: TypeBuilding; // Тип здания
+	resource?: ResourceType; // Ресурс
+	buildingLocation: BuildingLocation; // Где можно строить в центре или в посёлке
+	maxLevel: number; // Максимальный уровень
+	levels: BuildingLevel[];
+	cellPosition?: number;
+}
+
+export interface PlayerBuilding {
+	id: string;
+	buildingId: number; // ссылка на building.id
+	level: number;
+	isConstructing: boolean;
+	constructionEndTime?: number; // timestamp когда закончится строительство
+	location: BuildingLocation;
+	lastCollected?: number; // время последнего сбора
+	cellPosition: number;
+	type: TypeBuilding; // Тип здания
+}

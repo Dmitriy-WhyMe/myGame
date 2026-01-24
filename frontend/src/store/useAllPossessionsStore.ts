@@ -1,8 +1,5 @@
 import { create } from 'zustand';
-import useResourcesStore from './useResourcesStore';
-
 import { ICoordinate, IPossession, TypeVisual } from '@/types/GlobalTypes';
-
 import { initialPossession } from '@/InitializingDataForNewGame';
 
 interface IAllPossessionsStore {

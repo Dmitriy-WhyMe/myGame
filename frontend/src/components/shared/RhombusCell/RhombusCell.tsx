@@ -17,7 +17,7 @@ interface IRhombus {
   type: 'empty' | 'center' | 'blocked' | 'township';
   idBuilding?: number;
   lvlBuilding?: number;
-  resourceType?: TypeResourceCell;
+  resourceType?: TypeResourceCell | null;
   status: StatusBuilding | null;
 }
 

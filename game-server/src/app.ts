@@ -8,10 +8,17 @@ import { config } from 'dotenv';
 import path from 'path';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { ResourcesController } from './controllers/ResourcesController';
-import { ResourceManager } from './resources/ResourceManager';
+import { GameService } from './services/GameService';
+import { BuildingManager } from './core/BuildingManager';
+import { ResourceManager } from './core/ResourceManager';
+import {
+	BuildingLocation,
+	PlayerBuilding,
+	TypeBuilding,
+} from './types/buildings.types';
+import { PlayerResources, ResourceType } from './types/resources.types';
+import { GameController } from './api/controllers/GameController';
 
-// Загрузка переменных окружения
 config();
 
 class App {
@@ -19,19 +26,91 @@ class App {
 	private port: number | string;
 	private server?: http.Server;
 	private wss?: WebSocketServer;
-	private resourcesController: ResourcesController;
-	private resourceManager: ResourceManager; // Добавляем ResourceManager
+	private gameController: GameController;
+	private gameService: GameService;
+	private resourceManager: ResourceManager;
+	private buildingManager: BuildingManager;
 
 	constructor() {
 		this.app = express();
 		this.port = process.env.PORT || 8080;
-		this.resourcesController = new ResourcesController();
-		this.resourceManager = new ResourceManager(); // Инициализируем ResourceManager
+
+		// Создаем начальные данные
+		const initialBuildings = this.loadInitialBuildings();
+		const initialResources = this.loadInitialResources();
+
+		// Инициализация менеджеров с начальными данными
+		this.buildingManager = new BuildingManager(initialBuildings);
+		this.resourceManager = new ResourceManager(initialResources);
+
+		// Инициализация сервиса и контроллера
+		this.gameService = new GameService(initialResources, initialBuildings);
+		this.gameController = new GameController(this.gameService);
 
 		this.initializeMiddleware();
 		this.initializeRoutes();
 		this.initializeErrorHandling();
 		this.initializeStaticFiles();
+	}
+
+	private loadInitialBuildings(): PlayerBuilding[] {
+		return [
+			{
+				id: 'default-sawmill',
+				buildingId: 1, // Лесопилка
+				level: 2,
+				isConstructing: false,
+				location: BuildingLocation.Main,
+				cellPosition: 1, // Позиция в центре
+				lastCollected: Date.now(),
+				type: TypeBuilding.Extraction,
+			},
+			{
+				id: 'default-mine',
+				buildingId: 2, // Рудник
+				level: 2,
+				isConstructing: false,
+				location: BuildingLocation.Main,
+				cellPosition: 2, // Позиция в центре
+				lastCollected: Date.now(),
+				type: TypeBuilding.Extraction,
+			},
+			{
+				id: 'township-mine',
+				buildingId: 2, // Рудник в поселении
+				level: 2,
+				isConstructing: false,
+				location: BuildingLocation.Township,
+				cellPosition: 1, // Позиция в поселении
+				lastCollected: Date.now(),
+				type: TypeBuilding.Extraction,
+			},
+		];
+	}
+
+	private loadInitialResources(): Partial<PlayerResources> {
+		const now = Date.now();
+
+		return {
+			[ResourceType.Gold]: {
+				count: 10000,
+				productionPerHour: 0, // Будет установлено из зданий
+				maxCapacity: 50000,
+				lastUpdated: now,
+			},
+			[ResourceType.Wood]: {
+				count: 20000,
+				productionPerHour: 0,
+				maxCapacity: 50000,
+				lastUpdated: now,
+			},
+			[ResourceType.Ore]: {
+				count: 30000,
+				productionPerHour: 0,
+				maxCapacity: 50000,
+				lastUpdated: now,
+			},
+		};
 	}
 
 	private initializeMiddleware(): void {
@@ -72,6 +151,11 @@ class App {
 				status: 'ok',
 				timestamp: new Date().toISOString(),
 				uptime: process.uptime(),
+				services: {
+					resourceManager: 'running',
+					buildingManager: 'running',
+					gameService: 'running',
+				},
 			});
 		});
 	}
@@ -84,32 +168,57 @@ class App {
 		// Главная страница
 		this.app.get('/', (req, res) => {
 			res.json({
-				message: '🎮 Простой Game Server API',
-				version: '1.0.0',
+				message: '🎮 Game Server API с системой зданий',
+				version: '2.0.0',
 				endpoints: {
-					resources: '/api/resources',
-					forecast: '/api/resources/forecast?type=gold&hours=1',
+					gameState: '/api/game/state',
+					constructBuilding: '/api/game/buildings/construct',
+					upgradeBuilding: '/api/game/buildings/upgrade',
+					completeBuilding: '/api/game/buildings/complete',
+					moveBuilding: '/api/game/buildings/move',
+					updateResource: '/api/game/resources/update',
 					health: '/health',
 					ws: '/ws',
 				},
+				features: [
+					'Управление ресурсами (дерево, золото, руда)',
+					'Система зданий с добычей ресурсов',
+					'Real-time обновления через WebSocket',
+					'Строительство и улучшение зданий',
+					'Позиционирование зданий на ячейках',
+				],
 				timestamp: new Date().toISOString(),
 			});
 		});
 
-		// API для ресурсов
-		this.app.get('/api/resources', this.resourcesController.getAllResources);
+		// API для игры (все маршруты через GameController)
+		this.app.get('/api/game/state', this.gameController.getGameState);
 		this.app.post(
-			'/api/resources/update',
-			this.resourcesController.updateResources
-		);
-		this.app.get(
-			'/api/resources/forecast',
-			this.resourcesController.getForecast
+			'/api/game/buildings/construct',
+			this.gameController.constructBuilding
 		);
 		this.app.post(
-			'/api/resources/collect',
-			this.resourcesController.collectAll
+			'/api/game/buildings/upgrade',
+			this.gameController.upgradeBuilding
 		);
+		this.app.post(
+			'/api/game/buildings/complete',
+			this.gameController.completeBuilding
+		);
+		this.app.post('/api/game/buildings/move', this.gameController.moveBuilding);
+		this.app.post(
+			'/api/game/resources/update',
+			this.gameController.updateResources
+		);
+
+		// Совместимость со старыми маршрутами
+		this.app.get('/api/resources', (req, res) => {
+			this.gameController.getGameState(req, res);
+		});
+
+		this.app.get('/api/buildings', (req, res) => {
+			this.gameController.getGameState(req, res);
+		});
 
 		// 404 обработчик
 		this.app.use('*', (req, res) => {
@@ -117,6 +226,13 @@ class App {
 				error: 'Маршрут не найден',
 				path: req.originalUrl,
 				timestamp: new Date().toISOString(),
+				suggestedRoutes: [
+					'GET /',
+					'GET /api/game/state',
+					'POST /api/game/buildings/construct',
+					'POST /api/game/resources/update',
+					'GET /health',
+				],
 			});
 		});
 	}
@@ -146,57 +262,34 @@ class App {
 			server: this.server,
 		});
 
-		// Интервал отправки обновлений ресурсов
-		const RESOURCE_UPDATE_INTERVAL = 1000; // Каждую секунду
+		// Интервал отправки обновлений игры
+		const GAME_UPDATE_INTERVAL = 1000;
 
 		// Обработка подключений
 		this.wss.on('connection', (ws: WebSocket) => {
 			console.log('✅ Новое WebSocket подключение');
 
-			// Функция отправки обновленных ресурсов
-			const sendResourceUpdate = () => {
+			// Функция отправки обновленного состояния игры
+			const sendGameUpdate = () => {
 				try {
-					const resources = this.resourceManager.getAllResources();
-					const formattedResources = {
-						wood: {
-							count: Math.floor(resources.wood.count),
-							productionPerHour: resources.wood.productionPerHour,
-							maxCapacity: resources.wood.maxCapacity,
-						},
-						gold: {
-							count: Math.floor(resources.gold.count),
-							productionPerHour: resources.gold.productionPerHour,
-							maxCapacity: resources.gold.maxCapacity,
-						},
-						ore: {
-							count: Math.floor(resources.ore.count),
-							productionPerHour: resources.ore.productionPerHour,
-							maxCapacity: resources.ore.maxCapacity,
-						},
-					};
+					const gameState = this.gameService.getGameState();
 
-					// Отправляем обновление
 					if (ws.readyState === WebSocket.OPEN) {
 						ws.send(
 							JSON.stringify({
-								type: 'resources-update',
-								data: {
-									resources: formattedResources,
-									timestamp: Date.now(),
-								},
+								type: 'game-update',
+								data: gameState,
+								timestamp: Date.now(),
 							})
 						);
 					}
 				} catch (error) {
-					console.error('❌ Ошибка отправки обновления ресурсов:', error);
+					console.error('❌ Ошибка отправки обновления игры:', error);
 				}
 			};
 
 			// Интервал для автоматических обновлений
-			const updateInterval = setInterval(
-				sendResourceUpdate,
-				RESOURCE_UPDATE_INTERVAL
-			);
+			const updateInterval = setInterval(sendGameUpdate, GAME_UPDATE_INTERVAL);
 
 			// Обработка сообщений
 			ws.on('message', async (data) => {
@@ -204,43 +297,136 @@ class App {
 					const message = data.toString();
 					const parsed = JSON.parse(message);
 
-					// Обработка запроса ресурсов
-					if (parsed.type === 'get-resources') {
-						sendResourceUpdate();
+					// Обработка запроса состояния игры
+					if (parsed.type === 'get-game-state') {
+						sendGameUpdate();
+						return;
+					}
+
+					// Обработка строительства здания
+					if (parsed.type === 'construct-building' && parsed.data) {
+						const { buildingId, location, cellPosition } = parsed.data;
+						const result = this.gameService.constructBuilding(
+							buildingId,
+							location,
+							cellPosition
+						);
+
+						if (!result.success) {
+							ws.send(
+								JSON.stringify({
+									type: 'error',
+									message: result.error || 'Ошибка строительства',
+								})
+							);
+							return;
+						}
+
+						// Отправляем обновление всем клиентам
+						this.wss?.clients.forEach((client) => {
+							if (client.readyState === WebSocket.OPEN) {
+								sendGameUpdate();
+							}
+						});
+						return;
+					}
+
+					// Обработка улучшения здания
+					if (parsed.type === 'upgrade-building' && parsed.data) {
+						const { buildingId } = parsed.data;
+						const result = this.gameService.upgradeBuilding(buildingId);
+
+						if (!result.success) {
+							ws.send(
+								JSON.stringify({
+									type: 'error',
+									message: result.error || 'Ошибка улучшения',
+								})
+							);
+							return;
+						}
+
+						// Отправляем обновление всем клиентам
+						this.wss?.clients.forEach((client) => {
+							if (client.readyState === WebSocket.OPEN) {
+								sendGameUpdate();
+							}
+						});
+						return;
+					}
+
+					// Обработка завершения строительства
+					if (parsed.type === 'complete-building' && parsed.data) {
+						const { buildingId } = parsed.data;
+						const result = this.gameService.completeBuilding(buildingId);
+
+						if (!result.success) {
+							ws.send(
+								JSON.stringify({
+									type: 'error',
+									message: result.error || 'Ошибка завершения строительства',
+								})
+							);
+							return;
+						}
+
+						// Отправляем обновление всем клиентам
+						this.wss?.clients.forEach((client) => {
+							if (client.readyState === WebSocket.OPEN) {
+								sendGameUpdate();
+							}
+						});
+						return;
+					}
+
+					// Обработка перемещения здания
+					if (parsed.type === 'move-building' && parsed.data) {
+						const { buildingId, newCellPosition } = parsed.data;
+						const result = this.gameService.moveBuilding(
+							buildingId,
+							newCellPosition
+						);
+
+						if (!result.success) {
+							ws.send(
+								JSON.stringify({
+									type: 'error',
+									message: result.error || 'Ошибка перемещения',
+								})
+							);
+							return;
+						}
+
+						// Отправляем обновление всем клиентам
+						this.wss?.clients.forEach((client) => {
+							if (client.readyState === WebSocket.OPEN) {
+								sendGameUpdate();
+							}
+						});
 						return;
 					}
 
 					// Обработка обновления ресурса
 					if (parsed.type === 'update-resource' && parsed.data) {
 						const { type, amount } = parsed.data;
+						const result = this.gameService.updateResource(type, amount);
 
-						if (!['wood', 'gold', 'ore'].includes(type)) {
+						if (!result.success) {
 							ws.send(
 								JSON.stringify({
 									type: 'error',
-									message: 'Неверный тип ресурса',
+									message: result.error || 'Ошибка обновления ресурсов',
 								})
 							);
 							return;
 						}
 
-						const success = this.resourceManager.updateResource(type, amount);
-
-						if (success) {
-							// Отправляем обновление всем клиентам
-							this.wss?.clients.forEach((client) => {
-								if (client.readyState === WebSocket.OPEN) {
-									sendResourceUpdate();
-								}
-							});
-						} else {
-							ws.send(
-								JSON.stringify({
-									type: 'error',
-									message: 'Не удалось обновить ресурсы',
-								})
-							);
-						}
+						// Отправляем обновление всем клиентам
+						this.wss?.clients.forEach((client) => {
+							if (client.readyState === WebSocket.OPEN) {
+								sendGameUpdate();
+							}
+						});
 						return;
 					}
 
@@ -254,15 +440,41 @@ class App {
 						);
 						return;
 					}
+
+					// Получение информации о зданиях
+					if (parsed.type === 'get-buildings-info') {
+						const buildingManager = this.gameService.getBuildingManager();
+						const availableBuildings =
+							buildingManager.getAllBuildingTemplates();
+						const playerBuildings = buildingManager.getPlayerBuildings();
+
+						ws.send(
+							JSON.stringify({
+								type: 'buildings-info',
+								data: {
+									availableBuildings,
+									playerBuildings,
+									timestamp: Date.now(),
+								},
+							})
+						);
+						return;
+					}
 				} catch (error) {
-					console.error('❌ Ошибка обработки сообщения:', error);
+					console.error('❌ Ошибка обработки WebSocket сообщения:', error);
+					ws.send(
+						JSON.stringify({
+							type: 'error',
+							message: 'Ошибка обработки запроса',
+						})
+					);
 				}
 			});
 
 			// Отправляем начальное состояние при подключении
 			setTimeout(() => {
-				sendResourceUpdate();
-				console.log('✅ Отправлены начальные ресурсы');
+				sendGameUpdate();
+				console.log('✅ Отправлено начальное состояние игры');
 			}, 100);
 
 			// Обработка закрытия
@@ -283,11 +495,22 @@ class App {
 
 	public start(): http.Server {
 		this.server = this.app.listen(this.port, () => {
-			console.log(`🚀 Сервер запущен на порту ${this.port}`);
-			console.log(`🌐 Режим: ${process.env.NODE_ENV || 'development'}`);
-			console.log(`🔗 API: http://localhost:${this.port}`);
-			console.log(`📡 WebSocket: ws://localhost:${this.port}`);
-			console.log(`🏥 Health check: http://localhost:${this.port}/health`);
+			console.log(`
+╔══════════════════════════════════════════════════════╗
+║           🎮 Game Server v2.0 Запущен!               ║
+╠══════════════════════════════════════════════════════╣
+║ 🚀 Порт: ${this.port}                                         ║
+║ 🌐 Режим: ${process.env.NODE_ENV || 'development'}             ║
+║ 🔗 HTTP API: http://localhost:${this.port}                   ║
+║ 📡 WebSocket: ws://localhost:${this.port}                   ║
+║ 🏥 Health: http://localhost:${this.port}/health           ║
+║                                                      ║
+║ 📊 Система зданий: АКТИВНА                          ║
+║ 💰 Ресурсы: Дерево, Золото, Руда                   ║
+║ 🏗️  Здания: Лесопилка, Рудник, Торговая лавка      ║
+║ 📍 Поддержка позиционирования: ДА                   ║
+╚══════════════════════════════════════════════════════╝
+			`);
 		});
 
 		this.setupWebSocket();
@@ -302,21 +525,26 @@ class App {
 		console.log('\n🛑 Начало graceful shutdown...');
 
 		try {
+			// Останавливаем менеджеры
+			this.resourceManager.stop();
+
 			// Закрываем WebSocket соединения
 			if (this.wss) {
 				this.wss.clients.forEach((client) => {
 					client.close(1001, 'Server shutting down');
 				});
 				this.wss.close();
+				console.log('✅ WebSocket сервер остановлен');
 			}
 
 			// Закрываем HTTP сервер
 			if (this.server) {
 				this.server.close(() => {
-					console.log('✅ Сервер закрыт');
+					console.log('✅ HTTP сервер закрыт');
 					process.exit(0);
 				});
 
+				// Таймаут на принудительное завершение
 				setTimeout(() => {
 					console.log('⚠️ Принудительное завершение...');
 					process.exit(1);
@@ -330,5 +558,16 @@ class App {
 		}
 	}
 }
+
+// Обработка сигналов завершения
+process.on('SIGTERM', () => {
+	console.log('📞 Получен SIGTERM');
+	new App().gracefulShutdown();
+});
+
+process.on('SIGINT', () => {
+	console.log('📞 Получен SIGINT (Ctrl+C)');
+	new App().gracefulShutdown();
+});
 
 export default App;

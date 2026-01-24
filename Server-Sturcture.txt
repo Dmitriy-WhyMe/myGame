@@ -1,55 +1,26 @@
 game-server/
 ├── src/
-│   ├── types/                  # Типы TypeScript
-│   │   ├── index.ts           # Экспорт всех типов
+│   ├── types/                      # Типы TypeScript
 │   │   ├── resources.types.ts
-│   │   ├── buildings.types.ts
-│   │   └── game.types.ts
+│   │   └── buildings.types.ts 
 │   │
-│   ├── core/                  # Ядро игры
-│   │   ├── GameEngine.ts      # Движок игры (основная логика)
-│   │   ├── ResourceManager.ts # Управление ресурсами
-│   │   └── BuildingManager.ts # Управление зданиями
+│   ├── core/                       # Ядро игры
+│   │   ├── ResourceManager.ts      # Управление ресурсами
+│   │   └── BuildingManager.ts      # Управление зданиями
 │   │
-│   ├── services/              # Сервисы
-│   │   ├── GameService.ts     # Основной сервис игры
-│   │   ├── SocketService.ts   # Обработка WebSocket
-│   │   └── EventService.ts    # Система событий
+│   ├── services/                   # Сервисы
+│   │   └── GameService.ts          # Основной сервис игры
 │   │
-│   ├── data/                  # Данные и конфигурация
-│   │   ├── buildingConfig.ts  # Конфиги зданий
-│   │   ├── resourceConfig.ts  # Конфиги ресурсов
-│   │   └── initialGameState.ts
+│   ├── data/                       # Данные и конфигурация
+│   │   └── buildings.ts            # Конфиги зданий
 │   │
-│   ├── api/                   # REST API эндпоинты
-│   │   ├── routes/
-│   │   │   ├── resources.routes.ts
-│   │   │   ├── buildings.routes.ts
-│   │   │   └── game.routes.ts
+│   ├── api/                        # REST API эндпоинты
 │   │   └── controllers/
-│   │       ├── resources.controller.ts
-│   │       ├── buildings.controller.ts
-│   │       └── game.controller.ts
+│   │       └── GameController.ts
 │   │
-│   ├── socket/               # WebSocket обработчики
-│   │   ├── events/
-│   │   │   ├── resource.events.ts
-│   │   │   ├── building.events.ts
-│   │   │   └── game.events.ts
-│   │   └── handlers.ts       # Регистрация обработчиков
-│   │
-│   ├── utils/                # Вспомогательные функции
-│   │   ├── calculations.ts   # Расчеты производства
-│   │   ├── validators.ts     # Валидация данных
-│   │   └── helpers.ts
-│   │
-│   ├── middleware/           # Промежуточное ПО
-│   │   ├── auth.middleware.ts
-│   │   └── validation.middleware.ts
-│   │
-│   ├── app.ts               # Конфигурация Express
-│   └── server.ts            # Точка входа
+│   ├── app.ts                      # Конфигурация Express
+│   └── server.ts                   # Точка входа
 │
 ├── package.json
-├── tsconfig.json           # Конфиг TypeScript
+├── tsconfig.json                   # Конфиг TypeScript
 └── .env

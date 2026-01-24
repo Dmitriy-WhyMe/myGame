@@ -1,7 +1,11 @@
 import { create } from 'zustand';
-import { useAllPossessionsStore, useResourcesStore } from './stores';
-import { initialCenterCells } from '@/InitializingDataForNewGame';
-import { ICellData, StatusBuilding, TypeBuilding } from '@/types/GlobalTypes';
+import {
+  ICellData,
+  PlayerBuilding,
+  StatusBuilding,
+  TypeBuilding,
+  TypeResourceCell,
+} from '@/types/GlobalTypes';
 
 export interface ICenterCell {
   id: number;
@@ -9,134 +13,188 @@ export interface ICenterCell {
 }
 
 interface ICenterCellsStore {
-  centerCells: ICenterCell[];
-  setCenterCells: () => void; //используем при создании нового владения
-  getCenterCellById: () => ICenterCell | undefined; // Функция для получения ячеек определённого владения
-  buildingСonstruction: (
+  centerCell: ICenterCell;
+  buildingConstruction: (
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
     statusBuilding: StatusBuilding | null,
-    idPossession: number,
-  ) => void; // Функция для строительства здания на определённой ячейке
-  buildingImprovements: (
-    numberCell: number,
-    newLvlBuilding: number,
-    idPossession: number,
-  ) => void; // Функция улучшения здания на определённой ячейке
-  buildingRemove: (numberCell: number) => void; // Функция удаления здания на определённой ячейке
+  ) => void;
+  buildingImprovements: (numberCell: number, newLvlBuilding: number) => void;
+  buildingRemove: (numberCell: number) => void;
+  syncWithBackend: (buildings: PlayerBuilding[]) => void;
+  getBuildingAtCell: (numberCell: number) => ICellData | undefined;
+  initialize: () => void;
 }
 
-const LOCAL_STORAGE_KEY = 'centerCellsStore';
-
-const loadFromLocalStorage = (): ICenterCellsStore['centerCells'] => {
-  const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (storedData) {
-    return JSON.parse(storedData);
-  } else {
-    // Если localStorage пуст, инициализировать с начальными ячейками
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(initialCenterCells));
-    return initialCenterCells;
-  }
+// Создаем начальные ячейки для центра (25 ячеек)
+const createInitialCenterCells = (): ICellData[] => {
+  return Array.from({ length: 25 }, (_, index) => ({
+    numberCell: index + 1,
+    idBuilding: 0,
+    lvlBuilding: 0,
+    typeBuilding: TypeBuilding.null,
+    status: null,
+    resourceType: null as TypeResourceCell | null, // Явное приведение типа
+  }));
 };
 
 const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
-  centerCells: loadFromLocalStorage(),
-  setCenterCells: () => {
-    set((state) => {
-      const newId =
-        state.centerCells.length > 0
-          ? state.centerCells[state.centerCells.length - 1].id + 1
-          : 1; // Если нет ячеек, начнем с id 1
-
-      const newCenterCell: ICenterCell = {
-        id: newId,
-        cells: initialCenterCells[0].cells, // Здесь используем только ячейки из initialCenterCells
-      };
-
-      const updatedCenterCells = [...state.centerCells, newCenterCell];
-
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedCenterCells));
-      return { centerCells: updatedCenterCells };
-    });
+  centerCell: {
+    id: 1,
+    cells: createInitialCenterCells(),
   },
-  getCenterCellById: () => {
-    const activePossession = useAllPossessionsStore.getState().getActivePossession(); // Получаем активное владение
-    if (activePossession) {
-      const centerCells = get().centerCells;
-      return centerCells.find((cell) => cell.id === activePossession.id); // Используем id активного владения
-    }
-    return undefined;
+
+  initialize: () => {
+    const initialCenterCell: ICenterCell = {
+      id: 1,
+      cells: createInitialCenterCells(),
+    };
+    set({ centerCell: initialCenterCell });
   },
-  buildingСonstruction: (
+
+  buildingConstruction: (
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
     statusBuilding: StatusBuilding | null,
-    idPossession: number,
   ) => {
-    updateBuilding(get, set, numberCell, (cellData) => {
-      cellData.idBuilding = newIdBuilding;
-      cellData.lvlBuilding = 1; // Обновляем уровень на 1
-      cellData.typeBuilding = typeBuilding;
-      cellData.status = statusBuilding;
+    const state = get();
 
-      // Для обновления добычи в час
-      /*
-      if (statusBuilding === null && typeBuilding === TypeBuilding.Extraction) {
-        useResourcesStore.getState().updateProductionPerHour(idPossession);
+    const updatedCells = state.centerCell.cells.map((cell) => {
+      if (cell.numberCell === numberCell) {
+        let resourceType: TypeResourceCell | null = null;
+        if (typeBuilding === TypeBuilding.Extraction) {
+          resourceType = null;
+        }
+
+        return {
+          ...cell,
+          idBuilding: newIdBuilding,
+          lvlBuilding: 1,
+          typeBuilding,
+          status: statusBuilding,
+          resourceType,
+        };
       }
-      */
-    });
-  },
-  buildingImprovements: (
-    numberCell: number,
-    newLvlBuilding: number,
-    idPossession: number,
-  ) => {
-    updateBuilding(get, set, numberCell, (cellData) => {
-      cellData.lvlBuilding = newLvlBuilding;
-      cellData.status = null;
-    });
-    // Для обновления добычи в час
-    //useResourcesStore.getState().updateProductionPerHour(idPossession);
-  },
-  buildingRemove: (numberCell: number) => {
-    updateBuilding(get, set, numberCell, (cellData) => {
-      cellData.idBuilding = 0;
-      cellData.lvlBuilding = 0;
-      cellData.typeBuilding = TypeBuilding.null;
+      return cell;
     });
 
-    // Для обновления добычи в час
-    /*
-    const activePossession = useAllPossessionsStore.getState().getActivePossession();
-    if (activePossession) {
-      useResourcesStore.getState().updateProductionPerHour(activePossession.id);
-    }
-    */
+    const updatedCenterCell = {
+      ...state.centerCell,
+      cells: updatedCells,
+    };
+
+    set({ centerCell: updatedCenterCell });
+  },
+
+  buildingImprovements: (numberCell: number, newLvlBuilding: number) => {
+    const state = get();
+
+    const updatedCells = state.centerCell.cells.map((cell) => {
+      if (cell.numberCell === numberCell) {
+        return {
+          ...cell,
+          lvlBuilding: newLvlBuilding,
+          status: null,
+        };
+      }
+      return cell;
+    });
+
+    const updatedCenterCell = {
+      ...state.centerCell,
+      cells: updatedCells,
+    };
+
+    set({ centerCell: updatedCenterCell });
+  },
+
+  buildingRemove: (numberCell: number) => {
+    const state = get();
+
+    const updatedCells = state.centerCell.cells.map((cell) => {
+      if (cell.numberCell === numberCell) {
+        return {
+          ...cell,
+          idBuilding: 0,
+          lvlBuilding: 0,
+          typeBuilding: TypeBuilding.null,
+          status: null,
+          resourceType: null,
+        };
+      }
+      return cell;
+    });
+
+    const updatedCenterCell = {
+      ...state.centerCell,
+      cells: updatedCells,
+    };
+
+    set({ centerCell: updatedCenterCell });
+  },
+
+  syncWithBackend: (buildings: PlayerBuilding[]) => {
+    const state = get();
+
+    // Сначала сбрасываем все ячейки
+    const resetCells = state.centerCell.cells.map((cell) => ({
+      ...cell,
+      idBuilding: 0,
+      lvlBuilding: 0,
+      typeBuilding: TypeBuilding.null,
+      status: null,
+      resourceType: null,
+    }));
+
+    // Затем размещаем здания с бэка
+    buildings?.forEach((building) => {
+      if (building.location !== 'Main') {
+        console.log('Skipping non-center building:', building);
+        return;
+      }
+
+      const cellNumber = building.cellPosition || 1;
+      const cellIndex = resetCells.findIndex((c) => c.numberCell === cellNumber);
+
+      if (cellIndex !== -1) {
+        resetCells[cellIndex] = {
+          ...resetCells[cellIndex],
+          idBuilding: building.buildingId,
+          lvlBuilding: building.level || 1,
+          typeBuilding: building.type,
+          status: null,
+        };
+      } else {
+        console.warn('Center cell not found for position', cellNumber);
+      }
+    });
+
+    const updatedCenterCell = {
+      ...state.centerCell,
+      cells: resetCells,
+    };
+
+    set({ centerCell: updatedCenterCell });
+  },
+
+  getBuildingAtCell: (numberCell: number) => {
+    const state = get();
+    return state.centerCell.cells.find((cell) => cell.numberCell === numberCell);
   },
 }));
 
-const updateBuilding = (
-  get: () => ICenterCellsStore,
-  set: (partial: Partial<ICenterCellsStore>) => void,
-  numberCell: number,
-  updateFn: (cellData: ICellData) => void,
-) => {
-  const activePossession = useAllPossessionsStore.getState().getActivePossession();
-  if (activePossession) {
-    const centerCells = get().centerCells;
-    const targetCenter = centerCells.find((center) => center.id === activePossession.id);
-    if (targetCenter) {
-      const cellData = targetCenter.cells.find((cell) => cell.numberCell === numberCell);
-      if (cellData) {
-        updateFn(cellData); // Обновляем данные ячейки
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(centerCells)); // Обновляем localStorage
-        set({ centerCells: centerCells }); // Обновляем состояние
-      }
-    }
-  }
+export const useInitializeCenterCells = () => {
+  const initialize = useCenterCellsStore((state) => state.initialize);
+  const syncWithBackend = useCenterCellsStore((state) => state.syncWithBackend);
+  const centerCell = useCenterCellsStore((state) => state.centerCell);
+
+  return {
+    initialize,
+    syncWithBackend,
+    centerCell,
+  };
 };
 
 export default useCenterCellsStore;
