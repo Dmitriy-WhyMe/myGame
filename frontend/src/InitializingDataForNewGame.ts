@@ -4,19 +4,7 @@ import {
   TypeBuilding,
   TypeVisual,
 } from './types/GlobalTypes';
-import { ResourceType } from './types/ResourceTypes';
 
-export const initialResources = [
-  {
-    id: 1,
-    resources: {
-      [ResourceType.Gold]: { count: 50000, productionPerHour: 0 },
-      [ResourceType.Wood]: { count: 50000, productionPerHour: 3000 },
-      [ResourceType.Ore]: { count: 35000, productionPerHour: 0 },
-    },
-  },
-  // Можно добавить другие объекты ресурсов с уникальными id, если это требуется
-];
 export const initialPossession: IPossession = {
   type: 'mainPossession',
   id: 1,

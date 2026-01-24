@@ -47,7 +47,7 @@ const useAllPossessionsStore = create<IAllPossessionsStore>((set) => ({
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedPossessions));
 
       // Вызов функции добавления ресурсного объекта
-      useResourcesStore.getState().addResourceObject();
+      //useResourcesStore.getState().addResourceObject();
 
       return { possessions: updatedPossessions };
     });
@@ -61,7 +61,7 @@ const useAllPossessionsStore = create<IAllPossessionsStore>((set) => ({
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedPossessions));
 
       // Вызов функции удаления ресурсного объекта
-      useResourcesStore.getState().removeResourceObject(id);
+      //useResourcesStore.getState().removeResourceObject(id);
 
       return { possessions: updatedPossessions };
     }),
@@ -85,10 +85,10 @@ const useAllPossessionsStore = create<IAllPossessionsStore>((set) => ({
     return state.possessions.find((possession) => possession.activePossession);
   },
   addResourceObject: () => {
-    return useResourcesStore.getState().addResourceObject();
+    //return useResourcesStore.getState().addResourceObject();
   },
   removeResourceObject: () => {
-    return useResourcesStore.getState().removeResourceObject(1);
+    //return useResourcesStore.getState().removeResourceObject(1);
   },
 }));
 

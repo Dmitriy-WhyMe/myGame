@@ -1,9 +1,7 @@
-import { useKindeAuth } from '@kinde-oss/kinde-auth-react';
 import { useSettingsStore } from '@/store/stores';
 import styles from './Footer.module.sass';
 
 const Footer = () => {
-  const { logout } = useKindeAuth();
   const { species, speciesChange } = useSettingsStore();
   return (
     <div className={styles.footer}>
@@ -28,7 +26,7 @@ const Footer = () => {
             <button onClick={() => speciesChange('cells')}>Смена вида на ячейки</button>
           )}
           <button>Настройки</button>
-          <button onClick={() => logout()}>Sign out</button>
+          <button>Sign out</button>
         </div>
       </div>
     </div>

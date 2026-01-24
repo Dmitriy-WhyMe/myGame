@@ -1,0 +1,38 @@
+🔧 Ресурсы (Resources)
+
+GET    /api/resources                    # Все ресурсы
+GET    /api/resources/:resourceType      # Конкретный ресурс (gold, wood, ore)
+POST   /api/resources/add                # Добавить ресурсы
+POST   /api/resources/consume            # Потребить ресурсы
+POST   /api/resources/check              # Проверить достаточно ли ресурсов
+GET    /api/resources/production/all     # Все производство
+POST   /api/resources/calculate/time     # Рассчитать время накопления
+POST   /api/resources/calculate/future   # Рассчитать будущие ресурсы
+POST   /api/resources/calculate/value    # Рассчитать стоимость ресурсов
+POST   /api/resources/set                # Установить точное количество (админ)
+POST   /api/resources/multiply           # Умножить ресурсы (админ)
+
+
+🏗️ Здания (Buildings)
+
+GET    /api/buildings                    # Все здания
+GET    /api/buildings/:buildingId        # Конкретное здание
+POST   /api/buildings/build/lumberjack   # Построить лесопилку
+POST   /api/buildings/:buildingId/upgrade # Улучшить здание
+POST   /api/buildings/:buildingId/activate # Активировать здание
+GET    /api/buildings/type/:type         # Здания по типу (resource, military, infrastructure)
+GET    /api/buildings/resource/:resourceType # Здания по ресурсу (gold, wood, ore)
+GET    /api/buildings/:buildingId/can-upgrade # Проверить возможность улучшения
+GET    /api/buildings/:buildingId/upgrade-cost # Получить стоимость улучшения
+GET    /api/buildings/production/:resourceType # Суммарное производство по ресурсу
+DELETE /api/buildings/:buildingId        # Удалить здание (требует подтверждения)
+
+
+🎮 Игра (Game)
+
+GET    /api/game/state                   # Полное состояние игры
+GET    /api/game/stats                   # Статистика игры
+GET    /api/game/health                  # Проверка работоспособности игры
+GET    /api/game/server-info             # Информация о сервере
+POST   /api/game/action                  # Выполнить игровое действие
+GET    /api/game/export                  # Экспорт данных игры (скачивание файла)

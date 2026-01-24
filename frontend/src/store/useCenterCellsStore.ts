@@ -82,9 +82,11 @@ const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
       cellData.status = statusBuilding;
 
       // Для обновления добычи в час
+      /*
       if (statusBuilding === null && typeBuilding === TypeBuilding.Extraction) {
         useResourcesStore.getState().updateProductionPerHour(idPossession);
       }
+      */
     });
   },
   buildingImprovements: (
@@ -97,7 +99,7 @@ const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
       cellData.status = null;
     });
     // Для обновления добычи в час
-    useResourcesStore.getState().updateProductionPerHour(idPossession);
+    //useResourcesStore.getState().updateProductionPerHour(idPossession);
   },
   buildingRemove: (numberCell: number) => {
     updateBuilding(get, set, numberCell, (cellData) => {
@@ -107,10 +109,12 @@ const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
     });
 
     // Для обновления добычи в час
+    /*
     const activePossession = useAllPossessionsStore.getState().getActivePossession();
     if (activePossession) {
       useResourcesStore.getState().updateProductionPerHour(activePossession.id);
     }
+    */
   },
 }));
 
