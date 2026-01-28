@@ -10,7 +10,7 @@ import Construction from '@/components/modals/Construction/Construction';
 import { StatusBuilding, TypeResourceCell } from '@/types/GlobalTypes';
 
 import styles from './RhombusCell.module.sass';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface IRhombus {
   number?: number;
@@ -33,6 +33,7 @@ const RhombusCell = ({
   const { openModal } = useModalStore();
   const { openCircularMenu } = useCircularMenuStore();
   const { getActivePossession } = useAllPossessionsStore();
+
   const { queue, getRemainingTime } = useQueueConstructionImprovementsStore();
 
   const [remainingTime, setRemainingTime] = useState({
@@ -41,33 +42,40 @@ const RhombusCell = ({
     seconds: 0,
   });
 
-  // Получаем активное владение
   const activePossession = getActivePossession();
   const mainBuildingLevel = activePossession ? activePossession.lvlMainBuilding : 1;
 
-  useEffect(() => {
-    if (activePossession) {
-      const interval = setInterval(() => {
-        if (queue.length > 0) {
-          const items = queue[activePossession.id - 1]?.items;
-          if (items && items.length > 0) {
-            //добавить доп условие на посёлки т.к. номер ячейки будет совпадать
-            const foundItem = items.find((item) => item.cellNumber === number);
-
-            if (foundItem) {
-              const time = getRemainingTime(foundItem.finishTime);
-              setRemainingTime(time);
-            }
-          }
-        }
-      }, 1000);
-
-      return () => clearInterval(interval);
-    }
-  }, [queue, getRemainingTime]);
-
-  // Поиск здания по idBuilding
   const building = findBuildingById(idBuilding);
+
+  const currentQueueItem = useMemo(() => {
+    if (!number) return undefined;
+    const location = type === 'township' ? 'Township' : 'Main';
+
+    return queue.find(
+      (b) =>
+        b.location === location &&
+        b.cellPosition === number &&
+        (b.isConstructing || b.isQueued),
+    );
+  }, [queue, number, type]);
+
+  useEffect(() => {
+    if (!currentQueueItem?.isConstructing || !currentQueueItem.constructionEndTime)
+      return;
+
+    const tick = () =>
+      setRemainingTime(getRemainingTime(currentQueueItem.constructionEndTime!));
+
+    tick();
+    const interval = setInterval(tick, 1000);
+
+    return () => clearInterval(interval);
+  }, [
+    currentQueueItem?.id,
+    currentQueueItem?.isConstructing,
+    currentQueueItem?.constructionEndTime,
+    getRemainingTime,
+  ]);
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (idBuilding && building && lvlBuilding && number) {
@@ -87,72 +95,77 @@ const RhombusCell = ({
         building.title,
         type === 'township' ? 'township' : 'center',
       );
-    } else if (type === 'township' && mainBuildingLevel !== 5) {
+      return;
+    }
+
+    if (type === 'township' && mainBuildingLevel !== 5) {
       openModal(
         <p>Запрещено строить в посёлках пока ЦЗ не улучшено до 5 уровня</p>,
         'info',
       );
-    } else {
-      openModal(<Construction number={number} type={type} />, 'default');
+      return;
     }
+
+    openModal(<Construction number={number} type={type} />, 'default');
   };
 
+  const showTimer =
+    species !== 'grid' && status !== null && !!currentQueueItem?.isConstructing;
+
+  const showQueue = species !== 'grid' && status !== null && !!currentQueueItem?.isQueued;
+
+  // ✅ фикс: название не зависит от status
+  const showTitle = !!idBuilding && !!building && species === 'cells';
+
   return (
-    <>
-      <button
-        className={type === 'empty' ? styles.empty : styles.cell}
-        onClick={handleClick}
-      >
-        {/* Для номера ячейки */}
-        {(type === 'center' || type === 'township') && species === 'grid' && (
-          <p className={styles.numberCell}>Номер ячейки: {number}</p>
-        )}
+    <button
+      className={type === 'empty' ? styles.empty : styles.cell}
+      onClick={handleClick}
+    >
+      {(type === 'center' || type === 'township') && species === 'grid' && (
+        <p className={styles.numberCell}>Номер ячейки: {number}</p>
+      )}
 
-        {/* Для Уровня здания */}
-        {(type === 'center' || type === 'township') &&
-        species === 'buildingLevels' &&
-        lvlBuilding &&
-        status === null &&
-        lvlBuilding > 0 ? (
-          <p className={styles.lvlBuilding}>Уровень здания: {lvlBuilding}</p>
-        ) : (
-          <></>
-        )}
+      {/* Название здания */}
+      {showTitle ? (
+        <div className={styles.building}>
+          <h4>{building!.title}</h4>
+        </div>
+      ) : null}
 
-        {/* Для Отображения самого здания */}
-        {idBuilding && building && species === 'cells' && status === null ? (
-          <div className={styles.building}>
-            <h4>{building.title}</h4>
-          </div>
-        ) : (
-          <></>
-        )}
+      {/* ЕДИНАЯ СТРОКА СТАТУСА (уровень / таймер / очередь) */}
+      {(type === 'center' || type === 'township') && species !== 'grid' ? (
+        <div className={styles.statusLine}>
+          <p
+            className={styles.lvlBuilding}
+            style={{ visibility: showTimer || showQueue ? 'hidden' : 'visible' }}
+          >
+            {species === 'buildingLevels' && lvlBuilding && lvlBuilding > 0 ? (
+              <>Уровень здания: {lvlBuilding}</>
+            ) : (
+              <>&nbsp;</>
+            )}
+          </p>
 
-        {/* Для Отображения времени строительства/улучшения */}
-        {idBuilding && building && species !== 'grid' && status !== null ? (
-          status === StatusBuilding.Сonstruction ? (
-            queue.length > 0 &&
-            queue[0].items.length > 0 && (
-              <p>
-                Time remaining: {remainingTime.hours}h {remainingTime.minutes}m{' '}
-                {remainingTime.seconds}s
-              </p>
-            )
-          ) : (
-            <p>Идёт улучшение осталось:</p>
-          )
-        ) : (
-          <></>
-        )}
+          <p
+            className={styles.timer}
+            style={{ visibility: showTimer ? 'visible' : 'hidden' }}
+          >
+            Осталось: {remainingTime.hours}h {remainingTime.minutes}m{' '}
+            {remainingTime.seconds}s
+          </p>
 
-        {/* Для отображения ресурса в ячейке */}
-        {resourceType === TypeResourceCell.Ore ? (
-          <div className={styles.resource}></div>
-        ) : (
-          <></>
-        )}
-      </button>
-    </>
+          <p
+            className={styles.queue}
+            style={{ visibility: showQueue ? 'visible' : 'hidden' }}
+          >
+            В очереди: #{currentQueueItem?.queuePosition ?? '?'}
+          </p>
+        </div>
+      ) : null}
+
+      {resourceType === TypeResourceCell.Ore ? <div className={styles.resource} /> : null}
+    </button>
   );
 };
 

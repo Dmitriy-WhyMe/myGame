@@ -1,143 +1,46 @@
 import { create } from 'zustand';
-import { PlayerBuilding, StatusBuilding, TypeBuilding } from '@/types/GlobalTypes';
+import { PlayerBuilding, StatusBuilding } from '@/types/GlobalTypes';
 import { useCenterCellsStore, useTownshipsCellStore } from './stores';
+import useResourcesStore from '@/store/useResourcesStore';
+
+type TimerHandle = ReturnType<typeof setTimeout>;
 
 interface QueueState {
-  maxQueueLength: number;
-  queue: PlayerBuilding[];
-  timers: Record<string, NodeJS.Timeout>; // ключ - id здания
+  maxParallel: number;
+  queue: PlayerBuilding[]; // isConstructing + isQueued
+  timers: Record<string, TimerHandle>;
 
-  // Методы
-  addToQueue: (
-    building: Omit<PlayerBuilding, 'id' | 'isConstructing' | 'constructionEndTime'>,
-  ) => boolean;
-  removeFromQueue: (buildingId: string) => void;
-  clearQueue: () => void;
-  checkFinishedItems: () => void;
   getRemainingTime: (constructionEndTime: number) => {
     hours: number;
     minutes: number;
     seconds: number;
   };
-
-  // Синхронизация с бэком
   syncWithBackend: (buildings: PlayerBuilding[]) => void;
 
-  // Обновление зданий (для апгрейда и других изменений)
-  updateBuildingInQueue: (buildingId: string, updates: Partial<PlayerBuilding>) => void;
+  clearTimers: () => void;
 }
 
-const LOCAL_STORAGE_KEY = 'constructionQueue';
+const GRACE_MS = 800; // сколько терпим "пропажу" из websocket снапшота (подбери 300–1500)
 
-const loadFromLocalStorage = (): PlayerBuilding[] => {
-  if (typeof window === 'undefined') return [];
-
-  try {
-    const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (storedData) {
-      return JSON.parse(storedData) as PlayerBuilding[];
-    }
-    return [];
-  } catch (error) {
-    console.error('Failed to load from localStorage:', error);
-    return [];
-  }
-};
-
-const saveToLocalStorage = (queue: PlayerBuilding[]) => {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(queue));
-  } catch (error) {
-    console.error('Failed to save to localStorage:', error);
-  }
-};
-
-const generateBuildingId = (): string => {
-  return `local_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-};
+const keyOf = (b: PlayerBuilding) =>
+  `${b.location}:${b.cellPosition}:${b.buildingId}:${b.type ?? ''}`;
 
 const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
-  const initialQueue = loadFromLocalStorage();
-
-  const updateQueue = (newQueue: PlayerBuilding[]) => {
-    saveToLocalStorage(newQueue);
-    set({ queue: newQueue });
+  const clearTimersOnly = () => {
+    const { timers } = get();
+    Object.values(timers).forEach((t) => clearTimeout(t));
   };
 
-  // Функция для проверки и удаления завершенных элементов
-  const checkFinishedItems = () => {
-    const now = Date.now();
-    const { queue, timers } = get();
-    let needsUpdate = false;
-
-    const newQueue = queue.filter((building) => {
-      if (building.isConstructing && building.constructionEndTime) {
-        const isFinished = building.constructionEndTime <= now;
-
-        if (isFinished) {
-          console.log(`Building ${building.id} construction finished`);
-
-          // Очищаем таймер если существует
-          if (timers[building.id]) {
-            clearTimeout(timers[building.id]);
-            delete timers[building.id];
-          }
-          needsUpdate = true;
-
-          // Обновляем здание - завершаем строительство
-          const updatedBuilding: PlayerBuilding = {
-            ...building,
-            isConstructing: false,
-            constructionEndTime: undefined,
-            level: building.level || 1,
-          };
-
-          // Уведомляем соответствующий store об окончании строительства
-          if (building.location === 'Main') {
-            useCenterCellsStore
-              .getState()
-              .buildingImprovements(building.cellPosition || 1, updatedBuilding.level);
-          } else if (building.location === 'Township') {
-            useTownshipsCellStore
-              .getState()
-              .buildingImprovements(building.cellPosition || 1, updatedBuilding.level);
-          }
-
-          return false; // Удаляем из очереди
-        }
-      }
-      return true; // Оставляем в очереди
-    });
-
-    if (needsUpdate) {
-      console.log('Queue updated, removing finished buildings');
-      const newTimers = { ...timers };
-
-      // Удаляем завершенные здания из таймеров
-      queue.forEach((building) => {
-        if (
-          building.isConstructing &&
-          building.constructionEndTime &&
-          building.constructionEndTime <= now
-        ) {
-          delete newTimers[building.id];
-        }
-      });
-
-      set({ queue: newQueue, timers: newTimers });
-      saveToLocalStorage(newQueue);
-    }
+  const clearTimers = () => {
+    clearTimersOnly();
+    set({ timers: {} });
   };
 
-  // Функция для расчета оставшегося времени
   const getRemainingTime = (constructionEndTime: number) => {
     const now = Date.now();
     const diff = constructionEndTime - now;
 
-    if (diff <= 0) {
-      return { hours: 0, minutes: 0, seconds: 0 };
-    }
+    if (diff <= 0) return { hours: 0, minutes: 0, seconds: 0 };
 
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -146,283 +49,139 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
     return { hours, minutes, seconds };
   };
 
-  // Инициализация таймеров для существующих элементов при загрузке store
-  if (typeof window !== 'undefined') {
-    const now = Date.now();
-    const initialTimers: Record<string, NodeJS.Timeout> = {};
+  const applyConstructionStatusToCells = (q: PlayerBuilding[]) => {
+    q.forEach((b) => {
+      if (!b.cellPosition) return;
 
-    initialQueue.forEach((building) => {
-      if (building.isConstructing && building.constructionEndTime) {
-        const timeUntilFinish = building.constructionEndTime - now;
-
-        if (timeUntilFinish > 0) {
-          const timer = setTimeout(() => {
-            get().checkFinishedItems();
-          }, timeUntilFinish);
-
-          initialTimers[building.id] = timer;
-        }
+      if (b.location === 'Main') {
+        useCenterCellsStore
+          .getState()
+          .buildingConstruction(
+            b.cellPosition,
+            b.buildingId,
+            b.type,
+            StatusBuilding.Сonstruction,
+          );
+      } else if (b.location === 'Township') {
+        useTownshipsCellStore
+          .getState()
+          .buildingСonstruction(
+            b.cellPosition,
+            b.buildingId,
+            b.type,
+            StatusBuilding.Сonstruction,
+          );
       }
     });
+  };
 
-    // Возвращаем начальное состояние
-    return {
-      maxQueueLength: 4,
-      queue: initialQueue,
-      timers: initialTimers,
+  const syncWithBackend = (buildings: PlayerBuilding[]) => {
+    const now = Date.now();
 
-      addToQueue: (buildingData) => {
-        const { queue, maxQueueLength } = get();
+    // 1) Берём входящий снапшот только с constructing/queued
+    const incoming = buildings
+      .filter((b) => b.isConstructing || b.isQueued)
+      .map((b) => ({ ...b })); // чтобы не держать ссылки на внешние объекты
 
-        // Проверяем, не превышен ли лимит очереди
-        if (queue.length >= maxQueueLength) {
-          console.warn('Queue is full');
-          return false;
-        }
+    // 2) Мердж с предыдущим queue + GRACE
+    const prev = get().queue;
 
-        // Проверяем, нет ли уже строительства на этой ячейке
-        const exists = queue.some(
-          (existing) =>
-            existing.cellPosition === buildingData.cellPosition &&
-            existing.location === buildingData.location,
-        );
-        if (exists) {
-          console.warn('Building in this location is already in queue');
-          return false;
-        }
+    const incomingById = new Map<string, PlayerBuilding>();
+    const incomingByKey = new Map<string, PlayerBuilding>();
 
-        // Создаем новое здание
-        const constructionTime = 3600 * 1000; // 1 час в миллисекундах
-        const now = Date.now();
-        const newBuilding: PlayerBuilding = {
-          ...buildingData,
-          id: generateBuildingId(),
-          isConstructing: true,
-          constructionEndTime: now + constructionTime,
-          level: buildingData.level || 1,
-          lastCollected: buildingData.lastCollected || now,
-        };
+    for (const b of incoming) {
+      incomingById.set(b.id, b);
+      incomingByKey.set(keyOf(b), b);
+    }
 
-        // Обновляем состояние ячейки (начало строительства)
-        if (buildingData.location === 'Main') {
-          useCenterCellsStore
-            .getState()
-            .buildingConstruction(
-              buildingData.cellPosition || 1,
-              buildingData.buildingId,
-              buildingData.type === 'Extraction'
-                ? TypeBuilding.Extraction
-                : TypeBuilding.null,
-              StatusBuilding.Сonstruction,
-            );
-        } else if (buildingData.location === 'Township') {
-          useTownshipsCellStore
-            .getState()
-            .buildingСonstruction(
-              buildingData.cellPosition || 1,
-              buildingData.buildingId,
-              buildingData.type === 'Extraction'
-                ? TypeBuilding.Extraction
-                : TypeBuilding.null,
-              StatusBuilding.Сonstruction,
-            );
-        }
+    const merged: PlayerBuilding[] = [];
 
-        // Устанавливаем таймер для нового здания
-        if (newBuilding.constructionEndTime) {
-          const timeUntilFinish = newBuilding.constructionEndTime - now;
-          if (timeUntilFinish > 0) {
-            const timer = setTimeout(() => {
-              get().checkFinishedItems();
-              console.log('Building construction completed');
-            }, timeUntilFinish);
+    // 2a) Сначала кладём все входящие
+    for (const b of incoming) merged.push(b);
 
-            set((state) => ({
-              timers: {
-                ...state.timers,
-                [newBuilding.id]: timer,
-              },
-            }));
-          }
-        }
+    // 2b) Добавляем "пропавшие" из prev, если они еще актуальны
+    for (const old of prev) {
+      if (incomingById.has(old.id)) continue;
 
-        // Обновляем состояние
-        const newQueue = [...queue, newBuilding];
-        set({ queue: newQueue });
-        saveToLocalStorage(newQueue);
+      const k = keyOf(old);
+      if (incomingByKey.has(k)) continue;
 
-        // Здесь можно отправить запрос на бэк для синхронизации
-        // wsService.send('start-construction', newBuilding);
+      const stillShouldExist =
+        (old.isConstructing &&
+          typeof old.constructionEndTime === 'number' &&
+          old.constructionEndTime > now) ||
+        old.isQueued;
 
-        return true;
-      },
+      if (stillShouldExist) {
+        const graceOk =
+          (old.isConstructing &&
+            typeof old.constructionEndTime === 'number' &&
+            old.constructionEndTime - now <= GRACE_MS) ||
+          true;
 
-      removeFromQueue: (buildingId) => {
-        const { queue, timers } = get();
+        if (graceOk) merged.push(old);
+      }
+    }
 
-        // Очищаем таймер если существует
-        if (timers[buildingId]) {
-          clearTimeout(timers[buildingId]);
-          set((state) => {
-            const newTimers = { ...state.timers };
-            delete newTimers[buildingId];
-            return { timers: newTimers };
-          });
-        }
+    // 3) Нормализуем/сортируем
+    const queue = merged
+      .filter((b) => b.isConstructing || b.isQueued)
+      .sort((a, b) => {
+        const aActive = a.isConstructing ? 0 : 1;
+        const bActive = b.isConstructing ? 0 : 1;
+        if (aActive !== bActive) return aActive - bActive;
 
-        // Находим удаляемое здание
-        const buildingToRemove = queue.find((b) => b.id === buildingId);
-        if (buildingToRemove) {
-          // Сбрасываем состояние ячейки
-          if (buildingToRemove.location === 'Main') {
-            useCenterCellsStore
-              .getState()
-              .buildingRemove(buildingToRemove.cellPosition || 1);
-          } else if (buildingToRemove.location === 'Township') {
-            useTownshipsCellStore
-              .getState()
-              .buildingRemove(buildingToRemove.cellPosition || 1);
-          }
-        }
+        const ap = a.queuePosition ?? 9999;
+        const bp = b.queuePosition ?? 9999;
+        return ap - bp;
+      });
 
-        // Удаляем здание из очереди
-        const newQueue = queue.filter((building) => building.id !== buildingId);
-        updateQueue(newQueue);
+    // 4) Обновляем клетки (статус строительства)
+    applyConstructionStatusToCells(queue);
 
-        // Здесь можно отправить запрос на бэк для отмены строительства
-        // wsService.send('cancel-construction', { buildingId });
-      },
+    // 5) Таймеры: очищаем старые
+    clearTimersOnly();
 
-      clearQueue: () => {
-        // Очищаем все таймеры
-        const { timers } = get();
-        Object.values(timers).forEach((timer) => clearTimeout(timer));
+    const timers: Record<string, TimerHandle> = {};
+    for (const b of queue) {
+      if (b.isConstructing && b.constructionEndTime) {
+        const ms = b.constructionEndTime - now;
+        if (ms > 0) {
+          timers[b.id] = setTimeout(async () => {
+            try {
+              const res = await useResourcesStore.getState().getGameState(7000);
+              if (!res.success) return;
 
-        // Сбрасываем все ячейки
-        const { queue } = get();
-        queue.forEach((building) => {
-          if (building.location === 'Main') {
-            useCenterCellsStore.getState().buildingRemove(building.cellPosition || 1);
-          } else if (building.location === 'Township') {
-            useTownshipsCellStore.getState().buildingRemove(building.cellPosition || 1);
-          }
-        });
+              const buildingsSnapshot = Array.isArray(res.game.buildings)
+                ? res.game.buildings
+                : [];
 
-        set({ queue: [], timers: {} });
-        saveToLocalStorage([]);
-      },
+              // синхрим очередь и клетки
+              get().syncWithBackend(buildingsSnapshot);
 
-      checkFinishedItems,
-      getRemainingTime,
-
-      updateBuildingInQueue: (buildingId, updates) => {
-        const { queue } = get();
-        const buildingIndex = queue.findIndex((b) => b.id === buildingId);
-
-        if (buildingIndex !== -1) {
-          const updatedQueue = [...queue];
-          updatedQueue[buildingIndex] = {
-            ...updatedQueue[buildingIndex],
-            ...updates,
-          };
-
-          set({ queue: updatedQueue });
-          saveToLocalStorage(updatedQueue);
-        }
-      },
-
-      // Синхронизация с данными с бэка
-      syncWithBackend: (buildings: PlayerBuilding[]) => {
-        const { timers } = get();
-
-        // Очищаем текущие таймеры
-        Object.values(timers).forEach((timer) => clearTimeout(timer));
-
-        // Фильтруем только строящиеся здания для очереди
-        const constructingBuildings = buildings.filter((b) => b.isConstructing);
-
-        // Устанавливаем новые таймеры
-        const now = Date.now();
-        const newTimers: Record<string, NodeJS.Timeout> = {};
-
-        constructingBuildings.forEach((building) => {
-          if (building.isConstructing && building.constructionEndTime) {
-            const timeUntilFinish = building.constructionEndTime - now;
-
-            if (timeUntilFinish > 0) {
-              const timer = setTimeout(() => {
-                get().checkFinishedItems();
-              }, timeUntilFinish);
-
-              newTimers[building.id] = timer;
+              useCenterCellsStore.getState().syncWithBackend(buildingsSnapshot);
+              useTownshipsCellStore.getState().syncWithBackend(buildingsSnapshot);
+            } catch {
+              // ignore
             }
-          }
-        });
+          }, ms);
+        }
+      }
+    }
 
-        // Обновляем состояния ячеек
-        constructingBuildings.forEach((building) => {
-          if (building.isConstructing) {
-            if (building.location === 'Main') {
-              useCenterCellsStore
-                .getState()
-                .buildingConstruction(
-                  building.cellPosition || 1,
-                  building.buildingId,
-                  building.type === 'Extraction'
-                    ? TypeBuilding.Extraction
-                    : TypeBuilding.null,
-                  StatusBuilding.Сonstruction,
-                );
-            } else if (building.location === 'Township') {
-              useTownshipsCellStore
-                .getState()
-                .buildingСonstruction(
-                  building.cellPosition || 1,
-                  building.buildingId,
-                  building.type === 'Extraction'
-                    ? TypeBuilding.Extraction
-                    : TypeBuilding.null,
-                  StatusBuilding.Сonstruction,
-                );
-            }
-          }
-        });
+    // 6) Один set()
+    set({ queue, timers });
+  };
 
-        set({ queue: constructingBuildings, timers: newTimers });
-        saveToLocalStorage(constructingBuildings);
-      },
-    };
-  }
-
-  // Fallback для SSR
   return {
-    maxQueueLength: 4,
-    queue: initialQueue,
+    maxParallel: 4,
+    queue: [],
     timers: {},
 
-    addToQueue: () => false,
-    removeFromQueue: () => {},
-    clearQueue: () => {},
-    checkFinishedItems: () => {},
-    getRemainingTime: () => ({ hours: 0, minutes: 0, seconds: 0 }),
-    updateBuildingInQueue: () => {},
-    syncWithBackend: () => {},
+    getRemainingTime,
+    syncWithBackend,
+    clearTimers,
   };
 });
-
-// Хук для интеграции с бэком
-export const useQueueSync = () => {
-  const syncWithBackend = useQueueConstructionImprovementsStore(
-    (state) => state.syncWithBackend,
-  );
-  const checkFinishedItems = useQueueConstructionImprovementsStore(
-    (state) => state.checkFinishedItems,
-  );
-
-  return {
-    syncWithBackend,
-    checkFinishedItems,
-  };
-};
 
 export default useQueueConstructionImprovementsStore;

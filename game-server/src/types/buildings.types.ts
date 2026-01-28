@@ -45,12 +45,16 @@ export interface Building {
 
 export interface PlayerBuilding {
 	id: string;
-	buildingId: number; // ссылка на building.id
+	buildingId: number;
 	level: number;
-	isConstructing: boolean;
-	constructionEndTime?: number; // timestamp когда закончится строительство
+	isConstructing: boolean; // активно строится (занимает слот)
+	isQueued?: boolean; // стоит в очереди
+	queuePosition?: number; // 1..N (посчитаем при выдаче state)
+	constructionEndTime?: number;
 	location: BuildingLocation;
-	lastCollected?: number; // время последнего сбора
+	lastCollected?: number;
 	cellPosition: number;
-	type: TypeBuilding; // Тип здания
+	type: TypeBuilding;
+	isNew?: boolean;
+	targetLevel?: number;
 }

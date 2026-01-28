@@ -19,13 +19,19 @@ export class GameService {
 		this.resourceManager.setProductionRates(productions);
 	}
 
+	private flushReadyConstructions(): void {
+		this.buildingManager.completeAllReadyBuildings();
+		this.syncProductionWithBuildings();
+	}
+
 	// Построить новое здание с позицией
 	public constructBuilding(
 		buildingId: number,
 		location: BuildingLocation,
 		cellPosition?: number
 	): any {
-		// Получаем стоимость строительства
+		this.flushReadyConstructions();
+
 		const constructionCost =
 			this.buildingManager.getConstructionCost(buildingId);
 
@@ -42,7 +48,7 @@ export class GameService {
 		this.resourceManager.deductResourcesForConstruction(constructionCost);
 
 		// Создаем здание с позицией
-		const newBuilding = this.buildingManager.addBuilding(
+		const newBuilding = this.buildingManager.enqueueBuilding(
 			buildingId,
 			location,
 			cellPosition
@@ -64,7 +70,7 @@ export class GameService {
 			};
 		}
 
-		// Обновляем производство
+		// ✅ производство могло измениться после старта стройки/очереди (обычно не надо, но пусть будет консистентно)
 		this.syncProductionWithBuildings();
 
 		return {
@@ -77,6 +83,9 @@ export class GameService {
 
 	// Улучшить здание
 	public upgradeBuilding(buildingId: string): any {
+		// ✅ освобождаем слоты, если время уже прошло
+		this.flushReadyConstructions();
+
 		// Получаем стоимость улучшения
 		const upgradeCost = this.buildingManager.getUpgradeCost(buildingId);
 
@@ -118,6 +127,9 @@ export class GameService {
 
 	// Переместить здание
 	public moveBuilding(buildingId: string, newCellPosition: number): any {
+		// ✅ на всякий случай тоже чистим (если перемещение зависит от занятости клеток)
+		this.flushReadyConstructions();
+
 		const success = this.buildingManager.moveBuilding(
 			buildingId,
 			newCellPosition
@@ -187,6 +199,9 @@ export class GameService {
 
 	// Получить состояние игры
 	public getGameState(): any {
+		this.buildingManager.completeAllReadyBuildings();
+		this.syncProductionWithBuildings();
+
 		return {
 			resources: this.resourceManager.getAllResources(),
 			buildings: this.buildingManager.getPlayerBuildings(),

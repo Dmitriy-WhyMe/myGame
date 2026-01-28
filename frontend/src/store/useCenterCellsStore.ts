@@ -29,13 +29,13 @@ interface ICenterCellsStore {
 
 // Создаем начальные ячейки для центра (25 ячеек)
 const createInitialCenterCells = (): ICellData[] => {
-  return Array.from({ length: 25 }, (_, index) => ({
+  return Array.from({ length: 51 }, (_, index) => ({
     numberCell: index + 1,
     idBuilding: 0,
     lvlBuilding: 0,
     typeBuilding: TypeBuilding.null,
     status: null,
-    resourceType: null as TypeResourceCell | null, // Явное приведение типа
+    resourceType: null as TypeResourceCell | null,
   }));
 };
 
@@ -80,12 +80,12 @@ const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
       return cell;
     });
 
-    const updatedCenterCell = {
-      ...state.centerCell,
-      cells: updatedCells,
-    };
-
-    set({ centerCell: updatedCenterCell });
+    set({
+      centerCell: {
+        ...state.centerCell,
+        cells: updatedCells,
+      },
+    });
   },
 
   buildingImprovements: (numberCell: number, newLvlBuilding: number) => {
@@ -102,12 +102,12 @@ const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
       return cell;
     });
 
-    const updatedCenterCell = {
-      ...state.centerCell,
-      cells: updatedCells,
-    };
-
-    set({ centerCell: updatedCenterCell });
+    set({
+      centerCell: {
+        ...state.centerCell,
+        cells: updatedCells,
+      },
+    });
   },
 
   buildingRemove: (numberCell: number) => {
@@ -127,56 +127,89 @@ const useCenterCellsStore = create<ICenterCellsStore>((set, get) => ({
       return cell;
     });
 
-    const updatedCenterCell = {
-      ...state.centerCell,
-      cells: updatedCells,
-    };
-
-    set({ centerCell: updatedCenterCell });
+    set({
+      centerCell: {
+        ...state.centerCell,
+        cells: updatedCells,
+      },
+    });
   },
 
+  /**
+   * FIX: больше НЕ "reset all cells".
+   * Мы строим карту зданий с бэка и мерджим её с текущими клетками,
+   * сохраняя status (например Construction), если в клетке то же самое здание.
+   */
   syncWithBackend: (buildings: PlayerBuilding[]) => {
     const state = get();
 
-    // Сначала сбрасываем все ячейки
-    const resetCells = state.centerCell.cells.map((cell) => ({
-      ...cell,
-      idBuilding: 0,
-      lvlBuilding: 0,
-      typeBuilding: TypeBuilding.null,
-      status: null,
-      resourceType: null,
-    }));
+    // Карта зданий по номеру клетки для Main
+    const backendByCell = new Map<number, PlayerBuilding>();
 
-    // Затем размещаем здания с бэка
-    buildings?.forEach((building) => {
-      if (building.location !== 'Main') {
-        console.log('Skipping non-center building:', building);
-        return;
-      }
-
-      const cellNumber = building.cellPosition || 1;
-      const cellIndex = resetCells.findIndex((c) => c.numberCell === cellNumber);
-
-      if (cellIndex !== -1) {
-        resetCells[cellIndex] = {
-          ...resetCells[cellIndex],
-          idBuilding: building.buildingId,
-          lvlBuilding: building.level || 1,
-          typeBuilding: building.type,
-          status: null,
-        };
-      } else {
-        console.warn('Center cell not found for position', cellNumber);
-      }
+    buildings?.forEach((b) => {
+      if (b.location !== 'Main') return;
+      if (!b.cellPosition) return;
+      backendByCell.set(b.cellPosition, b);
     });
 
-    const updatedCenterCell = {
-      ...state.centerCell,
-      cells: resetCells,
-    };
+    const mergedCells = state.centerCell.cells.map((cell) => {
+      const b = backendByCell.get(cell.numberCell);
 
-    set({ centerCell: updatedCenterCell });
+      // 1) На бэке в этой клетке нет здания
+      if (!b) {
+        // Если и у нас пусто — ничего не меняем (чтобы не дёргать лишний раз)
+        if (cell.idBuilding === 0 && cell.typeBuilding === TypeBuilding.null) return cell;
+
+        // Иначе аккуратно очищаем
+        return {
+          ...cell,
+          idBuilding: 0,
+          lvlBuilding: 0,
+          typeBuilding: TypeBuilding.null,
+          status: null,
+          resourceType: null,
+        };
+      }
+
+      // 2) На бэке есть здание
+      const nextIdBuilding = b.buildingId;
+      const nextLvl = b.level || 1;
+      const nextType = b.type;
+
+      const sameBuilding =
+        cell.idBuilding === nextIdBuilding &&
+        cell.typeBuilding === nextType &&
+        cell.numberCell === (b.cellPosition || cell.numberCell);
+
+      // ВАЖНО: status с бэка ты сейчас всё равно ставишь null.
+      // Поэтому если это то же здание — сохраняем status из текущего состояния.
+      const nextStatus = sameBuilding ? cell.status : null;
+
+      // Если ничего не изменилось — возвращаем старый объект (меньше перерисовок)
+      if (
+        cell.idBuilding === nextIdBuilding &&
+        cell.lvlBuilding === nextLvl &&
+        cell.typeBuilding === nextType &&
+        cell.status === nextStatus
+      ) {
+        return cell;
+      }
+
+      return {
+        ...cell,
+        idBuilding: nextIdBuilding,
+        lvlBuilding: nextLvl,
+        typeBuilding: nextType,
+        status: nextStatus,
+      };
+    });
+
+    set({
+      centerCell: {
+        ...state.centerCell,
+        cells: mergedCells,
+      },
+    });
   },
 
   getBuildingAtCell: (numberCell: number) => {

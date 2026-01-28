@@ -44,7 +44,7 @@ export function GeneratorCenterCells(): JSX.Element {
 
   // Инициализируем при первом рендере если нужно
   useEffect(() => {
-    if (!centerCell || centerCell.cells.length !== 25) {
+    if (!centerCell || centerCell.cells.length !== 51) {
       initialize();
     }
   }, [initialize, centerCell]);

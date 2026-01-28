@@ -17,7 +17,7 @@ export const extractionBuildings: Building[] = [
 		levels: [
 			{
 				level: 1,
-				upgradeTime: 60, // 1 минута
+				upgradeTime: 30,
 				extractionSpeed: 100, // 100 дерева в час
 				numberOfWorkers: 5,
 				сonstructionСost: {
@@ -50,7 +50,7 @@ export const extractionBuildings: Building[] = [
 		levels: [
 			{
 				level: 1,
-				upgradeTime: 120,
+				upgradeTime: 30,
 				extractionSpeed: 80, // 80 руды в час
 				numberOfWorkers: 5,
 				сonstructionСost: {
@@ -61,7 +61,7 @@ export const extractionBuildings: Building[] = [
 			},
 			{
 				level: 2,
-				upgradeTime: 240,
+				upgradeTime: 60,
 				extractionSpeed: 1000,
 				numberOfWorkers: 10,
 				сonstructionСost: {
@@ -83,13 +83,24 @@ export const extractionBuildings: Building[] = [
 		levels: [
 			{
 				level: 1,
-				upgradeTime: 180,
+				upgradeTime: 30,
 				extractionSpeed: 60, // 60 золота в час
 				numberOfWorkers: 3,
 				сonstructionСost: {
 					[ResourceType.Gold]: 200,
 					[ResourceType.Wood]: 150,
 					[ResourceType.Ore]: 50,
+				},
+			},
+			{
+				level: 2,
+				upgradeTime: 60,
+				extractionSpeed: 120, // 60 золота в час
+				numberOfWorkers: 6,
+				сonstructionСost: {
+					[ResourceType.Gold]: 400,
+					[ResourceType.Wood]: 300,
+					[ResourceType.Ore]: 100,
 				},
 			},
 		],

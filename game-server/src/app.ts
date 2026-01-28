@@ -85,6 +85,16 @@ class App {
 				lastCollected: Date.now(),
 				type: TypeBuilding.Extraction,
 			},
+			{
+				id: 'gold-mine',
+				buildingId: 3, // Рудник в поселении
+				level: 1,
+				isConstructing: false,
+				location: BuildingLocation.Township,
+				cellPosition: 2, // Позиция в поселении
+				lastCollected: Date.now(),
+				type: TypeBuilding.Extraction,
+			},
 		];
 	}
 

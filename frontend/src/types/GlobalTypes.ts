@@ -59,7 +59,6 @@ export interface IConstructionСost {
   ore: number;
   wood: number;
   gold: number;
-  population: number;
 }
 
 export interface Building {
@@ -89,4 +88,6 @@ export interface PlayerBuilding {
   lastCollected?: number; // время последнего сбора
   cellPosition?: number;
   type: TypeBuilding; // Тип здания
+  isQueued?: boolean;
+  queuePosition?: number;
 }

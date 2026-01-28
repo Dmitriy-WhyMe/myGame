@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { wsService } from '@/services/wsService';
 import { useEffect } from 'react';
 import { PlayerBuilding } from '@/types/GlobalTypes';
+import { Resources } from '@/types/ResourceTypes';
 
 // Расширенный тип для данных игры
 interface GameStateData {
@@ -12,8 +13,21 @@ interface GameStateData {
   };
   buildings?: PlayerBuilding[];
   availableBuildings?: PlayerBuilding[];
-  [key: string]: unknown; // Для других возможных полей
+  timestamp?: number;
+  [key: string]: unknown;
 }
+
+export type ConstructBuildingResponse =
+  | {
+      success: true;
+      building: PlayerBuilding;
+      resources: Resources;
+      buildings: PlayerBuilding[];
+    }
+  | {
+      success: false;
+      error: string;
+    };
 
 interface ResourcesState {
   gold: number;
@@ -21,6 +35,7 @@ interface ResourcesState {
   ore: number;
   isLoading: boolean;
   lastUpdate: number | null;
+
   buildings: PlayerBuilding[];
   availableBuildings: PlayerBuilding[];
 
@@ -30,20 +45,134 @@ interface ResourcesState {
   setLoading: (loading: boolean) => void;
   setLastUpdate: (timestamp: number) => void;
 
+  // ✅ НОВОЕ: получить актуальный game-state (через ws), дождаться game-update и обновить store
+  getGameState: (
+    timeoutMs?: number,
+  ) => Promise<
+    { success: true; game: GameStateData } | { success: false; error: string }
+  >;
+
+  // ✅ НОВОЕ: refreshResources теперь async и возвращает результат
+  refreshResources: (
+    timeoutMs?: number,
+  ) => Promise<
+    { success: true; game: GameStateData } | { success: false; error: string }
+  >;
+
   constructBuilding: (
     buildingId: number,
     location: string,
     cellPosition?: number,
-  ) => Promise<{ success: boolean; error?: string }>;
+  ) => Promise<ConstructBuildingResponse>;
+
   upgradeBuilding: (buildingId: string) => Promise<{ success: boolean; error?: string }>;
   completeBuilding: (buildingId: string) => Promise<{ success: boolean; error?: string }>;
+
   updateResource: (
     type: 'wood' | 'gold' | 'ore',
     amount: number,
   ) => Promise<{ success: boolean; error?: string }>;
 }
 
-const useResourcesStore = create<ResourcesState>((set) => ({
+// ---------------- helpers ----------------
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null;
+
+const extractGameState = (payload: unknown): GameStateData | null => {
+  if (!isObject(payload)) return null;
+
+  // ws: { type:'game-update', data: gameState }
+  if ('data' in payload && isObject(payload.data)) return payload.data as GameStateData;
+
+  // fallback
+  return payload as GameStateData;
+};
+
+const extractError = (payload: unknown): string | null => {
+  if (!isObject(payload)) return null;
+
+  if (payload.type === 'error' && typeof payload.message === 'string')
+    return payload.message;
+  if (typeof payload.error === 'string') return payload.error;
+
+  return null;
+};
+
+const getResourceValue = (resource: unknown): number => {
+  if (typeof resource === 'number') return Math.floor(resource);
+  if (isObject(resource) && 'count' in resource) {
+    const count = (resource as { count: unknown }).count;
+    return typeof count === 'number' ? Math.floor(count) : 0;
+  }
+  return 0;
+};
+
+const buildResourcesFromGameState = (gameData: GameStateData): Resources => {
+  // Подстрой, если твой Resources другой.
+  return {
+    gold: getResourceValue(gameData.resources?.gold),
+    wood: getResourceValue(gameData.resources?.wood),
+    ore: getResourceValue(gameData.resources?.ore),
+  } as unknown as Resources;
+};
+
+const hasConstructionActivity = (buildings: PlayerBuilding[]) =>
+  buildings.some((b) => b.isConstructing || b.isQueued);
+
+// Ждём либо ошибку, либо следующий game-update со state
+const waitForGameUpdate = (timeoutMs = 7000) =>
+  new Promise<{ ok: true; game: GameStateData } | { ok: false; error: string }>(
+    (resolve) => {
+      const onMessage = (data: unknown) => {
+        const err = extractError(data);
+        if (err) {
+          cleanup();
+          resolve({ ok: false, error: err });
+          return;
+        }
+
+        const game = extractGameState(data);
+        if (game && (game.buildings || game.resources || game.availableBuildings)) {
+          cleanup();
+          resolve({ ok: true, game });
+        }
+      };
+
+      const unsubscribe = wsService.on('game-update', onMessage);
+
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve({ ok: false, error: 'Таймаут запроса' });
+      }, timeoutMs);
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        unsubscribe?.();
+      };
+    },
+  );
+
+const applyGameStateToStore = (
+  set: (partial: Partial<ResourcesState>) => void,
+  game: GameStateData,
+) => {
+  if (game.resources) {
+    set({
+      gold: getResourceValue(game.resources.gold),
+      wood: getResourceValue(game.resources.wood),
+      ore: getResourceValue(game.resources.ore),
+    });
+  }
+  if (Array.isArray(game.buildings)) set({ buildings: game.buildings });
+  if (Array.isArray(game.availableBuildings))
+    set({ availableBuildings: game.availableBuildings });
+  set({ isLoading: false, lastUpdate: Date.now() });
+};
+
+// ------------------------------------------------
+
+const useResourcesStore = create<ResourcesState>((set, get) => ({
   gold: 0,
   wood: 0,
   ore: 0,
@@ -65,220 +194,190 @@ const useResourcesStore = create<ResourcesState>((set) => ({
   setLoading: (loading) => set({ isLoading: loading }),
   setLastUpdate: (timestamp) => set({ lastUpdate: timestamp }),
 
+  // ✅ НОВОЕ: единый метод получения состояния
+  getGameState: async (timeoutMs = 7000) => {
+    wsService.send('get-game-state');
+
+    const res = await waitForGameUpdate(timeoutMs);
+    if (!res.ok) return { success: false, error: res.error };
+
+    applyGameStateToStore(set, res.game);
+    return { success: true, game: res.game };
+  },
+
+  // ✅ НОВОЕ: refreshResources теперь реально ждёт обновление
+  refreshResources: async (timeoutMs = 7000) => {
+    return get().getGameState(timeoutMs);
+  },
+
   constructBuilding: async (
     buildingId: number,
     location: string,
     cellPosition?: number,
   ) => {
-    const result = await new Promise<{ success: boolean; error?: string }>((resolve) => {
-      wsService.send('construct-building', {
-        buildingId,
-        location,
-        cellPosition,
-      });
+    wsService.send('construct-building', { buildingId, location, cellPosition });
 
-      const unsubscribe = wsService.on('game-update', (data: unknown) => {
-        // Простая проверка успеха
-        if (typeof data === 'object' && data !== null) {
-          const response = data as Record<string, unknown>;
-          if (response.success === true) {
-            resolve({ success: true });
-          } else if (response.error) {
-            resolve({ success: false, error: String(response.error) });
-          }
-        }
+    const res = await waitForGameUpdate(7000);
+    if (!res.ok) return { success: false, error: res.error };
 
-        unsubscribe();
-      });
+    const game = res.game;
 
-      setTimeout(() => {
-        resolve({ success: false, error: 'Таймаут запроса' });
-        unsubscribe();
-      }, 5000);
-    });
+    // обновим store
+    applyGameStateToStore(set, game);
 
-    return result;
+    const buildings = Array.isArray(game.buildings) ? game.buildings : [];
+
+    // эвристика "последнее" подходящее здание
+    const created =
+      buildings
+        .filter((b) => b.buildingId === buildingId)
+        .sort((a, b) => {
+          const at = a.constructionEndTime ?? a.lastCollected ?? 0;
+          const bt = b.constructionEndTime ?? b.lastCollected ?? 0;
+          return bt - at;
+        })[0] ?? buildings[buildings.length - 1];
+
+    return {
+      success: true,
+      building: created,
+      resources: buildResourcesFromGameState(game),
+      buildings,
+    };
   },
 
   upgradeBuilding: async (buildingId: string) => {
-    const result = await new Promise<{ success: boolean; error?: string }>((resolve) => {
-      wsService.send('upgrade-building', { buildingId });
+    wsService.send('upgrade-building', { buildingId });
 
-      const unsubscribe = wsService.on('game-update', (data: unknown) => {
-        if (typeof data === 'object' && data !== null) {
-          const response = data as Record<string, unknown>;
-          if (response.success === true) {
-            resolve({ success: true });
-          } else if (response.error) {
-            resolve({ success: false, error: String(response.error) });
-          }
-        }
+    const res = await waitForGameUpdate(7000);
+    if (!res.ok) return { success: false, error: res.error };
 
-        unsubscribe();
-      });
-
-      setTimeout(() => {
-        resolve({ success: false, error: 'Таймаут запроса' });
-        unsubscribe();
-      }, 5000);
-    });
-
-    return result;
+    applyGameStateToStore(set, res.game);
+    return { success: true };
   },
 
   completeBuilding: async (buildingId: string) => {
-    const result = await new Promise<{ success: boolean; error?: string }>((resolve) => {
-      wsService.send('complete-building', { buildingId });
+    wsService.send('complete-building', { buildingId });
 
-      const unsubscribe = wsService.on('game-update', (data: unknown) => {
-        if (typeof data === 'object' && data !== null) {
-          const response = data as Record<string, unknown>;
-          if (response.success === true) {
-            resolve({ success: true });
-          } else if (response.error) {
-            resolve({ success: false, error: String(response.error) });
-          }
-        }
+    const res = await waitForGameUpdate(7000);
+    if (!res.ok) return { success: false, error: res.error };
 
-        unsubscribe();
-      });
-
-      setTimeout(() => {
-        resolve({ success: false, error: 'Таймаут запроса' });
-        unsubscribe();
-      }, 5000);
-    });
-
-    return result;
+    applyGameStateToStore(set, res.game);
+    return { success: true };
   },
 
   updateResource: async (type: 'wood' | 'gold' | 'ore', amount: number) => {
-    const result = await new Promise<{ success: boolean; error?: string }>((resolve) => {
-      wsService.send('update-resource', { type, amount });
+    wsService.send('update-resource', { type, amount });
 
-      const unsubscribe = wsService.on('game-update', (data: unknown) => {
-        console.log('update-resource response:', data);
+    const res = await waitForGameUpdate(7000);
+    if (!res.ok) return { success: false, error: res.error };
 
-        if (typeof data === 'object' && data !== null) {
-          const response = data as Record<string, unknown>;
-          if (response.success === true) {
-            resolve({ success: true });
-          } else if (response.error) {
-            resolve({ success: false, error: String(response.error) });
-          }
-        }
-
-        unsubscribe();
-      });
-
-      setTimeout(() => {
-        resolve({ success: false, error: 'Таймаут запроса' });
-        unsubscribe();
-      }, 5000);
-    });
-
-    return result;
+    applyGameStateToStore(set, res.game);
+    return { success: true };
   },
 }));
 
-// Хук для синхронизации с WebSocket
+// Хук для синхронизации с WebSocket + авто get-game-state
 export const useResourcesSync = () => {
   const { setResources, setBuildings, setAvailableBuildings, setLoading, setLastUpdate } =
     useResourcesStore();
 
   useEffect(() => {
-    // Подключение при монтировании
     if (wsService.getConnectionState() === 'disconnected') {
       wsService.connect();
       setLoading(true);
     }
 
-    // Обработчик обновления игры
+    // ---- adaptive polling ----
+    const FAST_POLL_MS = 2000; // когда есть стройки/очередь
+    const SLOW_POLL_MS = 30000; // когда спокойно
+
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    let currentInterval = SLOW_POLL_MS;
+
+    const startPolling = (ms: number) => {
+      if (intervalId) clearInterval(intervalId);
+      currentInterval = ms;
+
+      intervalId = setInterval(() => {
+        if (wsService.getConnectionState() === 'connected') {
+          wsService.send('get-game-state');
+        }
+      }, ms);
+    };
+
+    startPolling(SLOW_POLL_MS);
+    // --------------------------
+
     const handleGameUpdate = (data: unknown) => {
-      // Проверяем, что data - объект
-      if (typeof data !== 'object' || data === null) {
+      const err = extractError(data);
+      if (err) {
+        console.error('WS error:', err);
+        return;
+      }
+
+      const gameData = extractGameState(data);
+      if (!gameData) {
         console.error('Invalid game-update data:', data);
         return;
       }
 
-      const response = data as Record<string, unknown>;
-      const gameData = (response.data || response) as GameStateData;
-
-      // Обработка ресурсов
       if (gameData.resources) {
-        const getResourceValue = (resource: unknown): number => {
-          if (typeof resource === 'number') return Math.floor(resource);
-          if (typeof resource === 'object' && resource !== null && 'count' in resource) {
-            const count = (resource as { count: unknown }).count;
-            return typeof count === 'number' ? Math.floor(count) : 0;
-          }
-          return 0;
-        };
-
-        const resources = {
+        setResources({
           gold: getResourceValue(gameData.resources.gold),
           wood: getResourceValue(gameData.resources.wood),
           ore: getResourceValue(gameData.resources.ore),
-        };
-        setResources(resources);
+        });
       }
 
-      // Обработка зданий
       if (Array.isArray(gameData.buildings)) {
         setBuildings(gameData.buildings);
 
-        // Синхронизируем с townships store
+        // township sync
         const townshipBuildings = gameData.buildings.filter(
-          (b: PlayerBuilding) => b.location === 'Township',
+          (b) => b.location === 'Township',
         );
-
         if (townshipBuildings.length > 0) {
           import('@/store/useTownshipsCellStore')
-            .then((module) => {
-              const townshipsStore = module.default.getState();
-              townshipsStore.syncWithBackend(townshipBuildings);
-            })
-            .catch((err: Error) => {
-              console.error('Failed to import townships store:', err);
-            });
+            .then((module) =>
+              module.default.getState().syncWithBackend(townshipBuildings),
+            )
+            .catch((e: Error) => console.error('Failed to import townships store:', e));
         }
 
-        // Синхронизируем с center store
-        const centerBuildings = gameData.buildings.filter(
-          (b: PlayerBuilding) => b.location === 'Main',
-        );
-
+        // center sync
+        const centerBuildings = gameData.buildings.filter((b) => b.location === 'Main');
         if (centerBuildings.length > 0) {
           import('@/store/useCenterCellsStore')
-            .then((module) => {
-              const centerStore = module.default.getState();
-              centerStore.syncWithBackend(centerBuildings);
-            })
-            .catch((err: Error) => {
-              console.error('Failed to import center store:', err);
-            });
+            .then((module) => module.default.getState().syncWithBackend(centerBuildings))
+            .catch((e: Error) => console.error('Failed to import center store:', e));
+        }
+
+        // ✅ очередь строительства sync
+        import('@/store/useQueueConstructionImprovementsStore')
+          .then((module) =>
+            module.default.getState().syncWithBackend(gameData.buildings!),
+          )
+          .catch(() => {});
+
+        // ✅ ускоряем/замедляем polling
+        const active = hasConstructionActivity(gameData.buildings);
+        const desired = active ? FAST_POLL_MS : SLOW_POLL_MS;
+
+        if (desired !== currentInterval) {
+          startPolling(desired);
         }
       }
 
-      // Обработка доступных зданий
       if (Array.isArray(gameData.availableBuildings)) {
         setAvailableBuildings(gameData.availableBuildings);
-      } else if (Array.isArray(response.availableBuildings)) {
-        console.log(
-          'Available buildings in response root:',
-          response.availableBuildings.length,
-        );
-        setAvailableBuildings(response.availableBuildings as PlayerBuilding[]);
       }
 
       setLoading(false);
       setLastUpdate(Date.now());
     };
 
-    // Подписка на сообщения
     const unsubscribeGameUpdate = wsService.on('game-update', handleGameUpdate);
 
-    // Отправляем запрос при подключении
     const unsubscribeConnection = wsService.onConnectionChange((connected: boolean) => {
       if (connected) {
         setTimeout(() => {
@@ -289,22 +388,15 @@ export const useResourcesSync = () => {
       }
     });
 
-    // Периодический запрос
-    const intervalId = setInterval(() => {
-      if (wsService.getConnectionState() === 'connected') {
-        wsService.send('get-game-state');
-      }
-    }, 30000);
-
     return () => {
       unsubscribeGameUpdate();
       unsubscribeConnection();
-      clearInterval(intervalId);
+      if (intervalId) clearInterval(intervalId);
     };
   }, [setResources, setBuildings, setAvailableBuildings, setLoading, setLastUpdate]);
 };
 
-// Основной хук для использования
+// Основной хук
 export const useResources = () => {
   const {
     gold,
@@ -318,27 +410,21 @@ export const useResources = () => {
     upgradeBuilding,
     completeBuilding,
     updateResource,
+    refreshResources,
   } = useResourcesStore();
 
   return {
-    // Ресурсы
     gold,
     wood,
     ore,
-
-    // Статус
     isLoading,
     lastUpdate,
-
-    // Здания
     buildings,
     availableBuildings,
 
-    // Действия
-    refreshResources: () => {
-      console.log('Manual refresh requested');
-      wsService.send('get-game-state');
-    },
+    // ✅ теперь можно await
+    refreshResources,
+
     constructBuilding,
     upgradeBuilding,
     completeBuilding,
