@@ -184,6 +184,7 @@ class App {
 					gameState: '/api/game/state',
 					constructBuilding: '/api/game/buildings/construct',
 					upgradeBuilding: '/api/game/buildings/upgrade',
+					deleteBuilding: '/api/game/buildings/delete',
 					completeBuilding: '/api/game/buildings/complete',
 					moveBuilding: '/api/game/buildings/move',
 					updateResource: '/api/game/resources/update',
@@ -210,6 +211,10 @@ class App {
 		this.app.post(
 			'/api/game/buildings/upgrade',
 			this.gameController.upgradeBuilding
+		);
+		this.app.post(
+			'/api/game/buildings/delete',
+			this.gameController.deleteBuilding
 		);
 		this.app.post(
 			'/api/game/buildings/complete',
@@ -402,6 +407,30 @@ class App {
 								JSON.stringify({
 									type: 'error',
 									message: result.error || 'Ошибка перемещения',
+								})
+							);
+							return;
+						}
+
+						// Отправляем обновление всем клиентам
+						this.wss?.clients.forEach((client) => {
+							if (client.readyState === WebSocket.OPEN) {
+								sendGameUpdate();
+							}
+						});
+						return;
+					}
+
+					// Удаление здания (вне очереди строительства)
+					if (parsed.type === 'delete-building' && parsed.data) {
+						const { buildingId } = parsed.data;
+						const result = this.gameService.deleteBuilding(buildingId);
+
+						if (!result.success) {
+							ws.send(
+								JSON.stringify({
+									type: 'error',
+									message: result.error || 'Ошибка удаления здания',
 								})
 							);
 							return;

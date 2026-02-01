@@ -450,7 +450,8 @@ export class BuildingManager {
 	public removeBuilding(buildingId: string): boolean {
 		const index = this.playerBuildings.findIndex((b) => b.id === buildingId);
 		if (index === -1) return false;
-
+		const building = this.playerBuildings[index];
+		if (building.isConstructing || building.isQueued) return false;
 		this.playerBuildings.splice(index, 1);
 		return true;
 	}

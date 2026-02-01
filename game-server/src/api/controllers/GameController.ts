@@ -203,6 +203,56 @@ export class GameController {
 		}
 	};
 
+	// Удалить здание
+	public deleteBuilding = (req: Request, res: Response): any => {
+		try {
+			const { buildingId } = req.body;
+
+			if (!buildingId) {
+				if (!res.headersSent) {
+					res.status(400).json({
+						success: false,
+						error: 'Не указан ID здания',
+					});
+				}
+				return false;
+			}
+
+			const result = this.gameService.deleteBuilding(buildingId);
+
+			if (!result.success) {
+				if (!res.headersSent) {
+					res.status(400).json(result);
+				}
+				return false;
+			}
+
+			if (req.headers['ws-request']) {
+				return result;
+			}
+
+			if (!res.headersSent) {
+				res.json({
+					success: true,
+					data: result,
+				});
+			}
+
+			return result;
+		} catch (error) {
+			console.error('Ошибка при удалении здания:', error);
+
+			if (!res.headersSent) {
+				res.status(500).json({
+					success: false,
+					error: 'Ошибка при удалении здания',
+				});
+			}
+
+			return null;
+		}
+	};
+
 	// Завершить строительство
 	public completeBuilding = (req: Request, res: Response): any => {
 		try {

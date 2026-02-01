@@ -9,7 +9,7 @@ export const extractionBuildings: Building[] = [
 	{
 		id: 1,
 		title: 'Лесопилка',
-		imageUrl: '/buildings/sawmill.png',
+		imageUrl: '/assets/buildings/Extraction/Лесопилка-1-Раса.png',
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Wood,
 		buildingLocation: BuildingLocation.Main,
@@ -18,23 +18,23 @@ export const extractionBuildings: Building[] = [
 			{
 				level: 1,
 				upgradeTime: 30,
-				extractionSpeed: 100, // 100 дерева в час
+				extractionSpeed: 300, // 100 дерева в час
 				numberOfWorkers: 5,
 				сonstructionСost: {
-					[ResourceType.Gold]: 100,
-					[ResourceType.Wood]: 50,
-					[ResourceType.Ore]: 20,
+					[ResourceType.Gold]: 200,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 100,
 				},
 			},
 			{
 				level: 2,
-				upgradeTime: 120,
-				extractionSpeed: 1000,
+				upgradeTime: 60,
+				extractionSpeed: 600,
 				numberOfWorkers: 10,
 				сonstructionСost: {
-					[ResourceType.Gold]: 200,
-					[ResourceType.Wood]: 100,
-					[ResourceType.Ore]: 40,
+					[ResourceType.Gold]: 400,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 200,
 				},
 			},
 		],
@@ -42,7 +42,7 @@ export const extractionBuildings: Building[] = [
 	{
 		id: 2,
 		title: 'Рудник',
-		imageUrl: '/buildings/mine.png',
+		imageUrl: '/assets/buildings/Extraction/Каменоломня-1-Раса.png',
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Ore,
 		buildingLocation: BuildingLocation.Main,
@@ -54,20 +54,20 @@ export const extractionBuildings: Building[] = [
 				extractionSpeed: 80, // 80 руды в час
 				numberOfWorkers: 5,
 				сonstructionСost: {
-					[ResourceType.Gold]: 150,
+					[ResourceType.Gold]: 200,
 					[ResourceType.Wood]: 100,
-					[ResourceType.Ore]: 30,
+					[ResourceType.Ore]: 0,
 				},
 			},
 			{
 				level: 2,
 				upgradeTime: 60,
-				extractionSpeed: 1000,
+				extractionSpeed: 160,
 				numberOfWorkers: 10,
 				сonstructionСost: {
-					[ResourceType.Gold]: 150,
-					[ResourceType.Wood]: 100,
-					[ResourceType.Ore]: 30,
+					[ResourceType.Gold]: 400,
+					[ResourceType.Wood]: 200,
+					[ResourceType.Ore]: 0,
 				},
 			},
 		],
@@ -75,7 +75,7 @@ export const extractionBuildings: Building[] = [
 	{
 		id: 3,
 		title: 'Торговая лавка',
-		imageUrl: '/buildings/market.png',
+		imageUrl: '/assets/buildings/Extraction/Золотая лавка-1-Раса.png',
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Gold,
 		buildingLocation: BuildingLocation.Township,
@@ -87,20 +87,20 @@ export const extractionBuildings: Building[] = [
 				extractionSpeed: 60, // 60 золота в час
 				numberOfWorkers: 3,
 				сonstructionСost: {
-					[ResourceType.Gold]: 200,
-					[ResourceType.Wood]: 150,
-					[ResourceType.Ore]: 50,
+					[ResourceType.Gold]: 0,
+					[ResourceType.Wood]: 200,
+					[ResourceType.Ore]: 100,
 				},
 			},
 			{
 				level: 2,
 				upgradeTime: 60,
-				extractionSpeed: 120, // 60 золота в час
+				extractionSpeed: 120, // 120 золота в час
 				numberOfWorkers: 6,
 				сonstructionСost: {
-					[ResourceType.Gold]: 400,
-					[ResourceType.Wood]: 300,
-					[ResourceType.Ore]: 100,
+					[ResourceType.Gold]: 0,
+					[ResourceType.Wood]: 400,
+					[ResourceType.Ore]: 200,
 				},
 			},
 		],

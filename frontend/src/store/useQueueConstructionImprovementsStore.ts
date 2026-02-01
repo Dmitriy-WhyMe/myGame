@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { PlayerBuilding, StatusBuilding } from '@/types/GlobalTypes';
-import { useCenterCellsStore, useTownshipsCellStore } from './stores';
 import useResourcesStore from '@/store/useResourcesStore';
+import useBuildingsStore from '@/store/useBuildingsStore';
 
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 interface QueueState {
   maxParallel: number;
-  queue: PlayerBuilding[]; // isConstructing + isQueued
+  queue: PlayerBuilding[];
   timers: Record<string, TimerHandle>;
 
   getRemainingTime: (constructionEndTime: number) => {
@@ -15,12 +15,12 @@ interface QueueState {
     minutes: number;
     seconds: number;
   };
-  syncWithBackend: (buildings: PlayerBuilding[]) => void;
 
+  syncWithBackend: (buildings: PlayerBuilding[]) => void;
   clearTimers: () => void;
 }
 
-const GRACE_MS = 800; // сколько терпим "пропажу" из websocket снапшота (подбери 300–1500)
+const GRACE_MS = 800;
 
 const keyOf = (b: PlayerBuilding) =>
   `${b.location}:${b.cellPosition}:${b.buildingId}:${b.type ?? ''}`;
@@ -50,27 +50,19 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
   };
 
   const applyConstructionStatusToCells = (q: PlayerBuilding[]) => {
+    const store = useBuildingsStore.getState();
+
     q.forEach((b) => {
       if (!b.cellPosition) return;
 
-      if (b.location === 'Main') {
-        useCenterCellsStore
-          .getState()
-          .buildingConstruction(
-            b.cellPosition,
-            b.buildingId,
-            b.type,
-            StatusBuilding.Сonstruction,
-          );
-      } else if (b.location === 'Township') {
-        useTownshipsCellStore
-          .getState()
-          .buildingСonstruction(
-            b.cellPosition,
-            b.buildingId,
-            b.type,
-            StatusBuilding.Сonstruction,
-          );
+      if (b.location === 'Main' || b.location === 'Township') {
+        store.buildingConstruction(
+          b.location,
+          b.cellPosition,
+          b.buildingId,
+          b.type,
+          StatusBuilding.Сonstruction,
+        );
       }
     });
   };
@@ -78,12 +70,10 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
   const syncWithBackend = (buildings: PlayerBuilding[]) => {
     const now = Date.now();
 
-    // 1) Берём входящий снапшот только с constructing/queued
     const incoming = buildings
       .filter((b) => b.isConstructing || b.isQueued)
-      .map((b) => ({ ...b })); // чтобы не держать ссылки на внешние объекты
+      .map((b) => ({ ...b }));
 
-    // 2) Мердж с предыдущим queue + GRACE
     const prev = get().queue;
 
     const incomingById = new Map<string, PlayerBuilding>();
@@ -96,10 +86,8 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
 
     const merged: PlayerBuilding[] = [];
 
-    // 2a) Сначала кладём все входящие
     for (const b of incoming) merged.push(b);
 
-    // 2b) Добавляем "пропавшие" из prev, если они еще актуальны
     for (const old of prev) {
       if (incomingById.has(old.id)) continue;
 
@@ -123,7 +111,6 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
       }
     }
 
-    // 3) Нормализуем/сортируем
     const queue = merged
       .filter((b) => b.isConstructing || b.isQueued)
       .sort((a, b) => {
@@ -136,10 +123,8 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
         return ap - bp;
       });
 
-    // 4) Обновляем клетки (статус строительства)
     applyConstructionStatusToCells(queue);
 
-    // 5) Таймеры: очищаем старые
     clearTimersOnly();
 
     const timers: Record<string, TimerHandle> = {};
@@ -156,11 +141,9 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
                 ? res.game.buildings
                 : [];
 
-              // синхрим очередь и клетки
               get().syncWithBackend(buildingsSnapshot);
 
-              useCenterCellsStore.getState().syncWithBackend(buildingsSnapshot);
-              useTownshipsCellStore.getState().syncWithBackend(buildingsSnapshot);
+              useBuildingsStore.getState().syncCellsWithBackend(buildingsSnapshot);
             } catch {
               // ignore
             }
@@ -169,7 +152,6 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
       }
     }
 
-    // 6) Один set()
     set({ queue, timers });
   };
 

@@ -1,53 +1,84 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
 import useTabs from '@/hooks/useTabs';
-import { hasSufficientResources } from '@/helpers/hasSufficientResources';
-
-import { useModalStore } from '@/store/stores';
-import useQueueConstructionImprovementsStore from '@/store/useQueueConstructionImprovementsStore';
-import { useResources } from '@/store/useResourcesStore';
+import {
+  useModalStore,
+  useQueueConstructionImprovementsStore,
+  useResourcesStore,
+  useBuildingsStore,
+} from '@/store/stores';
 import { Button } from '@/components/ui/button/Button';
-
-import { BuildingsExtraction } from '@/constants/Buildings/BuildingsExtraction';
-
 import { TypeBuilding } from '@/types/GlobalTypes';
-import { ResourceType } from '@/types/ResourceTypes';
-
 import styles from './Construction.module.sass';
+import { ConstructionCost } from '@/store/useBuildingsStore';
+import { ResourceType } from '@/types/ResourceTypes';
 
 interface IConstructionProps {
   number: number | undefined;
   type: 'township' | 'empty' | 'center' | 'blocked';
 }
 
+const EMPTY_COST: ConstructionCost = {};
+
 const Construction = ({ number, type }: IConstructionProps) => {
   const { closeModal } = useModalStore();
   const { syncWithBackend } = useQueueConstructionImprovementsStore();
-  const { gold, wood, ore, constructBuilding } = useResources();
+
+  const { gold, wood, ore, constructBuilding } = useResourcesStore();
+  const { getCatalogByType, getConstructionCost } = useBuildingsStore();
 
   const { activeTab, setActiveTab } = useTabs(TypeBuilding.Extraction);
-  const [activeBuilding, setActiveBuilding] = useState(BuildingsExtraction[0]);
 
-  const constructionCost = activeBuilding.levels[0].сonstructionСost;
+  const buildingsByTab = useMemo(
+    () => getCatalogByType(activeTab),
+    [activeTab, getCatalogByType],
+  );
 
-  const resources = {
-    [ResourceType.Gold]: { count: gold, productionPerHour: 0 },
-    [ResourceType.Wood]: { count: wood, productionPerHour: 0 },
-    [ResourceType.Ore]: { count: ore, productionPerHour: 0 },
-  };
+  const [activeBuildingId, setActiveBuildingId] = useState<number | null>(null);
 
-  const canBuild = !!number && hasSufficientResources(resources, constructionCost);
+  useEffect(() => {
+    if (buildingsByTab.length === 0) {
+      setActiveBuildingId(null);
+      return;
+    }
+
+    setActiveBuildingId((prev) =>
+      prev && buildingsByTab.some((b) => b.id === prev) ? prev : buildingsByTab[0].id,
+    );
+  }, [buildingsByTab]);
+
+  const activeBuilding = useMemo(() => {
+    if (activeBuildingId == null) return null;
+    return buildingsByTab.find((b) => b.id === activeBuildingId) ?? null;
+  }, [buildingsByTab, activeBuildingId]);
+
+  const constructionCost: ConstructionCost = useMemo(() => {
+    if (!activeBuilding) return EMPTY_COST;
+    return getConstructionCost(activeBuilding.id, 1);
+  }, [activeBuilding, getConstructionCost]);
+
   const canBuildInCell = type === 'center' || type === 'township';
 
+  const canBuild = useMemo(() => {
+    if (number == null || !activeBuilding) return false;
+
+    const {
+      [ResourceType.Gold]: needGold = 0,
+      [ResourceType.Wood]: needWood = 0,
+      [ResourceType.Ore]: needOre = 0,
+    } = constructionCost;
+
+    return gold >= needGold && wood >= needWood && ore >= needOre;
+  }, [number, activeBuilding, constructionCost, gold, wood, ore]);
+
   const construct = async () => {
-    if (!canBuild || !canBuildInCell || !number) return;
+    if (!canBuild || !canBuildInCell || number == null || !activeBuilding) return;
 
     const location = type === 'center' ? 'Main' : 'Township';
 
     const res = await constructBuilding(activeBuilding.id, location, number);
 
-    if (!res.success) {
-      return;
-    }
+    if (!res.success) return;
 
     syncWithBackend(res.buildings);
     closeModal();
@@ -63,8 +94,8 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
       <div className={styles.tabContet}>
         {activeTab === TypeBuilding.Extraction &&
-          BuildingsExtraction.map((building) => (
-            <Button onClick={() => setActiveBuilding(building)} key={building.id}>
+          buildingsByTab.map((building) => (
+            <Button key={building.id} onClick={() => setActiveBuildingId(building.id)}>
               {building.title}
             </Button>
           ))}
@@ -72,15 +103,15 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
       <div className={styles.info}>
         <div className={styles.row}>
-          <h4>{activeBuilding.title}</h4>
+          <h4>{activeBuilding?.title ?? '—'}</h4>
           {!canBuild && <p>Недостаточно ресурсов для строительства</p>}
         </div>
 
         <p>
           Необходимо:
-          {constructionCost?.gold > 0 && <span>Золото: {constructionCost.gold}</span>}
-          {constructionCost?.wood > 0 && <span>Дерево: {constructionCost.wood}</span>}
-          {constructionCost?.ore > 0 && <span>Камень: {constructionCost.ore}</span>}
+          {constructionCost.gold ? <span>Золото: {constructionCost.gold}</span> : <></>}
+          {constructionCost.wood ? <span>Дерево: {constructionCost.wood}</span> : <></>}
+          {constructionCost.ore ? <span>Камень: {constructionCost.ore}</span> : <></>}
         </p>
 
         <div className={styles.btns}>

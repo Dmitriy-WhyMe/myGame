@@ -1,7 +1,8 @@
 import React from 'react';
-import useCenterCellsStore from '@/store/useCenterCellsStore';
-import useTownshipsCellStore from '@/store/useTownshipsCellStore';
 import useModalStore from '@/store/useModalStore';
+import { BuildingLocation } from '@/types/GlobalTypes';
+import useBuildingsStore from '@/store/useBuildingsStore';
+import useResourcesStore from '@/store/useResourcesStore';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 
 interface BuildingRemoveProps {
@@ -13,21 +14,48 @@ const BuildingRemove: React.FC<BuildingRemoveProps> = ({
   CircularMenuContent,
   onClose,
 }) => {
-  const { buildingRemove: buildingRemoveCenterCell } = useCenterCellsStore();
-  const { buildingRemove: buildingRemoveTownshipsCell } = useTownshipsCellStore();
   const { closeModal, openModal } = useModalStore();
 
-  const numberCell = CircularMenuContent?.numberCell;
+  const handleRemove = async () => {
+    const { buildings, buildingRemove } = useBuildingsStore.getState();
+    const { deleteBuilding } = useResourcesStore.getState();
 
-  const handleRemove = () => {
-    if (numberCell) {
-      if (CircularMenuContent?.typeCell === 'center') {
-        buildingRemoveCenterCell(numberCell);
-      } else {
-        buildingRemoveTownshipsCell(numberCell);
-      }
+    const { numberCell, typeCell } = CircularMenuContent;
+
+    if (numberCell == null || typeCell == null) {
       closeModal();
+      return;
     }
+
+    const location: BuildingLocation = typeCell;
+    const playerBuilding = buildings.find(
+      (b) => b.location === location && b.cellPosition === numberCell,
+    );
+
+    if (!playerBuilding) {
+      openModal(<p>Здание не найдено</p>, 'info');
+      return;
+    }
+
+    if (playerBuilding.isConstructing || playerBuilding.isQueued) {
+      openModal(
+        <p>Нельзя снести здание, которое строится или находится в очереди</p>,
+        'info',
+      );
+      return;
+    }
+
+    const res = await deleteBuilding(playerBuilding.id);
+
+    if (!res.success) {
+      openModal(<p>{res.error ?? 'Ошибка удаления здания'}</p>, 'info');
+      return;
+    }
+
+    buildingRemove(location, numberCell);
+
+    closeModal();
+    onClose();
   };
 
   const confirmRemove = () => {
@@ -35,8 +63,7 @@ const BuildingRemove: React.FC<BuildingRemoveProps> = ({
       <div>
         <p>
           Вы действительно хотите снести здание {CircularMenuContent.titleBuilding} [
-          {CircularMenuContent.lvlBuilding}
-          ур.]?
+          {CircularMenuContent.lvlBuilding} ур.]?
         </p>
         <div>
           <button onClick={handleRemove}>Да</button>

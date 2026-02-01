@@ -1,3 +1,4 @@
+import { BuildingLocation } from '@/types/GlobalTypes';
 import { create } from 'zustand';
 
 export interface ICircularMenuContent {
@@ -5,7 +6,7 @@ export interface ICircularMenuContent {
   titleBuilding?: string;
   lvlBuilding: number;
   maxLevelBuilding: number;
-  typeCell?: 'center' | 'township';
+  typeCell?: BuildingLocation;
   numberCell?: number;
 }
 
@@ -22,7 +23,7 @@ interface ICircularMenuStore {
     position: { top: string; left: string },
     numberCell?: number,
     titleBuilding?: string,
-    typeCell?: 'center' | 'township',
+    typeCell?: BuildingLocation,
   ) => void;
   closeCircularMenu: () => void;
 }
@@ -40,7 +41,7 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     position: { top: string; left: string },
     numberCell?: number,
     titleBuilding?: string,
-    typeCell?: 'center' | 'township',
+    typeCell?: BuildingLocation,
   ) => {
     set({
       isCircularMenuOpen: true,

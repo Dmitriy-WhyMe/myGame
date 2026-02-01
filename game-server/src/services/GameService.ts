@@ -149,6 +149,36 @@ export class GameService {
 		};
 	}
 
+	// Удалить здание (вне очереди строительства)
+	public deleteBuilding(buildingId: string): any {
+		const building = this.buildingManager.getPlayerBuilding(buildingId);
+		if (!building) {
+			return { success: false, error: 'Здание не найдено' };
+		}
+
+		if (building.isConstructing || building.isQueued) {
+			return {
+				success: false,
+				error:
+					'Нельзя удалить здание, которое строится или находится в очереди',
+			};
+		}
+
+		const success = this.buildingManager.removeBuilding(buildingId);
+		if (!success) {
+			return { success: false, error: 'Не удалось удалить здание' };
+		}
+
+		this.syncProductionWithBuildings();
+
+		return {
+			success: true,
+			message: 'Здание удалено',
+			resources: this.resourceManager.getAllResources(),
+			buildings: this.buildingManager.getPlayerBuildings(),
+		};
+	}
+
 	// Завершить строительство/улучшение
 	public completeBuilding(buildingId: string): any {
 		// Проверяем готово ли здание к завершению

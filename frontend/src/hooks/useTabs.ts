@@ -1,18 +1,14 @@
 import { useState } from 'react';
 
-type UseTabsReturnType = {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
-};
+type TabValue = string | number;
 
-const useTabs = (initialTab: string): UseTabsReturnType => {
-  const [activeTab, setActiveTab] = useState(initialTab);
+const useTabs = <T extends TabValue>(defaultTab: T) => {
+  const [activeTab, setActiveTab] = useState<T>(defaultTab);
 
-  const changeTab = (tab: string) => {
-    setActiveTab(tab);
+  return {
+    activeTab,
+    setActiveTab,
   };
-
-  return { activeTab, setActiveTab: changeTab };
 };
 
 export default useTabs;

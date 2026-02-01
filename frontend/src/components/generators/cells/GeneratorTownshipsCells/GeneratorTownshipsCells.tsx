@@ -1,10 +1,8 @@
 import { JSX, useEffect } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
 import classNames from 'classnames';
-import { useTownshipsCellStore } from '@/store/stores';
-import { useResources } from '@/store/useResourcesStore';
+import useBuildingsStore from '@/store/useBuildingsStore';
 import styles from './GeneratorTownshipsCells.module.sass';
-import { PlayerBuilding } from '@/types/GlobalTypes';
 
 const cellStructure = {
   topLeft: [3, 2, 2, 1],
@@ -16,62 +14,32 @@ const cellStructure = {
 const TOTAL_CELLS = 32;
 
 export function GeneratorTownshipsCells(): JSX.Element {
-  const townshipsCell = useTownshipsCellStore((state) => state.townshipsCell);
-  const initialize = useTownshipsCellStore((state) => state.initialize);
-  const syncWithBackend = useTownshipsCellStore((state) => state.syncWithBackend);
-  const getBuildingAtCell = useTownshipsCellStore((state) => state.getBuildingAtCell);
+  const cellsTownship = useBuildingsStore((s) => s.cells.Township);
+  const getBuildingAtCell = useBuildingsStore((s) => s.getBuildingAtCell);
+  const initializeCells = useBuildingsStore((s) => s.initializeCells);
 
-  // Получаем здания из useResourcesStore
-  const { buildings } = useResources();
-
-  // Синхронизируем когда приходят здания с бэка
   useEffect(() => {
-    if (buildings && buildings.length > 0) {
-      // Фильтруем здания только для поселения
-      const townshipBuildings = buildings.filter(
-        (b: PlayerBuilding) => b.location === 'Township',
-      );
-
-      if (townshipBuildings.length > 0) {
-        syncWithBackend(townshipBuildings);
-      }
+    if (!Array.isArray(cellsTownship) || cellsTownship.length !== TOTAL_CELLS) {
+      initializeCells();
     }
-  }, [buildings, syncWithBackend]);
+  }, [cellsTownship, initializeCells]);
 
-  // Инициализируем при первом рендере если нужно
-  useEffect(() => {
-    if (!townshipsCell || townshipsCell.cells.length !== TOTAL_CELLS) {
-      initialize();
-    }
-  }, [initialize, townshipsCell]);
-
-  // Создаем массив всех ячеек
   const allCells = Array.from({ length: TOTAL_CELLS }, (_, i) => {
     const cellNumber = i + 1;
-    if (townshipsCell && townshipsCell.cells) {
-      const cellData = getBuildingAtCell(cellNumber);
-      return (
-        cellData || {
-          numberCell: cellNumber,
-          idBuilding: 0,
-          lvlBuilding: 0,
-          typeBuilding: 'null',
-          status: null,
-          resourceType: null,
-        }
-      );
-    }
-    return {
-      numberCell: cellNumber,
-      idBuilding: 0,
-      lvlBuilding: 0,
-      typeBuilding: 'null',
-      status: null,
-      resourceType: null,
-    };
+    const cellData = getBuildingAtCell('Township', cellNumber);
+
+    return (
+      cellData ?? {
+        numberCell: cellNumber,
+        idBuilding: 0,
+        lvlBuilding: 0,
+        typeBuilding: 'null',
+        status: null,
+        resourceType: null,
+      }
+    );
   });
 
-  // Разделяем на блоки по 8 ячеек
   const chunks = [];
   for (let i = 0; i < allCells.length; i += 8) {
     chunks.push(allCells.slice(i, i + 8));
@@ -88,6 +56,7 @@ export function GeneratorTownshipsCells(): JSX.Element {
 
         rowStructure.forEach((count, rowIndex) => {
           const cellsInRow = chunk.slice(cellCounter, cellCounter + count);
+
           rows.push(
             <div
               key={`row-${chunkIndex}-${rowIndex}`}
@@ -98,14 +67,15 @@ export function GeneratorTownshipsCells(): JSX.Element {
                   key={cellData.numberCell}
                   type={'township'}
                   number={cellData.numberCell}
-                  idBuilding={cellData.idBuilding}
-                  lvlBuilding={cellData.lvlBuilding}
-                  resourceType={cellData.resourceType}
-                  status={cellData.status}
+                  idBuilding={cellData.idBuilding ?? 0}
+                  lvlBuilding={cellData.lvlBuilding ?? 0}
+                  resourceType={cellData.resourceType ?? null}
+                  status={cellData.status ?? null}
                 />
               ))}
             </div>,
           );
+
           cellCounter += count;
         });
 

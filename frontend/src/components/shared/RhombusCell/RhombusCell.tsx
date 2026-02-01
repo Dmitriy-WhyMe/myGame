@@ -1,16 +1,19 @@
+import { useEffect, useMemo, useState } from 'react';
+
+import Construction from '@/components/modals/Construction/Construction';
+
 import {
-  useAllPossessionsStore,
   useCircularMenuStore,
   useModalStore,
   useQueueConstructionImprovementsStore,
   useSettingsStore,
 } from '@/store/stores';
-import { findBuildingById } from '@/helpers/findBuildingById';
-import Construction from '@/components/modals/Construction/Construction';
-import { StatusBuilding, TypeResourceCell } from '@/types/GlobalTypes';
+
+import { useBuildings } from '@/store/useBuildingsStore';
+
+import { BuildingLocation, StatusBuilding, TypeResourceCell } from '@/types/GlobalTypes';
 
 import styles from './RhombusCell.module.sass';
-import { useEffect, useMemo, useState } from 'react';
 
 interface IRhombus {
   number?: number;
@@ -32,20 +35,22 @@ const RhombusCell = ({
   const { species } = useSettingsStore();
   const { openModal } = useModalStore();
   const { openCircularMenu } = useCircularMenuStore();
-  const { getActivePossession } = useAllPossessionsStore();
 
   const { queue, getRemainingTime } = useQueueConstructionImprovementsStore();
+
+  const { getBuildingFromCatalog } = useBuildings();
 
   const [remainingTime, setRemainingTime] = useState({
     hours: 0,
     minutes: 0,
     seconds: 0,
   });
+  const mainBuildingLevel = 5;
 
-  const activePossession = getActivePossession();
-  const mainBuildingLevel = activePossession ? activePossession.lvlMainBuilding : 1;
-
-  const building = findBuildingById(idBuilding);
+  const building = useMemo(() => {
+    if (!idBuilding) return undefined;
+    return getBuildingFromCatalog(idBuilding);
+  }, [idBuilding, getBuildingFromCatalog]);
 
   const currentQueueItem = useMemo(() => {
     if (!number) return undefined;
@@ -93,7 +98,7 @@ const RhombusCell = ({
         position,
         number,
         building.title,
-        type === 'township' ? 'township' : 'center',
+        type === 'township' ? BuildingLocation.Township : BuildingLocation.Main,
       );
       return;
     }
@@ -117,6 +122,19 @@ const RhombusCell = ({
   // ✅ фикс: название не зависит от status
   const showTitle = !!idBuilding && !!building && species === 'cells';
 
+  const getBuildingClass = (title: string) => {
+    switch (title) {
+      case 'Рудник':
+        return styles.oreBuilding;
+      case 'Торговая лавка':
+        return styles.goldBuilding;
+      case 'Лесопилка':
+        return styles.sawmillBuilding;
+      default:
+        return '';
+    }
+  };
+
   return (
     <button
       className={type === 'empty' ? styles.empty : styles.cell}
@@ -126,9 +144,24 @@ const RhombusCell = ({
         <p className={styles.numberCell}>Номер ячейки: {number}</p>
       )}
 
+      <div className={styles.background}></div>
+
+      {/* Фото здания */}
+      {building?.imageUrl ? (
+        <img
+          src={building.imageUrl}
+          alt=""
+          loading="lazy"
+          className={`${styles.imgBuilding} ${getBuildingClass(building.title)}`}
+        />
+      ) : null}
+
       {/* Название здания */}
       {showTitle ? (
-        <div className={styles.building}>
+        <div
+          className={styles.building}
+          style={{ visibility: showTimer || showQueue ? 'hidden' : 'visible' }}
+        >
           <h4>{building!.title}</h4>
         </div>
       ) : null}

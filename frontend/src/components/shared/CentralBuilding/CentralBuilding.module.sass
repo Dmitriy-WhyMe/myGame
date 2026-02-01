@@ -9,10 +9,9 @@
     display: flex
     align-items: center
     justify-content: center
-    background: red
     z-index: 2
-    width: 90px
-    height: 90px
+    width: 140px
+    height: 140px
 
     &.mainBuildingLevelOne
         top: -45px
@@ -24,13 +23,23 @@
     &.mainBuildingLevelThree
         top: -45px
         left: 98px
-    
+
     &.mainBuildingLevelFour
         top: -45px
         left: 98px
 
     &.mainBuildingLevelFive
         top: -50px
+
+    & > img
+        position: absolute
+        left: -20px
+        right: 0
+        bottom: 0
+        margin: auto
+        z-index: 3
+        min-width: 180px
+        height: auto
 
     .info
         position: absolute
@@ -39,6 +48,7 @@
         display: flex
         align-items: center
         justify-content: center
+        z-index: 4
 
         >p
             font-size: 14px

@@ -1,8 +1,10 @@
 import { useResources, useResourcesSync } from '@/store/useResourcesStore';
+import { useBuildingsSync } from '@/store/useBuildingsStore';
 import styles from './Header.module.sass';
 
 const Header = () => {
   useResourcesSync();
+  //useBuildingsSync();
   const { gold, wood, ore } = useResources();
 
   return (

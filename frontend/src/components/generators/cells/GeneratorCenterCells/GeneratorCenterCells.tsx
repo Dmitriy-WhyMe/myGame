@@ -1,11 +1,9 @@
 import { JSX, useEffect } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
 import CentralBuilding from '@/components/shared/CentralBuilding/CentralBuilding';
-import { useCenterCellsStore } from '@/store/stores';
-import { useResources } from '@/store/useResourcesStore';
+import useBuildingsStore from '@/store/useBuildingsStore';
 import { emptyCellsMap, rowCounts } from '@/constants/ConstGeneratorCenterCells';
 import styles from './GeneratorCenterCells.module.sass';
-import { PlayerBuilding } from '@/types/GlobalTypes';
 
 const isEmptyCell = (
   mainBuildingLevel: 1 | 2 | 3 | 4 | 5,
@@ -20,34 +18,19 @@ const isEmptyCell = (
 };
 
 export function GeneratorCenterCells(): JSX.Element {
-  const { centerCell, getBuildingAtCell, syncWithBackend, initialize } =
-    useCenterCellsStore();
-  const { buildings } = useResources(); // Получаем здания с бэка
+  const cellsMain = useBuildingsStore((s) => s.cells.Main);
+  const getBuildingAtCell = useBuildingsStore((s) => s.getBuildingAtCell);
+  const initializeCells = useBuildingsStore((s) => s.initializeCells);
 
-  const mainBuildingLevel = 5; // Можно получать из store центрального здания
+  const mainBuildingLevel = 5;
   const rows = rowCounts[mainBuildingLevel] || [];
   let cellCounter = 1;
 
-  // Синхронизируем когда приходят здания с бэка
   useEffect(() => {
-    if (buildings && buildings.length > 0) {
-      // Фильтруем здания только для центра (Main)
-      const centerBuildings = buildings.filter(
-        (b: PlayerBuilding) => b.location === 'Main',
-      );
-
-      if (centerBuildings.length > 0) {
-        syncWithBackend(centerBuildings);
-      }
+    if (!Array.isArray(cellsMain) || cellsMain.length !== 51) {
+      initializeCells();
     }
-  }, [buildings, syncWithBackend]);
-
-  // Инициализируем при первом рендере если нужно
-  useEffect(() => {
-    if (!centerCell || centerCell.cells.length !== 51) {
-      initialize();
-    }
-  }, [initialize, centerCell]);
+  }, [cellsMain, initializeCells]);
 
   return (
     <div className={`${styles.cellContainer} ${styles[`lvl-${mainBuildingLevel}`]}`}>
@@ -65,32 +48,21 @@ export function GeneratorCenterCells(): JSX.Element {
                 />
               );
             }
+
             const cellNumber = cellCounter++;
+            const cellData = getBuildingAtCell('Main', cellNumber);
 
-            const cellData = getBuildingAtCell(cellNumber);
-
-            if (cellData) {
-              return (
-                <RhombusCell
-                  key={cellNumber}
-                  type={'center'}
-                  number={cellNumber}
-                  idBuilding={cellData.idBuilding}
-                  lvlBuilding={cellData.lvlBuilding}
-                  resourceType={cellData.resourceType}
-                  status={cellData.status}
-                />
-              );
-            } else {
-              return (
-                <RhombusCell
-                  key={cellNumber}
-                  type={'center'}
-                  number={cellNumber}
-                  status={null}
-                />
-              );
-            }
+            return (
+              <RhombusCell
+                key={cellNumber}
+                type={'center'}
+                number={cellNumber}
+                idBuilding={cellData?.idBuilding ?? 0}
+                lvlBuilding={cellData?.lvlBuilding ?? 0}
+                resourceType={cellData?.resourceType ?? null}
+                status={cellData?.status ?? null}
+              />
+            );
           })}
         </div>
       ))}
