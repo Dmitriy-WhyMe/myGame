@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button/Button';
 
 import styles from './Improvements.module.sass';
 
-import { BuildingLocation } from '@/types/GlobalTypes';
+import { BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
 import { translateResource } from '@/helpers/translateResource';
 
 interface ImprovementsProps {
@@ -131,25 +131,43 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     <div className={styles.modal}>
       <h4>{title}</h4>
 
-      <div className={styles.items}>
-        <div className={styles.item}>
-          <p>Уровень {currentLevel}</p>
-          <span>
-            {translateResource(catalogBuilding?.resource) + ' '}
-            {prevLevelData?.extractionSpeed + ' в/час'}
-          </span>
-        </div>
-
-        {canUpgradeByLevel && (
+      {catalogBuilding?.type === TypeBuilding.Extraction && (
+        <div className={styles.items}>
           <div className={styles.item}>
-            <p>Уровень {nextLevel}</p>
+            <p>Уровень {currentLevel}</p>
             <span>
               {translateResource(catalogBuilding?.resource) + ' '}
-              {nextLevelData?.extractionSpeed + ' в/час'}
+              {prevLevelData?.extractionSpeed + ' в/час'}
             </span>
           </div>
-        )}
-      </div>
+
+          {canUpgradeByLevel && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <span>
+                {translateResource(catalogBuilding?.resource) + ' '}
+                {nextLevelData?.extractionSpeed + ' в/час'}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {catalogBuilding?.type === TypeBuilding.Municipal && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <span>{'Вмещает ' + prevLevelData?.capacity}</span>
+          </div>
+
+          {canUpgradeByLevel && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <span>{'Вмещает ' + nextLevelData?.capacity}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {!canUpgradeByLevel && (
         <p className={styles.error__maxLevel}>

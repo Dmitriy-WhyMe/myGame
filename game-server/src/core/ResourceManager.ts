@@ -13,6 +13,9 @@ export class ResourceManager {
 	private readonly UPDATE_INTERVAL = 1000;
 	private lastProductionUpdate: number = Date.now();
 
+	// capacityAll храним отдельно, а лимиты по ресурсам выводим из него
+	private capacityAll: number = 0;
+
 	constructor() {
 		this.resources = this.initializeResources();
 		this.startProductionLoop();
@@ -22,34 +25,64 @@ export class ResourceManager {
 		return getVarsResource();
 	}
 
+	private calcEffectiveCapacityAll(): number {
+		const { capacity } = this.getVarsResourceConfig();
+		const base = capacity.capacityAll;
+		const mult = capacity.capacityAllMultiplier;
+		return Math.max(0, base * mult);
+	}
+
+	private calcSplitCapacity(capacityAll: number): number {
+		// поровну распределяем между 3 ресурсами
+		return capacityAll / 3;
+	}
+
+	// IMPORTANT: ресурсы НЕ обрезаем НИКОГДА. Только обновляем maxCapacity.
+	private applyCapacityAll(capacityAll: number): void {
+		this.capacityAll = Math.max(0, capacityAll);
+
+		const perResource = this.calcSplitCapacity(this.capacityAll);
+
+		Object.values(ResourceType).forEach((type) => {
+			const res = this.resources[type];
+			if (!res) return;
+
+			res.maxCapacity = perResource;
+		});
+	}
+
 	// Инициализация ресурсов
 	private initializeResources(): PlayerResources {
 		const now = Date.now();
-		const { resource, capacity } = this.getVarsResourceConfig();
+		const { resource } = this.getVarsResourceConfig();
 
-		// Базовая конфигурация для каждого ресурса
-		const baseConfigs = {
+		const initial: PlayerResources = {
 			[ResourceType.Gold]: {
 				count: resource.baseGold,
 				productionPerHour: resource.baseGoldProductionPerHour,
-				maxCapacity: capacity.capacityGold,
+				maxCapacity: 0,
 				lastUpdated: now,
 			},
 			[ResourceType.Wood]: {
 				count: resource.baseWood,
 				productionPerHour: resource.baseWoodProductionPerHour,
-				maxCapacity: capacity.capacityWood,
+				maxCapacity: 0,
 				lastUpdated: now,
 			},
 			[ResourceType.Ore]: {
 				count: resource.baseOre,
 				productionPerHour: resource.baseOreProductionPerHour,
-				maxCapacity: capacity.capacityOre,
+				maxCapacity: 0,
 				lastUpdated: now,
 			},
 		};
 
-		return baseConfigs;
+		this.resources = initial;
+
+		// применяем лимиты, но НЕ трогаем count
+		this.applyCapacityAll(this.calcEffectiveCapacityAll());
+
+		return this.resources;
 	}
 
 	// Запуск цикла производства
@@ -59,24 +92,25 @@ export class ResourceManager {
 		}, this.UPDATE_INTERVAL);
 	}
 
-	// Обновление производства для всех ресурсов
+	// Обновление производства
 	private updateProduction(): void {
 		const now = Date.now();
 		const timePassedSeconds = (now - this.lastProductionUpdate) / 1000;
-
 		if (timePassedSeconds <= 0) return;
 
 		Object.values(ResourceType).forEach((type) => {
-			const resource = this.resources[type as ResourceType];
+			const resource = this.resources[type];
 			if (!resource) return;
 
-			// Конвертируем производство в час -> в секунду
-			const productionPerSecond = resource.productionPerHour / 3600;
+			// Если уже выше лимита — НЕ режем и НЕ добавляем производство
+			if (resource.count >= resource.maxCapacity) {
+				resource.lastUpdated = now;
+				return;
+			}
 
-			// Расчет произведенного количества за прошедшее время
+			const productionPerSecond = resource.productionPerHour / 3600;
 			const produced = productionPerSecond * timePassedSeconds;
 
-			// Обновляем количество, но не превышаем максимальную вместимость
 			if (produced > 0) {
 				resource.count = Math.min(
 					resource.count + produced,
@@ -87,48 +121,67 @@ export class ResourceManager {
 			resource.lastUpdated = now;
 		});
 
-		// Обновляем время последнего обновления производства
 		this.lastProductionUpdate = now;
 	}
 
-	// Установить скорость производства извне (например, из BuildingManager)
 	public setProductionRates(productions: Record<ResourceType, number>): void {
-		Object.entries(productions).forEach(([type, rate]) => {
-			const resource = this.resources[type as ResourceType];
-			if (resource && rate >= 0) {
-				resource.productionPerHour = rate;
+		const { resource } = this.getVarsResourceConfig();
+
+		Object.values(ResourceType).forEach((type) => {
+			const res = this.resources[type];
+			if (!res) return;
+
+			let baseProduction = 0;
+			let baseMultiplierProductionPerHour = 0;
+
+			switch (type) {
+				case ResourceType.Gold:
+					baseProduction = resource.baseGoldProductionPerHour;
+					baseMultiplierProductionPerHour =
+						resource.baseGoldMultiplierProductionPerHour;
+					break;
+				case ResourceType.Wood:
+					baseProduction = resource.baseWoodProductionPerHour;
+					baseMultiplierProductionPerHour =
+						resource.baseWoodMultiplierProductionPerHour;
+					break;
+				case ResourceType.Ore:
+					baseProduction = resource.baseOreProductionPerHour;
+					baseMultiplierProductionPerHour =
+						resource.baseOreMultiplierProductionPerHour;
+					break;
 			}
+
+			const buildingsProduction = productions[type] ?? 0;
+
+			res.productionPerHour =
+				(baseProduction + buildingsProduction) *
+				baseMultiplierProductionPerHour;
 		});
 	}
 
-	// Установить скорость производства для конкретного ресурса
-	public setProductionRate(type: ResourceType, ratePerHour: number): void {
-		const resource = this.resources[type];
-		if (resource && ratePerHour >= 0) {
-			resource.productionPerHour = ratePerHour;
-		}
-	}
-
-	// Получить все ресурсы (с обновлением производства)
+	// Получить все ресурсы
 	public getAllResources(): PlayerResources {
-		this.updateProduction(); // Обновляем перед возвратом
+		this.updateProduction();
 		return { ...this.resources };
 	}
 
-	// Получить конкретный ресурс
 	public getResource(type: ResourceType): Resource {
-		this.updateProduction(); // Обновляем перед возвратом
+		this.updateProduction();
 		return { ...this.resources[type] };
 	}
 
-	// Получить текущее количество ресурса (быстрый доступ без обновления)
 	public getResourceCount(type: ResourceType): number {
 		const resource = this.resources[type];
 		if (!resource) return 0;
 
-		// Рассчитываем актуальное количество на текущий момент
 		const now = Date.now();
 		const timePassedSeconds = (now - this.lastProductionUpdate) / 1000;
+
+		// Если уже выше лимита — НЕ “занижаем” и НЕ прогнозируем производство
+		if (resource.count >= resource.maxCapacity) {
+			return resource.count;
+		}
 
 		if (timePassedSeconds > 0) {
 			const productionPerSecond = resource.productionPerHour / 3600;
@@ -139,16 +192,19 @@ export class ResourceManager {
 		return resource.count;
 	}
 
-	// Изменить количество ресурса
 	public updateResource(type: ResourceType, amount: number): boolean {
-		this.updateProduction(); // Обновляем перед изменением
+		this.updateProduction();
 
 		const resource = this.resources[type];
 		if (!resource) return false;
 
 		const newCount = resource.count + amount;
 
-		if (newCount < 0 || newCount > resource.maxCapacity) {
+		// всегда нельзя уйти в минус
+		if (newCount < 0) return false;
+
+		// нельзя ДОБАВЛЯТЬ сверх лимита (но если уже сверх лимита — тоже нельзя добавлять)
+		if (amount > 0 && newCount > resource.maxCapacity) {
 			return false;
 		}
 
@@ -156,40 +212,17 @@ export class ResourceManager {
 		return true;
 	}
 
-	// Проверить достаточно ли ресурсов
-	public hasResources(costs: Record<ResourceType, number>): boolean {
-		for (const [resourceType, cost] of Object.entries(costs)) {
-			const currentCount = this.getResourceCount(resourceType as ResourceType);
-			if (currentCount < cost) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	public deductResources(costs: Record<ResourceType, number>): boolean {
-		if (!this.hasResources(costs)) {
-			return false;
-		}
-
-		for (const [resourceType, cost] of Object.entries(costs)) {
-			this.updateResource(resourceType as ResourceType, -cost);
-		}
-
-		return true;
-	}
-
 	public hasResourcesForConstruction(costs: IConstructionСost): boolean {
 		for (const [resourceType, cost] of Object.entries(costs)) {
-			// Пропускаем нересурсные затраты (например, population)
 			if (!Object.values(ResourceType).includes(resourceType as ResourceType)) {
 				continue;
 			}
 
 			if (cost && cost > 0) {
-				const currentCount = this.getResourceCount(
-					resourceType as ResourceType
-				);
+				// тут важно: если ресурс выше лимита — мы всё равно можем тратить,
+				// поэтому берём именно текущее количество (без "min" по maxCapacity)
+				const currentCount =
+					this.resources[resourceType as ResourceType]?.count ?? 0;
 				if (currentCount < cost) {
 					return false;
 				}
@@ -198,14 +231,12 @@ export class ResourceManager {
 		return true;
 	}
 
-	// Списать ресурсы
 	public deductResourcesForConstruction(costs: IConstructionСost): boolean {
 		if (!this.hasResourcesForConstruction(costs)) {
 			return false;
 		}
 
 		for (const [resourceType, cost] of Object.entries(costs)) {
-			// Пропускаем нересурсные затраты
 			if (!Object.values(ResourceType).includes(resourceType as ResourceType)) {
 				continue;
 			}
@@ -218,20 +249,30 @@ export class ResourceManager {
 		return true;
 	}
 
-	// Установить максимальную вместимость
-	public setMaxCapacity(type: ResourceType, capacity: number): void {
-		const resource = this.resources[type];
-		if (resource && capacity > 0) {
-			resource.maxCapacity = capacity;
+	// Изменить общую вместимость (склады). Ресурсы НЕ трогаем.
+	public addCapacityAll(delta: number): void {
+		if (!Number.isFinite(delta) || delta === 0) return;
 
-			// Если текущее количество больше новой вместимости - уменьшаем
-			if (resource.count > capacity) {
-				resource.count = capacity;
-			}
-		}
+		this.updateProduction();
+		this.applyCapacityAll(this.capacityAll + delta);
 	}
 
-	// Получить данные о производстве
+	public reloadCapacityFromConfig(): void {
+		this.updateProduction();
+		this.applyCapacityAll(this.calcEffectiveCapacityAll());
+	}
+
+	public getCapacityAll(): number {
+		return this.capacityAll;
+	}
+
+	// оставляем для совместимости, но НЕ обрезаем ресурсы
+	public setMaxCapacity(type: ResourceType, capacity: number): void {
+		const resource = this.resources[type];
+		if (!resource || capacity <= 0) return;
+		resource.maxCapacity = capacity;
+	}
+
 	public getProductionData(type: ResourceType): ProductionData {
 		const resource = this.resources[type];
 		if (!resource) {
@@ -245,8 +286,17 @@ export class ResourceManager {
 		const now = Date.now();
 		const timeSinceLastUpdate = (now - resource.lastUpdated) / 1000;
 
-		// Рассчитываем сколько произведет за это время
+		// если уже выше лимита — производим 0 (и не занижаем count)
+		if (resource.count >= resource.maxCapacity) {
+			return {
+				timeSinceLastUpdate,
+				producedAmount: 0,
+				currentRate: resource.productionPerHour,
+			};
+		}
+
 		const productionPerSecond = resource.productionPerHour / 3600;
+
 		const producedAmount = Math.max(
 			0,
 			Math.min(
@@ -262,23 +312,19 @@ export class ResourceManager {
 		};
 	}
 
-	// Получить прогноз: сколько будет через X часов
 	public getForecast(type: ResourceType, hours: number): number {
 		const resource = this.resources[type];
 		if (!resource || hours <= 0) return resource?.count || 0;
 
-		const productionPerHour = resource.productionPerHour;
-		const potentialGain = productionPerHour * hours;
+		// если уже выше лимита — прогноз не увеличивает
+		if (resource.count >= resource.maxCapacity) return resource.count;
 
-		return Math.min(resource.count + potentialGain, resource.maxCapacity);
+		return Math.min(
+			resource.count + resource.productionPerHour * hours,
+			resource.maxCapacity
+		);
 	}
 
-	// Собрать все доступные ресурсы (сброс в хранилище)
-	public collectAllResources(): PlayerResources {
-		return this.getAllResources();
-	}
-
-	// Остановить менеджер (для очистки)
 	public stop(): void {
 		if (this.productionInterval) {
 			clearInterval(this.productionInterval);

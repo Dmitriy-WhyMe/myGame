@@ -130,6 +130,8 @@ const RhombusCell = ({
         return styles.goldBuilding;
       case 'Лесопилка':
         return styles.sawmillBuilding;
+      case 'Склад':
+        return styles.storageBuilding;
       default:
         return '';
     }

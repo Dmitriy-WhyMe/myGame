@@ -6,11 +6,11 @@
 		"baseOreProductionPerHour": 1000,
 		"baseOreMultiplierProductionPerHour": 1,
 
-		"baseGold": 10000,
+		"baseGold": 20000,
 		"baseGoldProductionPerHour": 1000,
 		"baseGoldMultiplierProductionPerHour": 1,
 
-		"baseWood": 10000,
+		"baseWood": 20000,
 		"baseWoodProductionPerHour": 1000,
 		"baseWoodMultiplierProductionPerHour": 1
 	},

@@ -110,9 +110,9 @@ export const extractionBuildings: Building[] = [
 
 export const MunicipalBuildings: MunicipalBuilding[] = [
 	{
-		id: 1,
+		id: 4,
 		title: 'Склад',
-		imageUrl: '/assets/buildings/Municipal/test.png',
+		imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
 		type: TypeBuilding.Municipal,
 		buildingLocation: BuildingLocation.Main,
 		maxLevel: 20,

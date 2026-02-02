@@ -27,7 +27,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
   const { gold, wood, ore, constructBuilding } = useResourcesStore();
   const { getCatalogByType, getConstructionCost } = useBuildingsStore();
 
-  const { activeTab, setActiveTab } = useTabs(TypeBuilding.Extraction);
+  const { activeTab, setActiveTab } = useTabs<TypeBuilding>(TypeBuilding.Extraction);
 
   const buildingsByTab = useMemo(
     () => getCatalogByType(activeTab),
@@ -92,10 +92,20 @@ const Construction = ({ number, type }: IConstructionProps) => {
         <Button onClick={() => setActiveTab(TypeBuilding.Extraction)}>
           {TypeBuilding.Extraction}
         </Button>
+        <Button onClick={() => setActiveTab(TypeBuilding.Municipal)}>
+          {TypeBuilding.Municipal}
+        </Button>
       </div>
 
       <div className={styles.tabContet}>
         {activeTab === TypeBuilding.Extraction &&
+          buildingsByTab.map((building) => (
+            <Button key={building.id} onClick={() => setActiveBuildingId(building.id)}>
+              {building.title}
+            </Button>
+          ))}
+
+        {activeTab === TypeBuilding.Municipal &&
           buildingsByTab.map((building) => (
             <Button key={building.id} onClick={() => setActiveBuildingId(building.id)}>
               {building.title}

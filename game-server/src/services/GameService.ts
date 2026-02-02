@@ -1,6 +1,9 @@
-import { BuildingManager } from '../core/BuildingManager';
+import {
+	BuildingManager,
+	CompletedBuildingInfo,
+} from '../core/BuildingManager';
 import { ResourceManager } from '../core/ResourceManager';
-import { BuildingLocation } from '../types/buildings.types';
+import { BuildingLocation, TypeBuilding } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
 
 export class GameService {
@@ -19,12 +22,53 @@ export class GameService {
 		this.resourceManager.setProductionRates(productions);
 	}
 
+	private applyStorageCapacityFromCompleted(
+		completed: CompletedBuildingInfo[]
+	) {
+		if (!completed.length) return;
+
+		for (const info of completed) {
+			if (info.type !== TypeBuilding.Municipal) continue;
+
+			const template = this.buildingManager.getBuildingTemplate(
+				info.buildingTemplateId
+			) as any;
+
+			if (!template?.levels?.length) continue;
+
+			const levelNew = template.levels.find(
+				(l: any) => l.level === info.newLevel
+			);
+			const capNew = levelNew?.capacity;
+
+			if (typeof capNew !== 'number') continue;
+
+			let delta = 0;
+
+			if (info.isNew) {
+				// новая постройка склада -> добавляем полную вместимость уровня
+				delta = capNew;
+			} else if (info.newLevel > info.prevLevel) {
+				// апгрейд склада -> добавляем разницу вместимостей
+				const levelPrev = template.levels.find(
+					(l: any) => l.level === info.prevLevel
+				);
+				const capPrev = levelPrev?.capacity ?? 0;
+				delta = capNew - capPrev;
+			}
+
+			if (delta > 0) {
+				this.resourceManager.addCapacityAll(delta);
+			}
+		}
+	}
+
 	private flushReadyConstructions(): void {
-		this.buildingManager.completeAllReadyBuildings();
+		const completed = this.buildingManager.completeAllReadyBuildings();
+		this.applyStorageCapacityFromCompleted(completed);
 		this.syncProductionWithBuildings();
 	}
 
-	// Построить новое здание с позицией
 	public constructBuilding(
 		buildingId: number,
 		location: BuildingLocation,
@@ -39,15 +83,12 @@ export class GameService {
 			return { success: false, error: 'Здание не найдено' };
 		}
 
-		// Проверяем достаточно ли ресурсов
 		if (!this.resourceManager.hasResourcesForConstruction(constructionCost)) {
 			return { success: false, error: 'Недостаточно ресурсов' };
 		}
 
-		// Списываем ресурсы
 		this.resourceManager.deductResourcesForConstruction(constructionCost);
 
-		// Создаем здание с позицией
 		const newBuilding = this.buildingManager.enqueueBuilding(
 			buildingId,
 			location,
@@ -55,7 +96,6 @@ export class GameService {
 		);
 
 		if (!newBuilding) {
-			// Возвращаем ресурсы если не удалось построить
 			Object.entries(constructionCost).forEach(([resourceType, cost]) => {
 				if (cost && cost > 0) {
 					this.resourceManager.updateResource(
@@ -70,7 +110,6 @@ export class GameService {
 			};
 		}
 
-		// ✅ производство могло измениться после старта стройки/очереди (обычно не надо, но пусть будет консистентно)
 		this.syncProductionWithBuildings();
 
 		return {
@@ -81,31 +120,24 @@ export class GameService {
 		};
 	}
 
-	// Улучшить здание
 	public upgradeBuilding(buildingId: string): any {
-		// ✅ освобождаем слоты, если время уже прошло
 		this.flushReadyConstructions();
 
-		// Получаем стоимость улучшения
 		const upgradeCost = this.buildingManager.getUpgradeCost(buildingId);
 
 		if (!upgradeCost) {
 			return { success: false, error: 'Нельзя улучшить это здание' };
 		}
 
-		// Проверяем достаточно ли ресурсов
 		if (!this.resourceManager.hasResourcesForConstruction(upgradeCost)) {
 			return { success: false, error: 'Недостаточно ресурсов для улучшения' };
 		}
 
-		// Списываем ресурсы
 		this.resourceManager.deductResourcesForConstruction(upgradeCost);
 
-		// Улучшаем здание
 		const success = this.buildingManager.upgradeBuilding(buildingId);
 
 		if (!success) {
-			// Возвращаем ресурсы
 			Object.entries(upgradeCost).forEach(([resourceType, cost]) => {
 				if (cost && cost > 0) {
 					this.resourceManager.updateResource(
@@ -125,8 +157,10 @@ export class GameService {
 		};
 	}
 
-	// Удалить здание (вне очереди строительства)
 	public deleteBuilding(buildingId: string): any {
+		// добиваем готовые, чтобы состояние было корректным
+		this.flushReadyConstructions();
+
 		const building = this.buildingManager.getPlayerBuilding(buildingId);
 		if (!building) {
 			return { success: false, error: 'Здание не найдено' };
@@ -138,6 +172,25 @@ export class GameService {
 				error:
 					'Нельзя удалить здание, которое строится или находится в очереди',
 			};
+		}
+
+		// если удаляем склад — уменьшаем capacityAll, НО ресурсы не трогаем
+		if (building.type === TypeBuilding.Municipal) {
+			const template = this.buildingManager.getBuildingTemplate(
+				building.buildingId
+			) as any;
+
+			if (template?.levels?.length) {
+				const levelData = template.levels.find(
+					(l: any) => l.level === building.level
+				);
+				const cap = levelData?.capacity;
+
+				if (typeof cap === 'number' && cap > 0) {
+					// delta отрицательный, clampCounts=false (важно)
+					this.resourceManager.addCapacityAll(-cap);
+				}
+			}
 		}
 
 		const success = this.buildingManager.removeBuilding(buildingId);
@@ -155,21 +208,20 @@ export class GameService {
 		};
 	}
 
-	// Завершить строительство/улучшение
 	public completeBuilding(buildingId: string): any {
-		// Проверяем готово ли здание к завершению
 		if (!this.buildingManager.checkBuildingCompletion(buildingId)) {
 			return { success: false, error: 'Здание еще не готово' };
 		}
 
-		// Завершаем строительство
-		const success = this.buildingManager.completeBuilding(buildingId);
+		const info = this.buildingManager.completeBuilding(buildingId);
 
-		if (!success) {
+		if (!info) {
 			return { success: false, error: 'Не удалось завершить строительство' };
 		}
 
-		// Обновляем производство
+		// вместимость склада может измениться при постройке/апгрейде
+		this.applyStorageCapacityFromCompleted([info]);
+
 		this.syncProductionWithBuildings();
 
 		return {
@@ -180,7 +232,6 @@ export class GameService {
 		};
 	}
 
-	// Обновить ресурсы
 	public updateResource(type: ResourceType, amount: number): any {
 		const success = this.resourceManager.updateResource(type, amount);
 
@@ -194,7 +245,6 @@ export class GameService {
 		};
 	}
 
-	// Геттеры для доступа к менеджерам
 	public getResourceManager(): ResourceManager {
 		return this.resourceManager;
 	}
@@ -203,9 +253,9 @@ export class GameService {
 		return this.buildingManager;
 	}
 
-	// Получить состояние игры
 	public getGameState(): any {
-		this.buildingManager.completeAllReadyBuildings();
+		const completed = this.buildingManager.completeAllReadyBuildings();
+		this.applyStorageCapacityFromCompleted(completed);
 		this.syncProductionWithBuildings();
 
 		return {
