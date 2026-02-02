@@ -84,6 +84,8 @@ const Construction = ({ number, type }: IConstructionProps) => {
     closeModal();
   };
 
+  console.log(buildingsByTab);
+
   return (
     <>
       <div className={styles.tabs}>

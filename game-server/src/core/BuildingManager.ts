@@ -1,3 +1,4 @@
+import { getConstruction } from '../config/construction/loader';
 import { extractionBuildings } from '../data/buildings';
 import {
 	PlayerBuilding,
@@ -10,16 +11,16 @@ import { ResourceType } from '../types/resources.types';
 
 export class BuildingManager {
 	private playerBuildings: PlayerBuilding[] = [];
-
 	private constructionQueue: string[] = [];
-	private readonly MAX_PARALLEL_CONSTRUCTIONS = 4;
 
 	constructor(initialBuildings?: PlayerBuilding[]) {
 		this.playerBuildings = initialBuildings || [];
-
-		// восстановим очередь из состояния (если есть isQueued)
 		this.rebuildQueueFromState();
 		this.tryStartConstructions();
+	}
+
+	private getConstructionConfig() {
+		return getConstruction();
 	}
 
 	private rebuildQueueFromState() {
@@ -35,10 +36,13 @@ export class BuildingManager {
 	}
 
 	private tryStartConstructions(): void {
+		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
+			this.getConstructionConfig();
+
 		let active = this.getActiveConstructionCount();
 
 		while (
-			active < this.MAX_PARALLEL_CONSTRUCTIONS &&
+			active < baseMaxParallelConstructions &&
 			this.constructionQueue.length > 0
 		) {
 			const nextId = this.constructionQueue.shift()!;
@@ -48,14 +52,15 @@ export class BuildingManager {
 			const template = this.getBuildingTemplate(building.buildingId);
 			if (!template) continue;
 
-			// ✅ время берем по targetLevel (а не по текущему level)
 			const target = building.targetLevel ?? building.level;
 			const levelData =
 				template.levels.find((l) => l.level === target) ?? template.levels[0];
 
 			building.isQueued = false;
 			building.isConstructing = true;
-			building.constructionEndTime = Date.now() + levelData.upgradeTime * 1000;
+			building.constructionEndTime =
+				Date.now() +
+				(levelData.upgradeTime * 1000) / constructionSpeedMultiplier;
 
 			active++;
 		}
@@ -64,7 +69,6 @@ export class BuildingManager {
 	}
 
 	private recalculateQueuePositions(): void {
-		// выставим queuePosition всем queued зданиям (для UI)
 		this.playerBuildings.forEach((b) => {
 			if (b.isQueued) {
 				const idx = this.constructionQueue.indexOf(b.id);
@@ -75,7 +79,6 @@ export class BuildingManager {
 		});
 	}
 
-	// ✅ Новый метод: добавить здание в очередь (или стартовать сразу)
 	public enqueueBuilding(
 		buildingId: number,
 		location: BuildingLocation,
@@ -84,21 +87,16 @@ export class BuildingManager {
 		const buildingTemplate = this.getBuildingTemplate(buildingId);
 		if (!buildingTemplate) return null;
 
-		// ✅ FIX: клетка считается занятой даже если там "строится" или "в очереди"
 		if (cellPosition && this.isCellOccupied(location, cellPosition))
 			return null;
 
 		const newBuilding: PlayerBuilding = {
 			id: `building_${Date.now()}_${Math.random()}`,
 			buildingId,
-
-			// ✅ после первой постройки уровень должен быть 1
 			level: 1,
 			targetLevel: 1,
-
 			isConstructing: false,
 			isQueued: false,
-
 			location,
 			cellPosition: cellPosition || this.getNextAvailableCell(location),
 			type: buildingTemplate.type,
@@ -107,10 +105,12 @@ export class BuildingManager {
 
 		this.playerBuildings.push(newBuilding);
 
+		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
+			this.getConstructionConfig();
+
 		const active = this.getActiveConstructionCount();
 
-		if (active < this.MAX_PARALLEL_CONSTRUCTIONS) {
-			// стартуем прямо сейчас по targetLevel=1
+		if (active < baseMaxParallelConstructions) {
 			const levelData =
 				buildingTemplate.levels.find(
 					(l) => l.level === newBuilding.targetLevel
@@ -118,9 +118,9 @@ export class BuildingManager {
 
 			newBuilding.isConstructing = true;
 			newBuilding.constructionEndTime =
-				Date.now() + levelData.upgradeTime * 1000;
+				Date.now() +
+				(levelData.upgradeTime * 1000) / constructionSpeedMultiplier;
 		} else {
-			// в очередь
 			newBuilding.isQueued = true;
 			this.constructionQueue.push(newBuilding.id);
 			this.recalculateQueuePositions();
@@ -150,7 +150,6 @@ export class BuildingManager {
 		if (template) {
 			playerBuilding.type = template.type;
 
-			// ✅ применяем целевой уровень, а НЕ делаем level++
 			if (typeof playerBuilding.targetLevel === 'number') {
 				playerBuilding.level = Math.min(
 					playerBuilding.targetLevel,
@@ -158,13 +157,10 @@ export class BuildingManager {
 				);
 			}
 
-			// очистим целевой уровень (задача завершена)
 			delete playerBuilding.targetLevel;
 		}
 
-		// ✅ освободился слот -> стартуем следующих из очереди
 		this.tryStartConstructions();
-
 		return true;
 	}
 
@@ -214,14 +210,18 @@ export class BuildingManager {
 		const nextLevelData = template.levels.find((l) => l.level === nextLevel);
 		if (!nextLevelData) return false;
 
-		// ✅ фикс: апгрейд повышает до nextLevel
 		playerBuilding.targetLevel = nextLevel;
 
+		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
+			this.getConstructionConfig();
+
 		const active = this.getActiveConstructionCount();
-		if (active < this.MAX_PARALLEL_CONSTRUCTIONS) {
+
+		if (active < baseMaxParallelConstructions) {
 			playerBuilding.isConstructing = true;
 			playerBuilding.constructionEndTime =
-				Date.now() + nextLevelData.upgradeTime * 1000;
+				Date.now() +
+				(nextLevelData.upgradeTime * 1000) / constructionSpeedMultiplier;
 		} else {
 			playerBuilding.isQueued = true;
 			this.constructionQueue.push(playerBuilding.id);
@@ -285,38 +285,6 @@ export class BuildingManager {
 		});
 
 		return productions;
-	}
-
-	// Старый метод оставлен (если где-то используется), но лучше пользоваться enqueueBuilding
-	public addBuilding(
-		buildingId: number,
-		location: BuildingLocation,
-		cellPosition?: number
-	): PlayerBuilding | null {
-		const buildingTemplate = this.getBuildingTemplate(buildingId);
-		if (!buildingTemplate) return null;
-
-		// ✅ FIX: клетка занята даже при строительстве/очереди
-		if (cellPosition && this.isCellOccupied(location, cellPosition))
-			return null;
-
-		const newBuilding: PlayerBuilding = {
-			id: `building_${Date.now()}_${Math.random()}`,
-			buildingId,
-			level: 1,
-			targetLevel: 1,
-			isConstructing: true,
-			isQueued: false,
-			constructionEndTime:
-				Date.now() + buildingTemplate.levels[0].upgradeTime * 1000,
-			location,
-			cellPosition: cellPosition || this.getNextAvailableCell(location),
-			type: buildingTemplate.type,
-			lastCollected: Date.now(),
-		};
-
-		this.playerBuildings.push(newBuilding);
-		return newBuilding;
 	}
 
 	// ✅ FIX: клетка считается занятой, если там есть любое здание (строится/в очереди/готовое)

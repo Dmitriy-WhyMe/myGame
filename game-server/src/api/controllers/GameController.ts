@@ -103,56 +103,6 @@ export class GameController {
 		}
 	};
 
-	// Переместить здание
-	public moveBuilding = (req: Request, res: Response): any => {
-		try {
-			const { buildingId, newCellPosition } = req.body;
-
-			if (!buildingId || !newCellPosition) {
-				if (!res.headersSent) {
-					res.status(400).json({
-						success: false,
-						error: 'Неверные параметры запроса',
-					});
-				}
-				return false;
-			}
-
-			const result = this.gameService.moveBuilding(buildingId, newCellPosition);
-
-			if (!result.success) {
-				if (!res.headersSent) {
-					res.status(400).json(result);
-				}
-				return false;
-			}
-
-			if (req.headers['ws-request']) {
-				return result;
-			}
-
-			if (!res.headersSent) {
-				res.json({
-					success: true,
-					data: result,
-				});
-			}
-
-			return result;
-		} catch (error) {
-			console.error('Ошибка при перемещении здания:', error);
-
-			if (!res.headersSent) {
-				res.status(500).json({
-					success: false,
-					error: 'Ошибка при перемещении здания',
-				});
-			}
-
-			return null;
-		}
-	};
-
 	// Улучшить здание
 	public upgradeBuilding = (req: Request, res: Response): any => {
 		try {

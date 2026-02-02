@@ -2,6 +2,7 @@ import {
 	Building,
 	TypeBuilding,
 	BuildingLocation,
+	MunicipalBuilding,
 } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
 
@@ -101,6 +102,39 @@ export const extractionBuildings: Building[] = [
 					[ResourceType.Gold]: 0,
 					[ResourceType.Wood]: 400,
 					[ResourceType.Ore]: 200,
+				},
+			},
+		],
+	},
+];
+
+export const MunicipalBuildings: MunicipalBuilding[] = [
+	{
+		id: 1,
+		title: 'Склад',
+		imageUrl: '/assets/buildings/Municipal/test.png',
+		type: TypeBuilding.Municipal,
+		buildingLocation: BuildingLocation.Main,
+		maxLevel: 20,
+		levels: [
+			{
+				level: 1,
+				upgradeTime: 30,
+				capacity: 10000,
+				сonstructionСost: {
+					[ResourceType.Gold]: 500,
+					[ResourceType.Wood]: 500,
+					[ResourceType.Ore]: 500,
+				},
+			},
+			{
+				level: 2,
+				upgradeTime: 60,
+				capacity: 20000,
+				сonstructionСost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 1000,
+					[ResourceType.Ore]: 1000,
 				},
 			},
 		],

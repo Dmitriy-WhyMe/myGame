@@ -9,14 +9,6 @@ import path from 'path';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GameService } from './services/GameService';
-import { BuildingManager } from './core/BuildingManager';
-import { ResourceManager } from './core/ResourceManager';
-import {
-	BuildingLocation,
-	PlayerBuilding,
-	TypeBuilding,
-} from './types/buildings.types';
-import { PlayerResources, ResourceType } from './types/resources.types';
 import { GameController } from './api/controllers/GameController';
 
 config();
@@ -28,99 +20,18 @@ class App {
 	private wss?: WebSocketServer;
 	private gameController: GameController;
 	private gameService: GameService;
-	private resourceManager: ResourceManager;
-	private buildingManager: BuildingManager;
 
 	constructor() {
 		this.app = express();
 		this.port = process.env.PORT || 8080;
 
-		// Создаем начальные данные
-		const initialBuildings = this.loadInitialBuildings();
-		const initialResources = this.loadInitialResources();
-
-		// Инициализация менеджеров с начальными данными
-		this.buildingManager = new BuildingManager(initialBuildings);
-		this.resourceManager = new ResourceManager(initialResources);
-
-		// Инициализация сервиса и контроллера
-		this.gameService = new GameService(initialResources, initialBuildings);
+		this.gameService = new GameService();
 		this.gameController = new GameController(this.gameService);
 
 		this.initializeMiddleware();
 		this.initializeRoutes();
 		this.initializeErrorHandling();
 		this.initializeStaticFiles();
-	}
-
-	private loadInitialBuildings(): PlayerBuilding[] {
-		return [
-			{
-				id: 'default-sawmill',
-				buildingId: 1, // Лесопилка
-				level: 2,
-				isConstructing: false,
-				location: BuildingLocation.Main,
-				cellPosition: 1, // Позиция в центре
-				lastCollected: Date.now(),
-				type: TypeBuilding.Extraction,
-			},
-			{
-				id: 'default-mine',
-				buildingId: 2, // Рудник
-				level: 2,
-				isConstructing: false,
-				location: BuildingLocation.Main,
-				cellPosition: 2, // Позиция в центре
-				lastCollected: Date.now(),
-				type: TypeBuilding.Extraction,
-			},
-			{
-				id: 'township-mine',
-				buildingId: 2, // Рудник в поселении
-				level: 2,
-				isConstructing: false,
-				location: BuildingLocation.Township,
-				cellPosition: 1, // Позиция в поселении
-				lastCollected: Date.now(),
-				type: TypeBuilding.Extraction,
-			},
-			{
-				id: 'gold-mine',
-				buildingId: 3, // Рудник в поселении
-				level: 1,
-				isConstructing: false,
-				location: BuildingLocation.Township,
-				cellPosition: 2, // Позиция в поселении
-				lastCollected: Date.now(),
-				type: TypeBuilding.Extraction,
-			},
-		];
-	}
-
-	private loadInitialResources(): Partial<PlayerResources> {
-		const now = Date.now();
-
-		return {
-			[ResourceType.Gold]: {
-				count: 10000,
-				productionPerHour: 0, // Будет установлено из зданий
-				maxCapacity: 50000,
-				lastUpdated: now,
-			},
-			[ResourceType.Wood]: {
-				count: 20000,
-				productionPerHour: 0,
-				maxCapacity: 50000,
-				lastUpdated: now,
-			},
-			[ResourceType.Ore]: {
-				count: 30000,
-				productionPerHour: 0,
-				maxCapacity: 50000,
-				lastUpdated: now,
-			},
-		};
 	}
 
 	private initializeMiddleware(): void {
@@ -220,7 +131,6 @@ class App {
 			'/api/game/buildings/complete',
 			this.gameController.completeBuilding
 		);
-		this.app.post('/api/game/buildings/move', this.gameController.moveBuilding);
 		this.app.post(
 			'/api/game/resources/update',
 			this.gameController.updateResources
@@ -394,33 +304,6 @@ class App {
 						return;
 					}
 
-					// Обработка перемещения здания
-					if (parsed.type === 'move-building' && parsed.data) {
-						const { buildingId, newCellPosition } = parsed.data;
-						const result = this.gameService.moveBuilding(
-							buildingId,
-							newCellPosition
-						);
-
-						if (!result.success) {
-							ws.send(
-								JSON.stringify({
-									type: 'error',
-									message: result.error || 'Ошибка перемещения',
-								})
-							);
-							return;
-						}
-
-						// Отправляем обновление всем клиентам
-						this.wss?.clients.forEach((client) => {
-							if (client.readyState === WebSocket.OPEN) {
-								sendGameUpdate();
-							}
-						});
-						return;
-					}
-
 					// Удаление здания (вне очереди строительства)
 					if (parsed.type === 'delete-building' && parsed.data) {
 						const { buildingId } = parsed.data;
@@ -564,9 +447,6 @@ class App {
 		console.log('\n🛑 Начало graceful shutdown...');
 
 		try {
-			// Останавливаем менеджеры
-			this.resourceManager.stop();
-
 			// Закрываем WebSocket соединения
 			if (this.wss) {
 				this.wss.clients.forEach((client) => {

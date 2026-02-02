@@ -7,9 +7,9 @@ export class GameService {
 	private buildingManager: BuildingManager;
 	private resourceManager: ResourceManager;
 
-	constructor(initialResources?: Partial<any>, initialBuildings?: any[]) {
-		this.resourceManager = new ResourceManager(initialResources);
-		this.buildingManager = new BuildingManager(initialBuildings);
+	constructor() {
+		this.resourceManager = new ResourceManager();
+		this.buildingManager = new BuildingManager();
 
 		this.syncProductionWithBuildings();
 	}
@@ -121,30 +121,6 @@ export class GameService {
 			success: true,
 			message: 'Улучшение начато',
 			resources: this.resourceManager.getAllResources(),
-			buildings: this.buildingManager.getPlayerBuildings(),
-		};
-	}
-
-	// Переместить здание
-	public moveBuilding(buildingId: string, newCellPosition: number): any {
-		// ✅ на всякий случай тоже чистим (если перемещение зависит от занятости клеток)
-		this.flushReadyConstructions();
-
-		const success = this.buildingManager.moveBuilding(
-			buildingId,
-			newCellPosition
-		);
-
-		if (!success) {
-			return {
-				success: false,
-				error: 'Не удалось переместить здание (ячейка занята?)',
-			};
-		}
-
-		return {
-			success: true,
-			message: 'Здание перемещено',
 			buildings: this.buildingManager.getPlayerBuildings(),
 		};
 	}

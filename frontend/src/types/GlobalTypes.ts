@@ -14,6 +14,7 @@ export enum TypeResourceCell {
 // Перечень типов зданий
 export enum TypeBuilding {
   'Extraction' = 'Extraction',
+  'Municipal' = 'Municipal',
   null = 'null',
 }
 

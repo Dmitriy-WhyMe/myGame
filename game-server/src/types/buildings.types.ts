@@ -3,10 +3,12 @@ import { ResourceType } from './resources.types';
 // Перечень типов зданий
 export enum TypeBuilding {
 	'Extraction' = 'Extraction',
+	'Municipal' = 'Municipal',
 	null = 'null',
 }
 
 export enum BuildingLocation {
+	'All' = 'All',
 	'Main' = 'Main',
 	'Township' = 'Township',
 }
@@ -57,4 +59,20 @@ export interface PlayerBuilding {
 	type: TypeBuilding;
 	isNew?: boolean;
 	targetLevel?: number;
+}
+
+export interface MunicipalBuilding {
+	id: number;
+	title: string;
+	imageUrl: string;
+	type: TypeBuilding.Municipal;
+	buildingLocation: BuildingLocation.Main;
+	maxLevel: number;
+	levels: {
+		level: number; // Уровень
+		upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
+		сonstructionСost: IConstructionСost; // Цена строительства/улучшения
+		capacity: number; //Сколько вмещает в себя
+	}[];
+	cellPosition?: number;
 }

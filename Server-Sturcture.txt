@@ -1,5 +1,17 @@
 game-server/
 ├── src/
+│   ├── config/                      # Переменные
+|   │   └── construction/                   # Для зданий
+│   │       ├── index.ts                            # Функции для изменений
+│   │       ├── defaults.ts                         # Стартовые
+│   │       ├── loader.ts                           # Тут собираем
+│   │       ├── schema.ts                           # Валидация
+│   │       └── construction.overrides.json         # Для переопределения
+│   │
+│   ├── api/
+|   │   └── controllers/            # REST API эндпоинты
+│   │       └── GameController.ts
+│   │
 │   ├── types/                      # Типы TypeScript
 │   │   ├── resources.types.ts
 │   │   └── buildings.types.ts 
@@ -13,10 +25,6 @@ game-server/
 │   │
 │   ├── data/                       # Данные и конфигурация
 │   │   └── buildings.ts            # Конфиги зданий
-│   │
-│   ├── api/                        # REST API эндпоинты
-│   │   └── controllers/
-│   │       └── GameController.ts
 │   │
 │   ├── app.ts                      # Конфигурация Express
 │   └── server.ts                   # Точка входа

@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
+
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { useModalStore } from '@/store/stores';
-
-import { Button } from '@/components/ui/button/Button';
-import styles from './Improvements.module.sass';
-
 import useBuildingsStore from '@/store/useBuildingsStore';
 import { useResources } from '@/store/useResourcesStore';
+
+import { Button } from '@/components/ui/button/Button';
+
+import styles from './Improvements.module.sass';
+
 import { BuildingLocation } from '@/types/GlobalTypes';
+import { translateResource } from '@/helpers/translateResource';
 
 interface ImprovementsProps {
   CircularMenuContent: ICircularMenuContent;
@@ -132,23 +135,31 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         <div className={styles.item}>
           <p>Уровень {currentLevel}</p>
           <span>
-            {catalogBuilding?.resource + ' '}
-            {prevLevelData?.extractionSpeed}
+            {translateResource(catalogBuilding?.resource) + ' '}
+            {prevLevelData?.extractionSpeed + ' в/час'}
           </span>
         </div>
 
-        <div className={styles.item}>
-          <p>Уровень {nextLevel}</p>
-          <span>
-            {catalogBuilding?.resource + ' '}
-            {nextLevelData?.extractionSpeed}
-          </span>
-        </div>
+        {canUpgradeByLevel && (
+          <div className={styles.item}>
+            <p>Уровень {nextLevel}</p>
+            <span>
+              {translateResource(catalogBuilding?.resource) + ' '}
+              {nextLevelData?.extractionSpeed + ' в/час'}
+            </span>
+          </div>
+        )}
       </div>
+
+      {!canUpgradeByLevel && (
+        <p className={styles.error__maxLevel}>
+          Нельзя улучшить: достигнут максимальный уровень
+        </p>
+      )}
 
       {catalogBuilding && canUpgradeByLevel && (
         <p className={styles.info}>
-          Необходимо:
+          Необходимо для постройки:
           {(cost.gold ?? 0) > 0 && <span>Золото: {cost.gold}</span>}
           {(cost.wood ?? 0) > 0 && <span>Дерево: {cost.wood}</span>}
           {(cost.ore ?? 0) > 0 && <span>Камень: {cost.ore}</span>}
@@ -160,14 +171,16 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
       )}
       {errorText && <p className={styles.warning}>{errorText}</p>}
 
-      <div className={styles.btns}>
-        <Button type="small" onClick={improvements} disabled={isLoading}>
-          Улучшить
-        </Button>
-        <Button type="small" onClick={closeModal} disabled={isLoading}>
-          Отмена
-        </Button>
-      </div>
+      {canUpgradeByLevel && (
+        <div className={styles.btns}>
+          <Button type="small" onClick={improvements} disabled={isLoading}>
+            Улучшить
+          </Button>
+          <Button type="small" onClick={closeModal} disabled={isLoading}>
+            Отмена
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

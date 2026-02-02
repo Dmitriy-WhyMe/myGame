@@ -1,3 +1,4 @@
+import { getVarsResource } from '../config/resource/loader';
 import { IConstructionСost } from '../types/buildings.types';
 import {
 	PlayerResources,
@@ -12,71 +13,43 @@ export class ResourceManager {
 	private readonly UPDATE_INTERVAL = 1000;
 	private lastProductionUpdate: number = Date.now();
 
-	constructor(initialResources?: Partial<PlayerResources>) {
-		this.resources = this.initializeResources(initialResources);
+	constructor() {
+		this.resources = this.initializeResources();
 		this.startProductionLoop();
 	}
 
+	private getVarsResourceConfig() {
+		return getVarsResource();
+	}
+
 	// Инициализация ресурсов
-	private initializeResources(
-		initial?: Partial<PlayerResources>
-	): PlayerResources {
+	private initializeResources(): PlayerResources {
 		const now = Date.now();
+		const { resource, capacity } = this.getVarsResourceConfig();
 
 		// Базовая конфигурация для каждого ресурса
 		const baseConfigs = {
 			[ResourceType.Gold]: {
-				count: 500,
-				productionPerHour: 0, // Будет устанавливаться извне
-				maxCapacity: 1000,
-			},
-			[ResourceType.Wood]: {
-				count: 1000,
-				productionPerHour: 0,
-				maxCapacity: 2000,
-			},
-			[ResourceType.Ore]: {
-				count: 300,
-				productionPerHour: 0,
-				maxCapacity: 1500,
-			},
-		};
-
-		// Создаем ресурсы
-		const resources: PlayerResources = {
-			[ResourceType.Gold]: {
-				count: initial?.gold?.count ?? baseConfigs[ResourceType.Gold].count,
-				productionPerHour:
-					initial?.gold?.productionPerHour ??
-					baseConfigs[ResourceType.Gold].productionPerHour,
-				maxCapacity:
-					initial?.gold?.maxCapacity ??
-					baseConfigs[ResourceType.Gold].maxCapacity,
+				count: resource.baseGold,
+				productionPerHour: resource.baseGoldProductionPerHour,
+				maxCapacity: capacity.capacityGold,
 				lastUpdated: now,
 			},
 			[ResourceType.Wood]: {
-				count: initial?.wood?.count ?? baseConfigs[ResourceType.Wood].count,
-				productionPerHour:
-					initial?.wood?.productionPerHour ??
-					baseConfigs[ResourceType.Wood].productionPerHour,
-				maxCapacity:
-					initial?.wood?.maxCapacity ??
-					baseConfigs[ResourceType.Wood].maxCapacity,
+				count: resource.baseWood,
+				productionPerHour: resource.baseWoodProductionPerHour,
+				maxCapacity: capacity.capacityWood,
 				lastUpdated: now,
 			},
 			[ResourceType.Ore]: {
-				count: initial?.ore?.count ?? baseConfigs[ResourceType.Ore].count,
-				productionPerHour:
-					initial?.ore?.productionPerHour ??
-					baseConfigs[ResourceType.Ore].productionPerHour,
-				maxCapacity:
-					initial?.ore?.maxCapacity ??
-					baseConfigs[ResourceType.Ore].maxCapacity,
+				count: resource.baseOre,
+				productionPerHour: resource.baseOreProductionPerHour,
+				maxCapacity: capacity.capacityOre,
 				lastUpdated: now,
 			},
 		};
 
-		return resources;
+		return baseConfigs;
 	}
 
 	// Запуск цикла производства
