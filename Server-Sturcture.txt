@@ -1,7 +1,14 @@
 game-server/
 ├── src/
 │   ├── config/                      # Переменные
-|   │   └── construction/                   # Для зданий
+|   │   ├── construction/                   # Для зданий
+│   │   │   ├── index.ts                            # Функции для изменений
+│   │   │   ├── defaults.ts                         # Стартовые
+│   │   │   ├── loader.ts                           # Тут собираем
+│   │   │   ├── schema.ts                           # Валидация
+│   │   │   └── construction.overrides.json         # Для переопределения
+│   │   │
+|   │   └── construction/                   # Для ресурсов
 │   │       ├── index.ts                            # Функции для изменений
 │   │       ├── defaults.ts                         # Стартовые
 │   │       ├── loader.ts                           # Тут собираем

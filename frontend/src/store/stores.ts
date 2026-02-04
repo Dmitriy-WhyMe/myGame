@@ -4,6 +4,7 @@ import useResourcesStore from './useResourcesStore';
 import useSettingsStore from './useSettingsStore';
 import useQueueConstructionImprovementsStore from './useQueueConstructionImprovementsStore';
 import useBuildingsStore from './useBuildingsStore';
+import usePeopleStore from './usePeopleStore';
 
 export {
   useCircularMenuStore,
@@ -12,4 +13,5 @@ export {
   useSettingsStore,
   useQueueConstructionImprovementsStore,
   useBuildingsStore,
+  usePeopleStore,
 };

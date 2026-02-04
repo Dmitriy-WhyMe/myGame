@@ -14,6 +14,11 @@ export type ResourceVars = {
 	baseOreMultiplierProductionPerHour: number;
 	baseGoldMultiplierProductionPerHour: number;
 	baseWoodMultiplierProductionPerHour: number;
+
+	/** Для населения */
+	basePeople: number;
+	basePeopleProductionPerHour: number;
+	basePeopleMaxCapacity: number;
 };
 
 /** Вместимость складов/хранилищ. */
@@ -107,6 +112,19 @@ function validateResource(input: unknown): ResourceVars {
 	assertPositive(
 		'resource.baseWoodMultiplierProductionPerHour',
 		r.baseWoodMultiplierProductionPerHour
+	);
+
+	// Население
+	assertNumber('resource.basePeople', r.basePeople);
+	assertNonNegative('resource.basePeople', r.basePeople);
+
+	assertNumber(
+		'resource.basePeopleProductionPerHour',
+		r.basePeopleProductionPerHour
+	);
+	assertNonNegative(
+		'resource.basePeopleProductionPerHour',
+		r.basePeopleProductionPerHour
 	);
 
 	return r;

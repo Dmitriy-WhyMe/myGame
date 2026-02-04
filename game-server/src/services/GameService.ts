@@ -2,6 +2,7 @@ import {
 	BuildingManager,
 	CompletedBuildingInfo,
 } from '../core/BuildingManager';
+import { PopulationManager } from '../core/PopulationManager';
 import { ResourceManager } from '../core/ResourceManager';
 import { BuildingLocation, TypeBuilding } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
@@ -9,10 +10,28 @@ import { ResourceType } from '../types/resources.types';
 export class GameService {
 	private buildingManager: BuildingManager;
 	private resourceManager: ResourceManager;
+	private populationManager: PopulationManager;
 
 	constructor() {
 		this.resourceManager = new ResourceManager();
-		this.buildingManager = new BuildingManager();
+		this.populationManager = new PopulationManager();
+
+		this.buildingManager = new BuildingManager(undefined, {
+			canStartConstruction: (cost) => {
+				this.resourceManager.getAllResources();
+
+				const okResources =
+					this.resourceManager.hasResourcesForConstruction(cost);
+				const okPeople = this.populationManager.hasPeopleForConstruction(
+					cost.population
+				);
+				return okResources && okPeople;
+			},
+			onConstructionStart: (cost) => {
+				this.resourceManager.deductResourcesForConstruction(cost);
+				this.populationManager.deductPeopleForConstruction(cost.population);
+			},
+		});
 
 		this.syncProductionWithBuildings();
 	}
@@ -20,6 +39,11 @@ export class GameService {
 	private syncProductionWithBuildings(): void {
 		const productions = this.buildingManager.calculateAllProductions();
 		this.resourceManager.setProductionRates(productions);
+
+		this.populationManager.syncWithBuildings(
+			this.buildingManager.getPlayerBuildings(),
+			(id) => this.buildingManager.getBuildingTemplate(id)
+		);
 	}
 
 	private applyStorageCapacityFromCompleted(
@@ -46,10 +70,8 @@ export class GameService {
 			let delta = 0;
 
 			if (info.isNew) {
-				// новая постройка склада -> добавляем полную вместимость уровня
 				delta = capNew;
 			} else if (info.newLevel > info.prevLevel) {
-				// апгрейд склада -> добавляем разницу вместимостей
 				const levelPrev = template.levels.find(
 					(l: any) => l.level === info.prevLevel
 				);
@@ -67,6 +89,7 @@ export class GameService {
 		const completed = this.buildingManager.completeAllReadyBuildings();
 		this.applyStorageCapacityFromCompleted(completed);
 		this.syncProductionWithBuildings();
+		this.buildingManager.processQueue();
 	}
 
 	public constructBuilding(
@@ -83,12 +106,6 @@ export class GameService {
 			return { success: false, error: 'Здание не найдено' };
 		}
 
-		if (!this.resourceManager.hasResourcesForConstruction(constructionCost)) {
-			return { success: false, error: 'Недостаточно ресурсов' };
-		}
-
-		this.resourceManager.deductResourcesForConstruction(constructionCost);
-
 		const newBuilding = this.buildingManager.enqueueBuilding(
 			buildingId,
 			location,
@@ -96,14 +113,6 @@ export class GameService {
 		);
 
 		if (!newBuilding) {
-			Object.entries(constructionCost).forEach(([resourceType, cost]) => {
-				if (cost && cost > 0) {
-					this.resourceManager.updateResource(
-						resourceType as ResourceType,
-						cost
-					);
-				}
-			});
 			return {
 				success: false,
 				error: 'Не удалось построить здание (ячейка занята?)',
@@ -111,11 +120,13 @@ export class GameService {
 		}
 
 		this.syncProductionWithBuildings();
+		this.buildingManager.processQueue();
 
 		return {
 			success: true,
 			building: newBuilding,
 			resources: this.resourceManager.getAllResources(),
+			people: this.populationManager.getPeople(),
 			buildings: this.buildingManager.getPlayerBuildings(),
 		};
 	}
@@ -129,36 +140,25 @@ export class GameService {
 			return { success: false, error: 'Нельзя улучшить это здание' };
 		}
 
-		if (!this.resourceManager.hasResourcesForConstruction(upgradeCost)) {
-			return { success: false, error: 'Недостаточно ресурсов для улучшения' };
-		}
-
-		this.resourceManager.deductResourcesForConstruction(upgradeCost);
-
 		const success = this.buildingManager.upgradeBuilding(buildingId);
 
 		if (!success) {
-			Object.entries(upgradeCost).forEach(([resourceType, cost]) => {
-				if (cost && cost > 0) {
-					this.resourceManager.updateResource(
-						resourceType as ResourceType,
-						cost
-					);
-				}
-			});
 			return { success: false, error: 'Не удалось начать улучшение' };
 		}
 
+		// пнём очередь, вдруг сразу хватает ресурсов
+		this.buildingManager.processQueue();
+
 		return {
 			success: true,
-			message: 'Улучшение начато',
+			message: 'Улучшение поставлено в очередь',
 			resources: this.resourceManager.getAllResources(),
+			people: this.populationManager.getPeople(),
 			buildings: this.buildingManager.getPlayerBuildings(),
 		};
 	}
 
 	public deleteBuilding(buildingId: string): any {
-		// добиваем готовые, чтобы состояние было корректным
 		this.flushReadyConstructions();
 
 		const building = this.buildingManager.getPlayerBuilding(buildingId);
@@ -174,7 +174,6 @@ export class GameService {
 			};
 		}
 
-		// если удаляем склад — уменьшаем capacityAll, НО ресурсы не трогаем
 		if (building.type === TypeBuilding.Municipal) {
 			const template = this.buildingManager.getBuildingTemplate(
 				building.buildingId
@@ -187,7 +186,6 @@ export class GameService {
 				const cap = levelData?.capacity;
 
 				if (typeof cap === 'number' && cap > 0) {
-					// delta отрицательный, clampCounts=false (важно)
 					this.resourceManager.addCapacityAll(-cap);
 				}
 			}
@@ -204,6 +202,7 @@ export class GameService {
 			success: true,
 			message: 'Здание удалено',
 			resources: this.resourceManager.getAllResources(),
+			people: this.populationManager.getPeople(),
 			buildings: this.buildingManager.getPlayerBuildings(),
 		};
 	}
@@ -219,15 +218,15 @@ export class GameService {
 			return { success: false, error: 'Не удалось завершить строительство' };
 		}
 
-		// вместимость склада может измениться при постройке/апгрейде
 		this.applyStorageCapacityFromCompleted([info]);
-
 		this.syncProductionWithBuildings();
+		this.buildingManager.processQueue();
 
 		return {
 			success: true,
 			message: 'Строительство завершено',
 			resources: this.resourceManager.getAllResources(),
+			people: this.populationManager.getPeople(),
 			buildings: this.buildingManager.getPlayerBuildings(),
 		};
 	}
@@ -239,9 +238,12 @@ export class GameService {
 			return { success: false, error: 'Не удалось обновить ресурсы' };
 		}
 
+		this.buildingManager.processQueue();
+
 		return {
 			success: true,
 			resources: this.resourceManager.getAllResources(),
+			people: this.populationManager.getPeople(),
 		};
 	}
 
@@ -257,9 +259,12 @@ export class GameService {
 		const completed = this.buildingManager.completeAllReadyBuildings();
 		this.applyStorageCapacityFromCompleted(completed);
 		this.syncProductionWithBuildings();
+		this.resourceManager.getAllResources();
+		this.buildingManager.processQueue();
 
 		return {
 			resources: this.resourceManager.getAllResources(),
+			people: this.populationManager.getPeople(),
 			buildings: this.buildingManager.getPlayerBuildings(),
 			availableBuildings: this.buildingManager.getAllBuildingTemplates(),
 			timestamp: Date.now(),

@@ -421,16 +421,11 @@ class App {
 ╔══════════════════════════════════════════════════════╗
 ║           🎮 Game Server v2.0 Запущен!               ║
 ╠══════════════════════════════════════════════════════╣
-║ 🚀 Порт: ${this.port}                                         ║
-║ 🌐 Режим: ${process.env.NODE_ENV || 'development'}             ║
-║ 🔗 HTTP API: http://localhost:${this.port}                   ║
-║ 📡 WebSocket: ws://localhost:${this.port}                   ║
-║ 🏥 Health: http://localhost:${this.port}/health           ║
-║                                                      ║
-║ 📊 Система зданий: АКТИВНА                          ║
-║ 💰 Ресурсы: Дерево, Золото, Руда                   ║
-║ 🏗️  Здания: Лесопилка, Рудник, Торговая лавка      ║
-║ 📍 Поддержка позиционирования: ДА                   ║
+║ 🚀 Порт: ${this.port}                                	       ║ 
+║ 🌐 Режим: ${process.env.NODE_ENV || 'development'}           		       ║
+║ 🔗 HTTP API: http://localhost:${this.port}                   ║ 
+║ 📡 WebSocket: ws://localhost:${this.port}                    ║
+║ 🏥 Health: http://localhost:${this.port}/health              ║
 ╚══════════════════════════════════════════════════════╝
 			`);
 		});

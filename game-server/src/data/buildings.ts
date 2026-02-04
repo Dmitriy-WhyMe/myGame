@@ -86,7 +86,7 @@ export const extractionBuildings: Building[] = [
 				level: 1,
 				upgradeTime: 30,
 				extractionSpeed: 60, // 60 золота в час
-				numberOfWorkers: 3,
+				numberOfWorkers: 5,
 				сonstructionСost: {
 					[ResourceType.Gold]: 0,
 					[ResourceType.Wood]: 200,
@@ -97,7 +97,7 @@ export const extractionBuildings: Building[] = [
 				level: 2,
 				upgradeTime: 60,
 				extractionSpeed: 120, // 120 золота в час
-				numberOfWorkers: 6,
+				numberOfWorkers: 10,
 				сonstructionСost: {
 					[ResourceType.Gold]: 0,
 					[ResourceType.Wood]: 400,
@@ -122,6 +122,37 @@ export const MunicipalBuildings: MunicipalBuilding[] = [
 				upgradeTime: 30,
 				capacity: 10000,
 				сonstructionСost: {
+					[ResourceType.Gold]: 5000,
+					[ResourceType.Wood]: 5000,
+					[ResourceType.Ore]: 5000,
+				},
+			},
+			{
+				level: 2,
+				upgradeTime: 60,
+				capacity: 20000,
+				сonstructionСost: {
+					[ResourceType.Gold]: 10000,
+					[ResourceType.Wood]: 10000,
+					[ResourceType.Ore]: 10000,
+				},
+			},
+		],
+	},
+	{
+		id: 5,
+		title: 'Жилище',
+		imageUrl: '/assets/buildings/Municipal/Жилище-1-Раса.png',
+		type: TypeBuilding.Municipal,
+		buildingLocation: BuildingLocation.Main,
+		maxLevel: 20,
+		levels: [
+			{
+				level: 1,
+				upgradeTime: 30,
+				accommodatesPeople: 100,
+				populationGrowth: 5,
+				сonstructionСost: {
 					[ResourceType.Gold]: 500,
 					[ResourceType.Wood]: 500,
 					[ResourceType.Ore]: 500,
@@ -130,7 +161,8 @@ export const MunicipalBuildings: MunicipalBuilding[] = [
 			{
 				level: 2,
 				upgradeTime: 60,
-				capacity: 20000,
+				accommodatesPeople: 200,
+				populationGrowth: 10,
 				сonstructionСost: {
 					[ResourceType.Gold]: 1000,
 					[ResourceType.Wood]: 1000,

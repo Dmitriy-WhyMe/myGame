@@ -9,14 +9,22 @@
     .row
         max-width: calc( 100vw - 30% )
         width: 100%
-        background: red
+        background: $gray
         margin: 0 auto
         height: 100%
         display: flex
         align-items: center
         justify-content: space-between
+        padding: 0 $const-xs
 
     .resources
         display: flex
         align-items: center
         gap: 20px
+
+    .value
+        &.danger
+            color: $primary
+
+        &.error
+            color: $warning

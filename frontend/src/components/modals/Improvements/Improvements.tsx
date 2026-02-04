@@ -123,6 +123,40 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     }
   };
 
+  const addToQueue = async () => {
+    setErrorText(null);
+
+    if (!catalogBuilding) {
+      setErrorText('Не найдено здание в каталоге');
+      return;
+    }
+
+    if (!canUpgradeByLevel) {
+      setErrorText('Нельзя улучшить: достигнут максимальный уровень');
+      return;
+    }
+
+    const playerBuildingId = resolvePlayerBuildingId();
+    if (!playerBuildingId) {
+      setErrorText('Не удалось найти построенное здание в этой клетке');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const res = await upgradeBuilding(playerBuildingId);
+
+      if (!res.success) {
+        setErrorText(res.error ?? 'Ошибка улучшения');
+        return;
+      }
+
+      closeModal();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const title = CircularMenuContent.titleBuilding ?? 'Улучшение';
   const prevLevelData = catalogBuilding?.levels?.[currentLevel - 1];
   const nextLevelData = catalogBuilding?.levels?.[nextLevel - 1];
@@ -153,7 +187,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         </div>
       )}
 
-      {catalogBuilding?.type === TypeBuilding.Municipal && (
+      {title === 'Склад' && (
         <div className={styles.items}>
           <div className={styles.item}>
             <p>Уровень {currentLevel}</p>
@@ -169,15 +203,35 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         </div>
       )}
 
+      {title === 'Жилище' && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <span>{'Вмещает ' + prevLevelData?.accommodatesPeople + ' жителей'}</span>
+            <span>{'Прирост жителей ' + prevLevelData?.populationGrowth + ' в/час'}</span>
+          </div>
+
+          {canUpgradeByLevel && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <span>{'Вмещает ' + nextLevelData?.accommodatesPeople + ' жителей'}</span>
+              <span>
+                {'Прирост жителей ' + nextLevelData?.populationGrowth + ' в/час'}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {!canUpgradeByLevel && (
         <p className={styles.error__maxLevel}>
-          Нельзя улучшить: достигнут максимальный уровень
+          Нельзя улучшить: Достигнут максимальный уровень
         </p>
       )}
 
       {catalogBuilding && canUpgradeByLevel && (
         <p className={styles.info}>
-          Необходимо для постройки:
+          Необходимо для улучшения:
           {(cost.gold ?? 0) > 0 && <span>Золото: {cost.gold}</span>}
           {(cost.wood ?? 0) > 0 && <span>Дерево: {cost.wood}</span>}
           {(cost.ore ?? 0) > 0 && <span>Камень: {cost.ore}</span>}
@@ -193,6 +247,9 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         <div className={styles.btns}>
           <Button type="small" onClick={improvements} disabled={isLoading}>
             Улучшить
+          </Button>
+          <Button type="small" onClick={addToQueue} disabled={isLoading}>
+            В&nbsp;очередь
           </Button>
           <Button type="small" onClick={closeModal} disabled={isLoading}>
             Отмена

@@ -72,7 +72,10 @@ export interface MunicipalBuilding {
 		level: number; // Уровень
 		upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
 		сonstructionСost: IConstructionСost; // Цена строительства/улучшения
-		capacity: number; //Сколько вмещает в себя
+
+		capacity?: number; //Сколько вмещает в себя
+		accommodatesPeople?: number; //Вместимость жилища
+		populationGrowth?: number; //Прирост населения
 	}[];
 	cellPosition?: number;
 }

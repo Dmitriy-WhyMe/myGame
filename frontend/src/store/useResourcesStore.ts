@@ -4,11 +4,19 @@ import { useEffect } from 'react';
 import { PlayerBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
+type ResourcePayload =
+  | number
+  | {
+      count?: number;
+      productionPerHour?: number;
+      maxCapacity?: number;
+    };
+
 interface GameStateData {
   resources?: {
-    gold?: number | { count: number };
-    wood?: number | { count: number };
-    ore?: number | { count: number };
+    gold?: ResourcePayload;
+    wood?: ResourcePayload;
+    ore?: ResourcePayload;
   };
 
   buildings?: PlayerBuilding[];
@@ -35,10 +43,33 @@ interface ResourcesState {
   gold: number;
   wood: number;
   ore: number;
+
+  goldPerHour: number;
+  woodPerHour: number;
+  orePerHour: number;
+
+  goldMax: number;
+  woodMax: number;
+  oreMax: number;
+
+  warehouseCapacity: number;
+
   isLoading: boolean;
   lastUpdate: number | null;
 
-  setResources: (resources: { gold: number; wood: number; ore: number }) => void;
+  setResources: (resources: {
+    gold: number;
+    wood: number;
+    ore: number;
+    goldPerHour?: number;
+    woodPerHour?: number;
+    orePerHour?: number;
+    goldMax?: number;
+    woodMax?: number;
+    oreMax?: number;
+    warehouseCapacity?: number;
+  }) => void;
+
   setLoading: (loading: boolean) => void;
   setLastUpdate: (timestamp: number) => void;
 
@@ -82,7 +113,7 @@ const extractError = (payload: unknown): string | null => {
   return null;
 };
 
-const getResourceValue = (resource: unknown): number => {
+const getResourceCount = (resource: unknown): number => {
   if (isNumber(resource)) return Math.floor(resource);
 
   if (isObject(resource) && 'count' in resource) {
@@ -93,10 +124,36 @@ const getResourceValue = (resource: unknown): number => {
   return 0;
 };
 
+const getResourcePerHour = (resource: unknown): number => {
+  if (isObject(resource) && 'productionPerHour' in resource) {
+    const v = resource.productionPerHour;
+    return isNumber(v) ? Math.floor(v) : 0;
+  }
+  return 0;
+};
+
+const getResourceMax = (resource: unknown): number => {
+  if (isObject(resource) && 'maxCapacity' in resource) {
+    const v = resource.maxCapacity;
+    return isNumber(v) ? v : 0;
+  }
+  return 0;
+};
+
+const calcWarehouseCapacity = (gameData: GameStateData): number => {
+  const g = getResourceMax(gameData.resources?.gold);
+  const w = getResourceMax(gameData.resources?.wood);
+  const o = getResourceMax(gameData.resources?.ore);
+
+  const sum = g + w + o;
+
+  return sum > 0 ? Math.round(sum) : 0;
+};
+
 const buildBalancesFromGameState = (gameData: GameStateData): ResourceBalances => ({
-  [ResourceType.Gold]: getResourceValue(gameData.resources?.gold),
-  [ResourceType.Wood]: getResourceValue(gameData.resources?.wood),
-  [ResourceType.Ore]: getResourceValue(gameData.resources?.ore),
+  [ResourceType.Gold]: getResourceCount(gameData.resources?.gold),
+  [ResourceType.Wood]: getResourceCount(gameData.resources?.wood),
+  [ResourceType.Ore]: getResourceCount(gameData.resources?.ore),
 });
 
 type WaitResult = { ok: true; game: GameStateData } | { ok: false; error: string };
@@ -143,10 +200,31 @@ const applyResourcesToStore = (
   game: GameStateData,
 ) => {
   if (game.resources) {
+    const gold = getResourceCount(game.resources.gold);
+    const wood = getResourceCount(game.resources.wood);
+    const ore = getResourceCount(game.resources.ore);
+
+    const goldPerHour = getResourcePerHour(game.resources.gold);
+    const woodPerHour = getResourcePerHour(game.resources.wood);
+    const orePerHour = getResourcePerHour(game.resources.ore);
+
+    const goldMax = getResourceMax(game.resources.gold);
+    const woodMax = getResourceMax(game.resources.wood);
+    const oreMax = getResourceMax(game.resources.ore);
+
+    const warehouseCapacity = calcWarehouseCapacity(game);
+
     set({
-      gold: getResourceValue(game.resources.gold),
-      wood: getResourceValue(game.resources.wood),
-      ore: getResourceValue(game.resources.ore),
+      gold,
+      wood,
+      ore,
+      goldPerHour,
+      woodPerHour,
+      orePerHour,
+      goldMax,
+      woodMax,
+      oreMax,
+      warehouseCapacity,
     });
   }
 
@@ -206,14 +284,47 @@ const useResourcesStore = create<ResourcesState>((set) => ({
   gold: 0,
   wood: 0,
   ore: 0,
+
+  goldPerHour: 0,
+  woodPerHour: 0,
+  orePerHour: 0,
+
+  goldMax: 0,
+  woodMax: 0,
+  oreMax: 0,
+
+  warehouseCapacity: 0,
+
   isLoading: true,
   lastUpdate: null,
 
-  setResources: ({ gold, wood, ore }) =>
+  setResources: ({
+    gold,
+    wood,
+    ore,
+    goldPerHour,
+    woodPerHour,
+    orePerHour,
+    goldMax,
+    woodMax,
+    oreMax,
+    warehouseCapacity,
+  }) =>
     set({
       gold: gold || 0,
       wood: wood || 0,
       ore: ore || 0,
+
+      goldPerHour: goldPerHour || 0,
+      woodPerHour: woodPerHour || 0,
+      orePerHour: orePerHour || 0,
+
+      goldMax: goldMax || 0,
+      woodMax: woodMax || 0,
+      oreMax: oreMax || 0,
+
+      warehouseCapacity: warehouseCapacity || 0,
+
       lastUpdate: Date.now(),
     }),
 
@@ -273,7 +384,6 @@ const useResourcesStore = create<ResourcesState>((set) => ({
     return { success: true };
   },
 
-  // Для мгновенного завершения строительства
   completeBuilding: async (buildingId) => {
     wsService.send('complete-building', { buildingId });
 
@@ -320,10 +430,31 @@ export const useResourcesSync = () => {
       }
 
       if (gameData.resources) {
+        const gold = getResourceCount(gameData.resources.gold);
+        const wood = getResourceCount(gameData.resources.wood);
+        const ore = getResourceCount(gameData.resources.ore);
+
+        const goldPerHour = getResourcePerHour(gameData.resources.gold);
+        const woodPerHour = getResourcePerHour(gameData.resources.wood);
+        const orePerHour = getResourcePerHour(gameData.resources.ore);
+
+        const goldMax = getResourceMax(gameData.resources.gold);
+        const woodMax = getResourceMax(gameData.resources.wood);
+        const oreMax = getResourceMax(gameData.resources.ore);
+
+        const warehouseCapacity = calcWarehouseCapacity(gameData);
+
         setResources({
-          gold: getResourceValue(gameData.resources.gold),
-          wood: getResourceValue(gameData.resources.wood),
-          ore: getResourceValue(gameData.resources.ore),
+          gold,
+          wood,
+          ore,
+          goldPerHour,
+          woodPerHour,
+          orePerHour,
+          goldMax,
+          woodMax,
+          oreMax,
+          warehouseCapacity,
         });
       }
 
@@ -366,6 +497,17 @@ export const useResources = () => {
     gold,
     wood,
     ore,
+
+    goldPerHour,
+    woodPerHour,
+    orePerHour,
+
+    goldMax,
+    woodMax,
+    oreMax,
+
+    warehouseCapacity,
+
     isLoading,
     lastUpdate,
     constructBuilding,
@@ -378,6 +520,17 @@ export const useResources = () => {
     gold,
     wood,
     ore,
+
+    goldPerHour,
+    woodPerHour,
+    orePerHour,
+
+    goldMax,
+    woodMax,
+    oreMax,
+
+    warehouseCapacity,
+
     isLoading,
     lastUpdate,
     constructBuilding,

@@ -25,8 +25,20 @@ export class BuildingManager {
 	private playerBuildings: PlayerBuilding[] = [];
 	private constructionQueue: string[] = [];
 
-	constructor(initialBuildings?: PlayerBuilding[]) {
+	private canStartConstruction?: (cost: IConstructionСost) => boolean;
+	private onConstructionStart?: (cost: IConstructionСost) => void;
+
+	constructor(
+		initialBuildings?: PlayerBuilding[],
+		options?: {
+			canStartConstruction?: (cost: IConstructionСost) => boolean;
+			onConstructionStart?: (cost: IConstructionСost) => void;
+		}
+	) {
 		this.playerBuildings = initialBuildings || [];
+		this.canStartConstruction = options?.canStartConstruction;
+		this.onConstructionStart = options?.onConstructionStart;
+
 		this.rebuildQueueFromState();
 		this.tryStartConstructions();
 	}
@@ -47,17 +59,25 @@ export class BuildingManager {
 		return this.playerBuildings.filter((b) => b.isConstructing).length;
 	}
 
+	public processQueue(): void {
+		this.tryStartConstructions();
+	}
+
 	private tryStartConstructions(): void {
 		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
 			this.getConstructionConfig();
 
 		let active = this.getActiveConstructionCount();
+		let attemptsLeft = this.constructionQueue.length;
 
 		while (
 			active < baseMaxParallelConstructions &&
-			this.constructionQueue.length > 0
+			this.constructionQueue.length > 0 &&
+			attemptsLeft > 0
 		) {
 			const nextId = this.constructionQueue.shift()!;
+			attemptsLeft--;
+
 			const building = this.playerBuildings.find((b) => b.id === nextId);
 			if (!building) continue;
 
@@ -66,12 +86,31 @@ export class BuildingManager {
 
 			const target = building.targetLevel ?? building.level;
 			const levelData =
-				template.levels.find((l: any) => l.level === target) ??
-				template.levels[0];
+				(template.levels as any).find((l: any) => l.level === target) ??
+				(template.levels as any)[0];
+
+			const cost: IConstructionСost | null =
+				(levelData as any)?.сonstructionСost ?? null;
+
+			if (this.canStartConstruction && cost) {
+				const ok = this.canStartConstruction(cost);
+				if (!ok) {
+					building.isQueued = true;
+					building.isConstructing = false;
+					delete (building as any).constructionEndTime;
+
+					this.constructionQueue.push(nextId);
+					continue;
+				}
+			}
+
+			if (this.onConstructionStart && cost) {
+				this.onConstructionStart(cost);
+			}
 
 			building.isQueued = false;
 			building.isConstructing = true;
-			building.constructionEndTime =
+			(building as any).constructionEndTime =
 				Date.now() +
 				(levelData.upgradeTime * 1000) / constructionSpeedMultiplier;
 
@@ -85,9 +124,9 @@ export class BuildingManager {
 		this.playerBuildings.forEach((b) => {
 			if (b.isQueued) {
 				const idx = this.constructionQueue.indexOf(b.id);
-				b.queuePosition = idx >= 0 ? idx + 1 : undefined;
+				(b as any).queuePosition = idx >= 0 ? idx + 1 : undefined;
 			} else {
-				b.queuePosition = undefined;
+				(b as any).queuePosition = undefined;
 			}
 		});
 	}
@@ -119,41 +158,21 @@ export class BuildingManager {
 
 		this.playerBuildings.push(newBuilding);
 
-		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
-			this.getConstructionConfig();
-
-		const active = this.getActiveConstructionCount();
-
-		if (active < baseMaxParallelConstructions) {
-			const levelData =
-				(buildingTemplate.levels as any).find(
-					(l: any) => l.level === newBuilding.targetLevel
-				) ?? (buildingTemplate.levels as any)[0];
-
-			newBuilding.isConstructing = true;
-			newBuilding.constructionEndTime =
-				Date.now() +
-				(levelData.upgradeTime * 1000) / constructionSpeedMultiplier;
-		} else {
-			newBuilding.isQueued = true;
-			this.constructionQueue.push(newBuilding.id);
-			this.recalculateQueuePositions();
-		}
+		newBuilding.isQueued = true;
+		this.constructionQueue.push(newBuilding.id);
+		this.tryStartConstructions();
 
 		return newBuilding;
 	}
 
-	// Завершить строительство/улучшение
 	public completeBuilding(buildingId: string): CompletedBuildingInfo | null {
 		const playerBuilding = this.playerBuildings.find(
 			(b) => b.id === buildingId
 		);
 		if (!playerBuilding || !playerBuilding.isConstructing) return null;
 
-		if (
-			playerBuilding.constructionEndTime &&
-			Date.now() < playerBuilding.constructionEndTime
-		) {
+		const endTime = (playerBuilding as any).constructionEndTime;
+		if (endTime && Date.now() < endTime) {
 			return null;
 		}
 
@@ -161,7 +180,7 @@ export class BuildingManager {
 		const wasNew = !!playerBuilding.isNew;
 
 		playerBuilding.isConstructing = false;
-		delete playerBuilding.constructionEndTime;
+		delete (playerBuilding as any).constructionEndTime;
 
 		const template = this.getBuildingTemplate(playerBuilding.buildingId);
 		if (template) {
@@ -177,7 +196,6 @@ export class BuildingManager {
 			delete playerBuilding.targetLevel;
 		}
 
-		// после факта завершения постройки считаем isNew обработанным
 		playerBuilding.isNew = false;
 
 		this.tryStartConstructions();
@@ -194,7 +212,6 @@ export class BuildingManager {
 		};
 	}
 
-	// Завершить ВСЕ здания, у которых время уже вышло
 	public completeAllReadyBuildings(): CompletedBuildingInfo[] {
 		const now = Date.now();
 		const completed: CompletedBuildingInfo[] = [];
@@ -204,11 +221,8 @@ export class BuildingManager {
 			changed = false;
 
 			for (const b of this.playerBuildings) {
-				if (
-					b.isConstructing &&
-					b.constructionEndTime &&
-					b.constructionEndTime <= now
-				) {
+				const endTime = (b as any).constructionEndTime;
+				if (b.isConstructing && endTime && endTime <= now) {
 					const info = this.completeBuilding(b.id);
 					if (info) {
 						completed.push(info);
@@ -221,7 +235,6 @@ export class BuildingManager {
 		return completed;
 	}
 
-	// Улучшить здание: если слоты заняты — ставим upgrade в очередь
 	public upgradeBuilding(buildingId: string): boolean {
 		const playerBuilding = this.playerBuildings.find(
 			(b) => b.id === buildingId
@@ -244,27 +257,13 @@ export class BuildingManager {
 		if (!nextLevelData) return false;
 
 		playerBuilding.targetLevel = nextLevel;
-
-		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
-			this.getConstructionConfig();
-
-		const active = this.getActiveConstructionCount();
-
-		if (active < baseMaxParallelConstructions) {
-			playerBuilding.isConstructing = true;
-			playerBuilding.constructionEndTime =
-				Date.now() +
-				(nextLevelData.upgradeTime * 1000) / constructionSpeedMultiplier;
-		} else {
-			playerBuilding.isQueued = true;
-			this.constructionQueue.push(playerBuilding.id);
-			this.recalculateQueuePositions();
-		}
+		playerBuilding.isQueued = true;
+		this.constructionQueue.push(playerBuilding.id);
+		this.tryStartConstructions();
 
 		return true;
 	}
 
-	// Получить все добывающие здания для конкретного ресурса
 	public getExtractionBuildingsForResource(
 		resourceType: ResourceType
 	): PlayerBuilding[] {
@@ -279,12 +278,11 @@ export class BuildingManager {
 			return (
 				buildingTemplate &&
 				playerBuilding.type === TypeBuilding.Extraction &&
-				buildingTemplate.resource === resourceType
+				(buildingTemplate as any).resource === resourceType
 			);
 		});
 	}
 
-	// Рассчитать общее производство для ресурса
 	public calculateProductionForResource(resourceType: ResourceType): number {
 		let totalProduction = 0;
 
@@ -297,8 +295,8 @@ export class BuildingManager {
 			) as Building | undefined;
 			if (!buildingTemplate) return;
 
-			const levelData = buildingTemplate.levels.find(
-				(l) => l.level === playerBuilding.level
+			const levelData = (buildingTemplate.levels as any).find(
+				(l: any) => l.level === playerBuilding.level
 			);
 
 			if (levelData && levelData.extractionSpeed) {
@@ -309,7 +307,6 @@ export class BuildingManager {
 		return totalProduction;
 	}
 
-	// Получить производство всех ресурсов
 	public calculateAllProductions(): Record<ResourceType, number> {
 		const productions = {} as Record<ResourceType, number>;
 
@@ -344,7 +341,6 @@ export class BuildingManager {
 		return occupiedCells.length + 1;
 	}
 
-	// Получить шаблон здания
 	public getBuildingTemplate(
 		buildingId: number
 	): Building | MunicipalBuilding | undefined {
@@ -354,7 +350,6 @@ export class BuildingManager {
 		);
 	}
 
-	// Получить стоимость строительства
 	public getConstructionCost(
 		buildingId: number,
 		level: number = 1
@@ -368,7 +363,6 @@ export class BuildingManager {
 		return levelData?.сonstructionСost || null;
 	}
 
-	// Получить стоимость улучшения
 	public getUpgradeCost(buildingId: string): IConstructionСost | null {
 		const playerBuilding = this.playerBuildings.find(
 			(b) => b.id === buildingId
@@ -435,15 +429,13 @@ export class BuildingManager {
 			(b) => b.id === buildingId
 		);
 
-		if (
-			!playerBuilding ||
-			!playerBuilding.isConstructing ||
-			!playerBuilding.constructionEndTime
-		) {
+		const endTime = (playerBuilding as any)?.constructionEndTime;
+
+		if (!playerBuilding || !playerBuilding.isConstructing || !endTime) {
 			return false;
 		}
 
-		return Date.now() >= playerBuilding.constructionEndTime;
+		return Date.now() >= endTime;
 	}
 
 	public removeBuilding(buildingId: string): boolean {
@@ -451,6 +443,7 @@ export class BuildingManager {
 		if (index === -1) return false;
 		const building = this.playerBuildings[index];
 		if (building.isConstructing || building.isQueued) return false;
+
 		this.playerBuildings.splice(index, 1);
 		return true;
 	}

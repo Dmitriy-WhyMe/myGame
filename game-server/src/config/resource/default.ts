@@ -15,6 +15,10 @@ export const DEFAULT_RESOURCE: VarsResource = {
 		baseWood: 10000,
 		baseWoodProductionPerHour: 1000,
 		baseWoodMultiplierProductionPerHour: 1,
+
+		basePeople: 1000,
+		basePeopleProductionPerHour: 50,
+		basePeopleMaxCapacity: 2000,
 	},
 
 	capacity: {

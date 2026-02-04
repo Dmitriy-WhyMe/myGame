@@ -5,7 +5,7 @@
     height: $cellRhombusHeight
     color: white
     font-size: 10px
-    font-weight: 600
+    font-weight: 500
     display: flex
     align-items: center
     justify-content: center
@@ -26,15 +26,24 @@
         margin: auto
         z-index: 2
 
+        &.sawmillBuilding
+            min-width: 105px
+            top: -30px
+
         &.oreBuilding
-            width: 80px
+            width: 85px
+            top: -25px
 
         &.goldBuilding
-            width: 75px
-            top: -14px
+            width: 80px
+            top: -25px
 
         &.storageBuilding
             top: -20px
+            left: -5px
+
+        &.home
+            top: -30px
 
     .resource
         width: 50px

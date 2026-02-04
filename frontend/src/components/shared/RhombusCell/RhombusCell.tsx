@@ -118,8 +118,6 @@ const RhombusCell = ({
     species !== 'grid' && status !== null && !!currentQueueItem?.isConstructing;
 
   const showQueue = species !== 'grid' && status !== null && !!currentQueueItem?.isQueued;
-
-  // ✅ фикс: название не зависит от status
   const showTitle = !!idBuilding && !!building && species === 'cells';
 
   const getBuildingClass = (title: string) => {
@@ -132,6 +130,8 @@ const RhombusCell = ({
         return styles.sawmillBuilding;
       case 'Склад':
         return styles.storageBuilding;
+      case 'Жилище':
+        return styles.home;
       default:
         return '';
     }
@@ -186,8 +186,7 @@ const RhombusCell = ({
             className={styles.timer}
             style={{ visibility: showTimer ? 'visible' : 'hidden' }}
           >
-            Осталось: {remainingTime.hours}h {remainingTime.minutes}m{' '}
-            {remainingTime.seconds}s
+            {remainingTime.hours}h {remainingTime.minutes}m {remainingTime.seconds}s
           </p>
 
           <p

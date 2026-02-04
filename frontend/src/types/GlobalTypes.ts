@@ -76,7 +76,9 @@ export interface Building {
     extractionSpeed?: number; //Скорость добычи единиц в час
     numberOfWorkers?: number; // Требуемое количество рабочих
     сonstructionСost: IConstructionСost; // Цена строительства/улучшения
-    capacity?: number;
+    capacity?: number; //Вместимость склада
+    accommodatesPeople?: number; //Вместимость жилища
+    populationGrowth?: number; // Прирост жителей в час
   }>;
 }
 

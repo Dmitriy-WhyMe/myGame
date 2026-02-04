@@ -3,16 +3,20 @@
 
 	"resource": {
 		"baseOre": 20000,
-		"baseOreProductionPerHour": 1000,
+		"baseOreProductionPerHour": 50000,
 		"baseOreMultiplierProductionPerHour": 1,
 
 		"baseGold": 20000,
-		"baseGoldProductionPerHour": 1000,
+		"baseGoldProductionPerHour": 50000,
 		"baseGoldMultiplierProductionPerHour": 1,
 
 		"baseWood": 20000,
-		"baseWoodProductionPerHour": 1000,
-		"baseWoodMultiplierProductionPerHour": 1
+		"baseWoodProductionPerHour": 50000,
+		"baseWoodMultiplierProductionPerHour": 1,
+
+		"basePeople": 1000,
+		"basePeopleProductionPerHour": 50,
+		"basePeopleMaxCapacity": 2000
 	},
 
 	"capacity": {
