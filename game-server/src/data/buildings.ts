@@ -14,7 +14,7 @@ export const extractionBuildings: Building[] = [
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Wood,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 20,
+		maxLevel: 2,
 		levels: [
 			{
 				level: 1,
@@ -47,7 +47,7 @@ export const extractionBuildings: Building[] = [
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Ore,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 20,
+		maxLevel: 2,
 		levels: [
 			{
 				level: 1,
@@ -80,7 +80,7 @@ export const extractionBuildings: Building[] = [
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Gold,
 		buildingLocation: BuildingLocation.Township,
-		maxLevel: 20,
+		maxLevel: 2,
 		levels: [
 			{
 				level: 1,
@@ -115,7 +115,7 @@ export const MunicipalBuildings: MunicipalBuilding[] = [
 		imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
 		type: TypeBuilding.Municipal,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 20,
+		maxLevel: 2,
 		levels: [
 			{
 				level: 1,
@@ -145,7 +145,7 @@ export const MunicipalBuildings: MunicipalBuilding[] = [
 		imageUrl: '/assets/buildings/Municipal/Жилище-1-Раса.png',
 		type: TypeBuilding.Municipal,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 20,
+		maxLevel: 2,
 		levels: [
 			{
 				level: 1,

@@ -167,10 +167,18 @@ export class GameService {
 		}
 
 		if (building.isConstructing || building.isQueued) {
+			const res = this.buildingManager.cancelBuilding(buildingId);
+			if (!res.ok) return { success: false, error: 'Не удалось отменить' };
+
+			this.syncProductionWithBuildings();
+			this.buildingManager.processQueue();
+
 			return {
-				success: false,
-				error:
-					'Нельзя удалить здание, которое строится или находится в очереди',
+				success: true,
+				message: res.removed ? 'Строительство отменено' : 'Улучшение отменено',
+				resources: this.resourceManager.getAllResources(),
+				people: this.populationManager.getPeople(),
+				buildings: this.buildingManager.getPlayerBuildings(),
 			};
 		}
 

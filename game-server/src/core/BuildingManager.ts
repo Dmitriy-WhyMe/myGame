@@ -448,6 +448,48 @@ export class BuildingManager {
 		return true;
 	}
 
+	private removeFromQueue(buildingId: string): void {
+		if (!this.constructionQueue.length) return;
+		this.constructionQueue = this.constructionQueue.filter(
+			(id) => id !== buildingId
+		);
+	}
+
+	public cancelBuilding(buildingId: string): { ok: boolean; removed: boolean } {
+		const index = this.playerBuildings.findIndex((b) => b.id === buildingId);
+		if (index === -1) return { ok: false, removed: false };
+
+		const building = this.playerBuildings[index];
+
+		// снимаем из очереди
+		if (building.isQueued) {
+			this.removeFromQueue(buildingId);
+			building.isQueued = false;
+		}
+
+		// останавливаем стройку (если шла)
+		if (building.isConstructing) {
+			building.isConstructing = false;
+			delete (building as any).constructionEndTime;
+		}
+
+		// если это улучшение — просто отменяем апгрейд и оставляем здание
+		if (!building.isNew) {
+			delete building.targetLevel;
+			this.recalculateQueuePositions();
+			this.tryStartConstructions();
+			return { ok: true, removed: false };
+		}
+
+		// если это новая постройка — удаляем полностью
+		this.playerBuildings.splice(index, 1);
+
+		this.recalculateQueuePositions();
+		this.tryStartConstructions();
+
+		return { ok: true, removed: true };
+	}
+
 	public getBuildingsByType(type: TypeBuilding): PlayerBuilding[] {
 		return this.playerBuildings.filter(
 			(building) => building.type === type && !building.isConstructing

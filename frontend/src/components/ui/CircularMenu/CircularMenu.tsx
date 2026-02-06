@@ -6,6 +6,8 @@ import BuildingRemove from './CircularMenuHelpers/BuildingRemove';
 
 import styles from './CircularMenu.module.sass';
 import BuildingImprovements from './CircularMenuHelpers/BuildingImprovements';
+import CancelConstruction from './CircularMenuHelpers/CancelConstruction';
+import RemoveFromQueue from './CircularMenuHelpers/RemoveFromQueue';
 
 const CircularMenu = () => {
   const {
@@ -34,6 +36,8 @@ const CircularMenu = () => {
 
   if (!isCircularMenuOpen) return null;
 
+  console.log(CircularMenuContent?.isConstructing);
+
   return ReactDOM.createPortal(
     <section
       className={styles.CircularMenu}
@@ -46,16 +50,38 @@ const CircularMenu = () => {
         </button>
         {CircularMenuType === 'building' && (
           <div className={styles.btns}>
-            <button>Войти</button>
+            {CircularMenuContent && !CircularMenuContent.isConstructing && (
+              <button>Войти</button>
+            )}
+
             {CircularMenuContent &&
-              CircularMenuContent.lvlBuilding < CircularMenuContent.maxLevelBuilding && (
+              CircularMenuContent.lvlBuilding < CircularMenuContent.maxLevelBuilding &&
+              !CircularMenuContent.isConstructing &&
+              !CircularMenuContent.isQueued && (
                 <BuildingImprovements
                   CircularMenuContent={CircularMenuContent}
                   onClose={closeCircularMenu}
                 />
               )}
-            {CircularMenuContent && CircularMenuContent.idBuilding > 0 && (
-              <BuildingRemove
+            {CircularMenuContent &&
+              CircularMenuContent.idBuilding > 0 &&
+              !CircularMenuContent.isConstructing &&
+              !CircularMenuContent.isQueued && (
+                <BuildingRemove
+                  CircularMenuContent={CircularMenuContent}
+                  onClose={closeCircularMenu}
+                />
+              )}
+
+            {CircularMenuContent && CircularMenuContent.isConstructing && (
+              <CancelConstruction
+                CircularMenuContent={CircularMenuContent}
+                onClose={closeCircularMenu}
+              />
+            )}
+
+            {CircularMenuContent && CircularMenuContent.isQueued && (
+              <RemoveFromQueue
                 CircularMenuContent={CircularMenuContent}
                 onClose={closeCircularMenu}
               />

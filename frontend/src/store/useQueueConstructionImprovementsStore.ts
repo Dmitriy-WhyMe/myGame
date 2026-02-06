@@ -18,6 +18,8 @@ interface QueueState {
 
   syncWithBackend: (buildings: PlayerBuilding[]) => void;
   clearTimers: () => void;
+
+  removeFromQueueNow: (buildingId: string) => void;
 }
 
 const GRACE_MS = 800;
@@ -67,6 +69,20 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
     });
   };
 
+  const removeFromQueueNow = (buildingId: string) => {
+    const state = get();
+
+    const nextQueue = state.queue.filter((b) => b.id !== buildingId);
+
+    const timers = { ...state.timers };
+    if (timers[buildingId]) {
+      clearTimeout(timers[buildingId]);
+      delete timers[buildingId];
+    }
+
+    set({ queue: nextQueue, timers });
+  };
+
   const syncWithBackend = (buildings: PlayerBuilding[]) => {
     const now = Date.now();
 
@@ -88,26 +104,23 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
 
     for (const b of incoming) merged.push(b);
 
+    // ВАЖНО:
+    // queued НЕ надо "додерживать", если его не прислал бэк.
+    // иначе оно может зависнуть в UI навсегда.
     for (const old of prev) {
       if (incomingById.has(old.id)) continue;
 
       const k = keyOf(old);
       if (incomingByKey.has(k)) continue;
 
-      const stillShouldExist =
-        (old.isConstructing &&
-          typeof old.constructionEndTime === 'number' &&
-          old.constructionEndTime > now) ||
-        old.isQueued;
-
-      if (stillShouldExist) {
-        const graceOk =
-          (old.isConstructing &&
-            typeof old.constructionEndTime === 'number' &&
-            old.constructionEndTime - now <= GRACE_MS) ||
-          true;
-
-        if (graceOk) merged.push(old);
+      // оставляем только строящиеся на короткий grace (например, если пришёл update с лагом)
+      if (
+        old.isConstructing &&
+        typeof old.constructionEndTime === 'number' &&
+        old.constructionEndTime > now
+      ) {
+        const closeToFinish = old.constructionEndTime - now <= GRACE_MS;
+        if (closeToFinish) merged.push(old);
       }
     }
 
@@ -142,7 +155,6 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
                 : [];
 
               get().syncWithBackend(buildingsSnapshot);
-
               useBuildingsStore.getState().syncCellsWithBackend(buildingsSnapshot);
             } catch {
               // ignore
@@ -163,6 +175,7 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
     getRemainingTime,
     syncWithBackend,
     clearTimers,
+    removeFromQueueNow,
   };
 });
 

@@ -64,6 +64,12 @@ interface BuildingsStoreState {
 
   buildingRemove: (location: Location, numberCell: number) => void;
 
+  setCellStatus: (
+    location: Location,
+    numberCell: number,
+    status: StatusBuilding | null,
+  ) => void;
+
   syncCellsWithBackend: (buildings: PlayerBuilding[]) => void;
 
   getBuildingAtCell: (location: Location, numberCell: number) => ICellData | undefined;
@@ -207,6 +213,11 @@ const buildBackendMapByCell = (buildings: PlayerBuilding[], location: Location) 
   return m;
 };
 
+const backendStatusToCellStatus = (b: PlayerBuilding): StatusBuilding | null => {
+  if (b.isConstructing || b.isQueued) return StatusBuilding.Сonstruction;
+  return null;
+};
+
 const mergeCellsWithBackend = (
   prevCells: ICellData[],
   backendByCell: Map<number, PlayerBuilding>,
@@ -240,12 +251,7 @@ const mergeCellsWithBackend = (
     const nextLvl = b.level || 1;
     const nextType = b.type;
 
-    const sameBuilding =
-      cell.idBuilding === nextIdBuilding &&
-      cell.typeBuilding === nextType &&
-      cell.numberCell === (b.cellPosition || cell.numberCell);
-
-    const nextStatus = sameBuilding ? cell.status : null;
+    const nextStatus = backendStatusToCellStatus(b);
 
     if (
       cell.idBuilding === nextIdBuilding &&
@@ -422,6 +428,26 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
     });
   },
 
+  setCellStatus: (location, numberCell, status) => {
+    const state = get();
+    const cells = state.cells[location];
+    const idx = indexOfCell(cells, numberCell);
+    if (idx === -1) return;
+
+    const prevCell = cells[idx];
+    if (prevCell.status === status) return;
+
+    const nextCells = cells.slice();
+    nextCells[idx] = { ...prevCell, status };
+
+    set({
+      cells: {
+        ...state.cells,
+        [location]: nextCells,
+      },
+    });
+  },
+
   syncCellsWithBackend: (buildings: PlayerBuilding[]) => {
     const state = get();
 
@@ -533,6 +559,7 @@ export const useBuildings = () => {
     buildingConstruction,
     buildingImprovements,
     buildingRemove,
+    setCellStatus,
     syncCellsWithBackend,
     getBuildingAtCell,
     getCatalogByType,
@@ -551,6 +578,7 @@ export const useBuildings = () => {
     buildingConstruction,
     buildingImprovements,
     buildingRemove,
+    setCellStatus,
     syncCellsWithBackend,
     getBuildingAtCell,
 

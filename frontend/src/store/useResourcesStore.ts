@@ -87,7 +87,10 @@ interface ResourcesState {
 
   upgradeBuilding: (buildingId: string) => Promise<{ success: boolean; error?: string }>;
   completeBuilding: (buildingId: string) => Promise<{ success: boolean; error?: string }>;
-  deleteBuilding: (buildingId: string) => Promise<{ success: boolean; error?: string }>;
+
+  deleteBuilding: (
+    buildingId: string | number,
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 // ---------------- helpers ----------------
@@ -396,7 +399,7 @@ const useResourcesStore = create<ResourcesState>((set) => ({
   },
 
   deleteBuilding: async (buildingId) => {
-    wsService.send('delete-building', { buildingId });
+    wsService.send('delete-building', { buildingId: String(buildingId) });
 
     const res = await waitForGameUpdate(7000);
     if (!res.ok) return { success: false, error: res.error };

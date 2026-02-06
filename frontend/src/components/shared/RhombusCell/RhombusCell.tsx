@@ -30,7 +30,6 @@ const RhombusCell = ({
   lvlBuilding,
   idBuilding,
   resourceType,
-  status,
 }: IRhombus) => {
   const { species } = useSettingsStore();
   const { openModal } = useModalStore();
@@ -45,6 +44,7 @@ const RhombusCell = ({
     minutes: 0,
     seconds: 0,
   });
+
   const mainBuildingLevel = 5;
 
   const building = useMemo(() => {
@@ -64,9 +64,11 @@ const RhombusCell = ({
     );
   }, [queue, number, type]);
 
+  const isConstructing = !!currentQueueItem?.isConstructing;
+  const isQueued = !!currentQueueItem?.isQueued;
+
   useEffect(() => {
-    if (!currentQueueItem?.isConstructing || !currentQueueItem.constructionEndTime)
-      return;
+    if (!isConstructing || !currentQueueItem?.constructionEndTime) return;
 
     const tick = () =>
       setRemainingTime(getRemainingTime(currentQueueItem.constructionEndTime!));
@@ -77,7 +79,7 @@ const RhombusCell = ({
     return () => clearInterval(interval);
   }, [
     currentQueueItem?.id,
-    currentQueueItem?.isConstructing,
+    isConstructing,
     currentQueueItem?.constructionEndTime,
     getRemainingTime,
   ]);
@@ -99,6 +101,8 @@ const RhombusCell = ({
         number,
         building.title,
         type === 'township' ? BuildingLocation.Township : BuildingLocation.Main,
+        isConstructing,
+        isQueued,
       );
       return;
     }
@@ -114,10 +118,8 @@ const RhombusCell = ({
     openModal(<Construction number={number} type={type} />, 'default');
   };
 
-  const showTimer =
-    species !== 'grid' && status !== null && !!currentQueueItem?.isConstructing;
-
-  const showQueue = species !== 'grid' && status !== null && !!currentQueueItem?.isQueued;
+  const showTimer = species !== 'grid' && isConstructing;
+  const showQueue = species !== 'grid' && isQueued;
   const showTitle = !!idBuilding && !!building && species === 'cells';
 
   const getBuildingClass = (title: string) => {
@@ -137,6 +139,8 @@ const RhombusCell = ({
     }
   };
 
+  const shouldHideInfoLine = showTimer || showQueue;
+
   return (
     <button
       className={type === 'empty' ? styles.empty : styles.cell}
@@ -148,7 +152,6 @@ const RhombusCell = ({
 
       <div className={styles.background}></div>
 
-      {/* Фото здания */}
       {building?.imageUrl ? (
         <img
           src={building.imageUrl}
@@ -158,22 +161,20 @@ const RhombusCell = ({
         />
       ) : null}
 
-      {/* Название здания */}
       {showTitle ? (
         <div
           className={styles.building}
-          style={{ visibility: showTimer || showQueue ? 'hidden' : 'visible' }}
+          style={{ visibility: shouldHideInfoLine ? 'hidden' : 'visible' }}
         >
           <h4>{building!.title}</h4>
         </div>
       ) : null}
 
-      {/* ЕДИНАЯ СТРОКА СТАТУСА (уровень / таймер / очередь) */}
       {(type === 'center' || type === 'township') && species !== 'grid' ? (
         <div className={styles.statusLine}>
           <p
             className={styles.lvlBuilding}
-            style={{ visibility: showTimer || showQueue ? 'hidden' : 'visible' }}
+            style={{ visibility: shouldHideInfoLine ? 'hidden' : 'visible' }}
           >
             {species === 'buildingLevels' && lvlBuilding && lvlBuilding > 0 ? (
               <>Уровень здания: {lvlBuilding}</>

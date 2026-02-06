@@ -6,6 +6,8 @@ export interface ICircularMenuContent {
   titleBuilding?: string;
   lvlBuilding: number;
   maxLevelBuilding: number;
+  isConstructing?: boolean;
+  isQueued?: boolean;
   typeCell?: BuildingLocation;
   numberCell?: number;
 }
@@ -24,6 +26,8 @@ interface ICircularMenuStore {
     numberCell?: number,
     titleBuilding?: string,
     typeCell?: BuildingLocation,
+    isConstructing?: boolean,
+    isQueued?: boolean,
   ) => void;
   closeCircularMenu: () => void;
 }
@@ -42,6 +46,8 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     numberCell?: number,
     titleBuilding?: string,
     typeCell?: BuildingLocation,
+    isConstructing?: boolean,
+    isQueued?: boolean,
   ) => {
     set({
       isCircularMenuOpen: true,
@@ -54,6 +60,8 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
         numberCell,
         titleBuilding,
         typeCell,
+        isConstructing,
+        isQueued,
       },
     });
   },

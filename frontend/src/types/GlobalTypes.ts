@@ -90,8 +90,9 @@ export interface PlayerBuilding {
   constructionEndTime?: number; // timestamp когда закончится строительство
   location: BuildingLocation;
   lastCollected?: number; // время последнего сбора
-  cellPosition?: number;
+  cellPosition: number;
   type: TypeBuilding; // Тип здания
-  isQueued?: boolean;
-  queuePosition?: number;
+  isQueued: boolean;
+  queuePosition: number;
+  isNew: boolean;
 }
