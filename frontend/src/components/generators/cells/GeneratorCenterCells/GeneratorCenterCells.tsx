@@ -1,30 +1,36 @@
-import { JSX, useEffect } from 'react';
+import { JSX, useEffect, useMemo } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
 import CentralBuilding from '@/components/shared/CentralBuilding/CentralBuilding';
-import useBuildingsStore from '@/store/useBuildingsStore';
-import { emptyCellsMap, rowCounts } from '@/constants/ConstGeneratorCenterCells';
+import useBuildingsStore, { useBuildings } from '@/store/useBuildingsStore';
+import {
+  cellCountsAll,
+  isCentralBuildingAxial,
+} from '@/constants/ConstGeneratorCenterCells';
+import { AXIAL_TO_CELL, axialKey } from '@/constants/ConstGeneratorCenterCells';
 import styles from './GeneratorCenterCells.module.sass';
 
-const isEmptyCell = (
-  mainBuildingLevel: 1 | 2 | 3 | 4 | 5,
-  rowIndex: number,
-  cellIndex: number,
-): boolean => {
-  return (
-    emptyCellsMap[mainBuildingLevel]?.some(
-      ([emptyRow, emptyCell]) => rowIndex === emptyRow && cellIndex === emptyCell,
-    ) ?? false
-  );
+type HexBounds = {
+  qMin: number;
+  qMax: number;
+  rMin: number;
+  rMax: number;
+};
+
+const DEFAULT_BOUNDS: HexBounds = {
+  qMin: -6,
+  qMax: 6,
+  rMin: -2,
+  rMax: 10,
 };
 
 export function GeneratorCenterCells(): JSX.Element {
   const cellsMain = useBuildingsStore((s) => s.cells.Main);
   const getBuildingAtCell = useBuildingsStore((s) => s.getBuildingAtCell);
   const initializeCells = useBuildingsStore((s) => s.initializeCells);
+  const { mainBuildingLvl } = useBuildings();
 
-  const mainBuildingLevel = 5;
-  const rows = rowCounts[mainBuildingLevel] || [];
-  let cellCounter = 1;
+  const unlockedCount = cellCountsAll[mainBuildingLvl] ?? 0;
+  const bounds = DEFAULT_BOUNDS;
 
   useEffect(() => {
     if (!Array.isArray(cellsMain) || cellsMain.length !== 51) {
@@ -32,30 +38,60 @@ export function GeneratorCenterCells(): JSX.Element {
     }
   }, [cellsMain, initializeCells]);
 
+  const rValues = useMemo(() => {
+    const arr: number[] = [];
+    for (let r = bounds.rMin; r <= bounds.rMax; r++) arr.push(r);
+    return arr;
+  }, [bounds.rMin, bounds.rMax]);
+
+  const qValues = useMemo(() => {
+    const arr: number[] = [];
+    for (let q = bounds.qMin; q <= bounds.qMax; q++) arr.push(q);
+    return arr;
+  }, [bounds.qMin, bounds.qMax]);
+
   return (
-    <div className={`${styles.cellContainer} ${styles[`lvl-${mainBuildingLevel}`]}`}>
+    <div className={`${styles.cellContainer} ${styles[`lvl-${mainBuildingLvl}`]}`}>
       <CentralBuilding />
 
-      {rows.map((cellCount, rowIndex) => (
-        <div key={rowIndex} className={`${styles.row} ${styles[`row-${rowIndex}`]}`}>
-          {Array.from({ length: cellCount }, (_, cellIndex) => {
-            if (isEmptyCell(mainBuildingLevel, rowIndex, cellIndex)) {
+      {rValues.map((r) => (
+        <div key={r} className={`${styles.row} ${styles[`row-${r}`] ?? ''}`}>
+          {qValues.map((q) => {
+            if (isCentralBuildingAxial({ q, r })) {
+              return <RhombusCell key={`cb-${q}-${r}`} type="empty" status={null} />;
+            }
+
+            const posKey = axialKey(q, r);
+            const cellNumber = AXIAL_TO_CELL[posKey];
+
+            if (!cellNumber) {
               return (
-                <RhombusCell
-                  key={`${rowIndex}-${cellIndex}`}
-                  type={'empty'}
-                  status={null}
-                />
+                <div key={posKey} className={styles.hideCell}>
+                  <RhombusCell type="empty" status={null} />
+                </div>
               );
             }
 
-            const cellNumber = cellCounter++;
+            // Locked
+            if (cellNumber > unlockedCount) {
+              return (
+                <div className={styles.hideCell}>
+                  <RhombusCell
+                    key={cellNumber}
+                    type="empty" // или "locked"
+                    number={cellNumber}
+                    status={null}
+                  />
+                </div>
+              );
+            }
+
             const cellData = getBuildingAtCell('Main', cellNumber);
 
             return (
               <RhombusCell
                 key={cellNumber}
-                type={'center'}
+                type="center"
                 number={cellNumber}
                 idBuilding={cellData?.idBuilding ?? 0}
                 lvlBuilding={cellData?.lvlBuilding ?? 0}

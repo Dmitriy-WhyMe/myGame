@@ -2,29 +2,29 @@
 	"version": 1,
 
 	"resource": {
-		"baseOre": 20000,
+		"baseOre": 100000,
 		"baseOreProductionPerHour": 50000,
 		"baseOreMultiplierProductionPerHour": 1,
 
-		"baseGold": 20000,
+		"baseGold": 100000,
 		"baseGoldProductionPerHour": 50000,
 		"baseGoldMultiplierProductionPerHour": 1,
 
-		"baseWood": 20000,
+		"baseWood": 100000,
 		"baseWoodProductionPerHour": 50000,
 		"baseWoodMultiplierProductionPerHour": 1,
 
-		"basePeople": 1000,
-		"basePeopleProductionPerHour": 50,
-		"basePeopleMaxCapacity": 2000
+		"basePeople": 0,
+		"basePeopleProductionPerHour": 0,
+		"basePeopleMaxCapacity": 0
 	},
 
 	"capacity": {
-		"capacityAll": 50000,
+		"capacityAll": 0,
 		"capacityAllMultiplier": 1,
 
-		"capacityOre": 10000,
-		"capacityGold": 10000,
-		"capacityWood": 30000
+		"capacityOre": 0,
+		"capacityGold": 0,
+		"capacityWood": 0
 	}
 }

@@ -1,5 +1,9 @@
 import { getConstruction } from '../config/construction/loader';
-import { extractionBuildings, MunicipalBuildings } from '../data/buildings';
+import {
+	extractionBuildings,
+	MunicipalBuildings,
+	MainBuilding,
+} from '../data/buildings';
 import {
 	PlayerBuilding,
 	TypeBuilding,
@@ -7,6 +11,7 @@ import {
 	Building,
 	IConstructionСost,
 	MunicipalBuilding,
+	IMainBuilding,
 } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
 
@@ -136,6 +141,9 @@ export class BuildingManager {
 		location: BuildingLocation,
 		cellPosition?: number
 	): PlayerBuilding | null {
+		// Центральное здание размещено по умолчанию на фронте и не строится через этот метод
+		if (buildingId === 0) return null;
+
 		const buildingTemplate = this.getBuildingTemplate(buildingId);
 		if (!buildingTemplate) return null;
 
@@ -172,9 +180,7 @@ export class BuildingManager {
 		if (!playerBuilding || !playerBuilding.isConstructing) return null;
 
 		const endTime = (playerBuilding as any).constructionEndTime;
-		if (endTime && Date.now() < endTime) {
-			return null;
-		}
+		if (endTime && Date.now() < endTime) return null;
 
 		const prevLevel = playerBuilding.level;
 		const wasNew = !!playerBuilding.isNew;
@@ -286,10 +292,9 @@ export class BuildingManager {
 	public calculateProductionForResource(resourceType: ResourceType): number {
 		let totalProduction = 0;
 
-		const extractionBuildings =
-			this.getExtractionBuildingsForResource(resourceType);
+		const extraction = this.getExtractionBuildingsForResource(resourceType);
 
-		extractionBuildings.forEach((playerBuilding) => {
+		extraction.forEach((playerBuilding) => {
 			const buildingTemplate = this.getBuildingTemplate(
 				playerBuilding.buildingId
 			) as Building | undefined;
@@ -343,7 +348,10 @@ export class BuildingManager {
 
 	public getBuildingTemplate(
 		buildingId: number
-	): Building | MunicipalBuilding | undefined {
+	): Building | MunicipalBuilding | IMainBuilding | undefined {
+		// Центральное здание — отдельный тип (IMainBuilding)
+		if (buildingId === 0) return MainBuilding;
+
 		return (
 			extractionBuildings.find((b) => b.id === buildingId) ||
 			MunicipalBuildings.find((b) => b.id === buildingId)
@@ -386,8 +394,10 @@ export class BuildingManager {
 		const playerBuilding = this.playerBuildings.find(
 			(b) => b.id === buildingId
 		);
-
 		if (!playerBuilding || playerBuilding.isConstructing) return false;
+
+		// Центральное здание не перемещаем
+		if (playerBuilding.buildingId === 0) return false;
 
 		if (this.isCellOccupied(playerBuilding.location, newCellPosition))
 			return false;
@@ -420,20 +430,35 @@ export class BuildingManager {
 		);
 	}
 
+	private getMainBuildingTemplateForCatalog(): Building {
+		// Адаптируем IMainBuilding к форме Building, чтобы фронт мог читать уровни/стоимость.
+		// Важно: уровни у центрального здания содержат дополнительные поля (capacity, accommodatesPeople, populationGrowth),
+		// что безопасно для фронта (он читает их при необходимости).
+		return {
+			id: 0,
+			title: 'Центральное здание',
+			imageUrl: MainBuilding.imageUrl,
+			type: TypeBuilding.Main,
+			buildingLocation: BuildingLocation.Main,
+			maxLevel: MainBuilding.maxLevel,
+			levels: MainBuilding.levels as any,
+		};
+	}
+
 	public getAllBuildingTemplates(): (Building | MunicipalBuilding)[] {
-		return [...extractionBuildings, ...MunicipalBuildings];
+		// Добавляем центральное здание (id=0) в общий каталог, чтобы фронт мог улучшать его как обычное.
+		const main = this.getMainBuildingTemplateForCatalog();
+		return [main, ...extractionBuildings, ...MunicipalBuildings];
 	}
 
 	public checkBuildingCompletion(buildingId: string): boolean {
 		const playerBuilding = this.playerBuildings.find(
 			(b) => b.id === buildingId
 		);
-
 		const endTime = (playerBuilding as any)?.constructionEndTime;
 
-		if (!playerBuilding || !playerBuilding.isConstructing || !endTime) {
+		if (!playerBuilding || !playerBuilding.isConstructing || !endTime)
 			return false;
-		}
 
 		return Date.now() >= endTime;
 	}
@@ -441,7 +466,12 @@ export class BuildingManager {
 	public removeBuilding(buildingId: string): boolean {
 		const index = this.playerBuildings.findIndex((b) => b.id === buildingId);
 		if (index === -1) return false;
+
 		const building = this.playerBuildings[index];
+
+		// Центральное здание не удаляем
+		if (building.buildingId === 0) return false;
+
 		if (building.isConstructing || building.isQueued) return false;
 
 		this.playerBuildings.splice(index, 1);
@@ -461,19 +491,19 @@ export class BuildingManager {
 
 		const building = this.playerBuildings[index];
 
-		// снимаем из очереди
+		// Центральное здание не отменяем/не удаляем
+		if (building.buildingId === 0) return { ok: false, removed: false };
+
 		if (building.isQueued) {
 			this.removeFromQueue(buildingId);
 			building.isQueued = false;
 		}
 
-		// останавливаем стройку (если шла)
 		if (building.isConstructing) {
 			building.isConstructing = false;
 			delete (building as any).constructionEndTime;
 		}
 
-		// если это улучшение — просто отменяем апгрейд и оставляем здание
 		if (!building.isNew) {
 			delete building.targetLevel;
 			this.recalculateQueuePositions();
@@ -481,7 +511,6 @@ export class BuildingManager {
 			return { ok: true, removed: false };
 		}
 
-		// если это новая постройка — удаляем полностью
 		this.playerBuildings.splice(index, 1);
 
 		this.recalculateQueuePositions();

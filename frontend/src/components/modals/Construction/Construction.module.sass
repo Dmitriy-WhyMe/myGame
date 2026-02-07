@@ -31,6 +31,9 @@
         justify-content: center
         background: $gray
 
+        &.blocked
+            background: $warning
+
 .info
     min-width: 600px
     width: 100%
@@ -43,6 +46,11 @@
 
         h4
             font-size: $text-xl
+
+            span
+                margin-left: 4px
+                font-size: $text-sm
+                color: $warning
 
         p
             color: $warning

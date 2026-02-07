@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { wsService } from '@/services/wsService';
 import { useEffect } from 'react';
 
-type PeoplePayload =
+export type PeoplePayload =
   | number
   | {
       count?: number; // свободные

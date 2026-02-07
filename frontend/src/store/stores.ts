@@ -1,3 +1,4 @@
+import { useAuthStore } from './useAuthStore';
 import useCircularMenuStore from './useCircularMenuStore';
 import useModalStore from './useModalStore';
 import useResourcesStore from './useResourcesStore';
@@ -7,6 +8,7 @@ import useBuildingsStore from './useBuildingsStore';
 import usePeopleStore from './usePeopleStore';
 
 export {
+  useAuthStore,
   useCircularMenuStore,
   useModalStore,
   useResourcesStore,

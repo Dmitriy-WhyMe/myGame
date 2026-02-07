@@ -1,4 +1,3 @@
-// services/wsService.ts
 export interface WSMessage {
   type: string;
   data?: any;
@@ -14,8 +13,26 @@ class WSService {
   private connectionCallbacks: ((connected: boolean) => void)[] = [];
   private messageCallbacks = new Map<string, ((data: any) => void)[]>();
 
-  connect(serverUrl = 'ws://localhost:8080'): void {
+  private lastServerUrl: string | undefined;
+
+  connect(serverUrl = 'ws://localhost:8080/ws'): void {
+    this.lastServerUrl = serverUrl;
+
+    if (this.ws && this.ws.readyState === WebSocket.OPEN && this.ws.url === serverUrl) {
+      return;
+    }
+
+    if (
+      this.ws &&
+      this.ws.readyState === WebSocket.CONNECTING &&
+      this.ws.url === serverUrl
+    ) {
+      return;
+    }
+
+    // иначе — переподключаемся
     this.disconnect();
+
     console.log('🔗 Подключение:', serverUrl);
 
     try {
@@ -34,7 +51,8 @@ class WSService {
       console.log('✅ Подключено');
       this.reconnectAttempts = 0;
       this.notifyConnectionChange(true);
-      // Запрашиваем полное состояние игры вместо только ресурсов
+
+      // Запрашиваем состояние
       setTimeout(() => this.send('get-game-state'), 100);
     };
 
@@ -48,10 +66,17 @@ class WSService {
     };
 
     this.ws.onclose = (event) => {
-      console.log('🔌 Отключено:', event.code);
+      console.log('🔌 Отключено:', {
+        code: event.code,
+        reason: event.reason,
+        wasClean: event.wasClean,
+        attempts: this.reconnectAttempts,
+      });
+
       this.notifyConnectionChange(false);
+
       if (event.code !== 1000 && this.reconnectAttempts < this.maxReconnectAttempts) {
-        this.attemptReconnect();
+        this.attemptReconnect(this.lastServerUrl);
       }
     };
 
@@ -84,11 +109,10 @@ class WSService {
       return;
     }
 
-    // Уведомляем подписчиков
     if (this.messageCallbacks.has(type)) {
       this.messageCallbacks.get(type)!.forEach((cb) => cb(data));
     }
-    // Общие подписчики
+
     if (this.messageCallbacks.has('*')) {
       this.messageCallbacks.get('*')!.forEach((cb) => cb({ type, data }));
     }
@@ -113,8 +137,8 @@ class WSService {
     if (this.ws) {
       this.ws.close(1000, 'Пользователь отключился');
       this.ws = null;
+      this.notifyConnectionChange(false);
     }
-    this.notifyConnectionChange(false);
   }
 
   on(type: string, callback: (data: any) => void): () => void {

@@ -5,6 +5,19 @@
     border-bottom: 1px solid black
     max-width: 100%
     width: 100%
+    position: relative
+
+    &::after
+        display: block
+        position: absolute
+        width: 3px
+        background: red
+        left: 0
+        top: 0
+        right: 0
+        height: 100vh
+        content: ""
+        margin: auto
 
     .row
         max-width: calc( 100vw - 30% )

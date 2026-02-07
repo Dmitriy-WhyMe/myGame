@@ -1,48 +1,105 @@
+import React, { useCallback, useMemo } from 'react';
+
 import useSettingsStore from '@/store/useSettingsStore';
 import useCircularMenuStore from '@/store/useCircularMenuStore';
+import { useBuildings } from '@/store/useBuildingsStore';
+
 import classNames from 'classnames';
 
+import { BuildingLocation } from '@/types/GlobalTypes';
+
 import styles from './CentralBuilding.module.sass';
+import { useConstructionQueueStatus } from '@/hooks/useConstructionQueueStatus';
+
+const CENTRAL_BUILDING_TEMPLATE_ID = 0;
+const CENTRAL_BUILDING_MAX_LEVEL = 5;
+
+function getMenuPosition(el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  return {
+    top: `${rect.top + window.scrollY - 36}px`,
+    left: `${rect.left + window.scrollX - 36}px`,
+  };
+}
+
+const LEVEL_CLASS: Record<number, string> = {
+  1: styles.mainBuildingLevelOne,
+  2: styles.mainBuildingLevelTwo,
+  3: styles.mainBuildingLevelThree,
+  4: styles.mainBuildingLevelFour,
+  5: styles.mainBuildingLevelFive,
+};
 
 const CentralBuilding = () => {
-  const { species } = useSettingsStore();
-  const { openCircularMenu } = useCircularMenuStore();
+  const species = useSettingsStore((s) => s.species);
+  const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
+  const { mainBuildingLvl } = useBuildings();
 
-  // Получаем активное владение
-  const mainBuildingLevel = 5;
-
-  // Определяем класс для главного здания по mainBuildingLevel
-  const mainClass = classNames(styles.mainClass, {
-    [styles.mainBuildingLevelOne]: mainBuildingLevel === 1,
-    [styles.mainBuildingLevelTwo]: mainBuildingLevel === 2,
-    [styles.mainBuildingLevelThree]: mainBuildingLevel === 3,
-    [styles.mainBuildingLevelFour]: mainBuildingLevel === 4,
-    [styles.mainBuildingLevelFive]: mainBuildingLevel === 5,
+  const {
+    currentQueueItem,
+    isConstructing,
+    isQueued,
+    remainingTime,
+    showTimer,
+    showQueue,
+    shouldHideInfoLine,
+  } = useConstructionQueueStatus({
+    mode: 'byBuildingId',
+    buildingId: CENTRAL_BUILDING_TEMPLATE_ID,
+    species,
   });
 
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const position = {
-      top: `${rect.top + window.scrollY - 36}px`,
-      left: `${rect.left + window.scrollX - 36}px`,
-    };
+  const mainClass = classNames(styles.mainClass, LEVEL_CLASS[mainBuildingLvl]);
 
-    openCircularMenu(0, mainBuildingLevel, 5, 'building', position);
-  };
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      const position = getMenuPosition(event.currentTarget);
+
+      openCircularMenu(
+        CENTRAL_BUILDING_TEMPLATE_ID,
+        mainBuildingLvl,
+        CENTRAL_BUILDING_MAX_LEVEL,
+        'building',
+        position,
+        0,
+        'Центральное здание',
+        BuildingLocation.Main,
+        isConstructing,
+        isQueued,
+      );
+    },
+    [openCircularMenu, mainBuildingLvl, isConstructing, isQueued],
+  );
+
+  const imageSrc = useMemo(() => {
+    return `/assets/buildings/Main/Главное здание - ${mainBuildingLvl} Уровень 1 Раса.png`;
+  }, [mainBuildingLvl]);
 
   return (
     <button className={mainClass} onClick={handleClick}>
-      {/* Фото здания */}
-      <img
-        src="/assets/buildings/Main/Главное здание - 1 Раса.png"
-        alt=""
-        loading="lazy"
-      />
-      <div className={styles.info}>
-        {species === 'buildingLevels' && <p>Уровень здания: {mainBuildingLevel}</p>}
+      <img src={imageSrc} alt="" loading="lazy" />
 
+      <div
+        className={styles.info}
+        style={{ visibility: shouldHideInfoLine ? 'hidden' : 'visible' }}
+      >
+        {species === 'buildingLevels' && <p>Уровень здания: {mainBuildingLvl}</p>}
         {species === 'cells' && <p>ЦЗ</p>}
       </div>
+
+      <p
+        className={styles.timer}
+        style={{ visibility: showTimer ? 'visible' : 'hidden' }}
+      >
+        {remainingTime.hours}h {remainingTime.minutes}m {remainingTime.seconds}s
+      </p>
+
+      <p
+        className={styles.queue}
+        style={{ visibility: showQueue ? 'visible' : 'hidden' }}
+      >
+        В очереди: #{currentQueueItem?.queuePosition ?? '?'}
+      </p>
     </button>
   );
 };

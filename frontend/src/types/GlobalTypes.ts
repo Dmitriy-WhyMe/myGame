@@ -15,10 +15,12 @@ export enum TypeResourceCell {
 export enum TypeBuilding {
   'Extraction' = 'Extraction',
   'Municipal' = 'Municipal',
+  'Main' = 'Main',
   null = 'null',
 }
 
 export enum BuildingLocation {
+  'All' = 'All',
   'Main' = 'Main',
   'Township' = 'Township',
 }
@@ -95,4 +97,18 @@ export interface PlayerBuilding {
   isQueued: boolean;
   queuePosition: number;
   isNew: boolean;
+}
+
+export interface IMainBuilding {
+  imageUrl: string;
+  maxLevel: number;
+  type: TypeBuilding.Main;
+  levels: {
+    level: number; // Уровень
+    upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
+    сonstructionСost: IConstructionСost; // Цена строительства/улучшения
+    capacity: number; //Сколько вмещает в себя
+    accommodatesPeople: number; //Вместимость жилища
+    populationGrowth: number; //Прирост населения
+  }[];
 }

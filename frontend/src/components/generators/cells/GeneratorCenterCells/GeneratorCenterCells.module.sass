@@ -1,5 +1,5 @@
 @use '@/SASS/blocks/vars' as *
-    
+
 .cellContainer
     display: flex
     flex-direction: column
@@ -10,10 +10,10 @@
     .row
         display: flex
         gap: 3px
-
-.lvl-1, .lvl-2, .lvl-3, .lvl-4, .lvl-5
-    .row-1, .row-2, .row-3, .row-4, .row-5, .row-6, .row-7, .row-8, .row-9, .row-10
         margin-top: -10px
+
+        .hideCell
+            display: none
 
 .lvl-1
     .row-3
@@ -23,26 +23,36 @@
         margin-right: $cellRhombusWidth + 2px
 
 .lvl-2
-    .row-3, .row-9
+    .row-3, .row-6
         margin-left: $cellRhombusWidth + 2px
 
-    .row-6, .row-7
+    .row-7, .row-8
         margin-right: $cellRhombusWidth + 2px
 
 .lvl-3
-    .row-2
-        margin-left: $cellRhombusWidth + 2px
-
-    .row-6, .row-7
+    .row-5, .row-4, .row-7, .row-8
         margin-right: $cellRhombusWidth + 2px
 
+    .row-6
+        margin-right: calc(($cellRhombusWidth + 2px) * 2)
+
 .lvl-4
-    .row-4, .row-7
+    .row-1
+        margin-right: calc(($cellRhombusWidth + 2px) * 3)
+
+    .row-6
+        margin-right: calc(($cellRhombusWidth + 2px) * 2)
+
+    .row-5, .row-4, .row-2, .row-0, .row--1, .row-7, .row-8
         margin-right: $cellRhombusWidth + 2px
 
 .lvl-5
-    .row-4
-        margin-left: $cellRhombusWidth + 2px
+    left: 48px
+    .row--1
+        margin-right: $cellRhombusWidth + 2px
 
-    .row-7, .row-8, .row-9
+    .row-6, .row-7, .row-8
+        margin-right: calc(($cellRhombusWidth + 2px) * 2)
+
+    .row-5, .row-4, .row-2, .row-1, .row-0
         margin-right: $cellRhombusWidth + 2px

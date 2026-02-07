@@ -2,16 +2,14 @@ import { getVarsResource } from '../config/resource/loader';
 import {
 	Building,
 	MunicipalBuilding,
+	IMainBuilding,
 	PlayerBuilding,
 	TypeBuilding,
 } from '../types/buildings.types';
 
 export type PeopleState = {
-	/** Свободные жители (всего - занятые рабочие). */
 	count: number;
-	/** Всего жителей (включая занятых рабочих). */
 	totalCount: number;
-	/** Занятые рабочие в добывающих зданиях. */
 	workersOccupied: number;
 
 	productionPerHour: number;
@@ -24,6 +22,9 @@ export class PopulationManager {
 	private productionInterval: NodeJS.Timeout | null = null;
 	private readonly UPDATE_INTERVAL = 1000;
 	private lastProductionUpdate: number = Date.now();
+
+	private mainBuildingCapacityBonus: number = 0;
+	private mainBuildingGrowthBonus: number = 0;
 
 	constructor() {
 		this.people = this.initializePeople();
@@ -60,7 +61,6 @@ export class PopulationManager {
 		const timePassedSeconds = (now - this.lastProductionUpdate) / 1000;
 		if (timePassedSeconds <= 0) return;
 
-		// Если уже упёрлись в лимит — не добавляем производство
 		if (this.people.totalCount >= this.people.maxCapacity) {
 			this.people.lastUpdated = now;
 			this.lastProductionUpdate = now;
@@ -96,7 +96,6 @@ export class PopulationManager {
 		return { ...this.people };
 	}
 
-	/** Возвращает количество свободных жителей (с учётом добывающих рабочих). */
 	public getPeopleCount(): number {
 		const now = Date.now();
 		const timePassedSeconds = (now - this.lastProductionUpdate) / 1000;
@@ -126,11 +125,6 @@ export class PopulationManager {
 		return this.updatePeople(-populationCost);
 	}
 
-	/**
-	 * amount:
-	 *  - < 0 тратим только свободных жителей
-	 *  - > 0 добавляем только в рамках maxCapacity
-	 */
 	public updatePeople(amount: number): boolean {
 		this.updateProduction();
 
@@ -138,7 +132,6 @@ export class PopulationManager {
 
 		if (amount < 0) {
 			const need = Math.abs(amount);
-			// тратим только свободных
 			if (this.people.count < need) return false;
 
 			this.people.totalCount -= need;
@@ -146,10 +139,7 @@ export class PopulationManager {
 			return true;
 		}
 
-		// amount > 0: добавляем только в рамках вместимости
-		if (this.people.totalCount + amount > this.people.maxCapacity) {
-			return false;
-		}
+		if (this.people.totalCount + amount > this.people.maxCapacity) return false;
 
 		this.people.totalCount += amount;
 		this.recalcFreePeople();
@@ -158,7 +148,9 @@ export class PopulationManager {
 
 	private calcBonusesFromBuildings(
 		playerBuildings: PlayerBuilding[],
-		getTemplate: (id: number) => Building | MunicipalBuilding | undefined
+		getTemplate: (
+			id: number
+		) => Building | MunicipalBuilding | IMainBuilding | undefined
 	): { capacityBonus: number; growthBonus: number } {
 		let capacityBonus = 0;
 		let growthBonus = 0;
@@ -179,7 +171,6 @@ export class PopulationManager {
 			if (typeof levelData.accommodatesPeople === 'number') {
 				capacityBonus += levelData.accommodatesPeople;
 			}
-
 			if (typeof levelData.populationGrowth === 'number') {
 				growthBonus += levelData.populationGrowth;
 			}
@@ -190,7 +181,9 @@ export class PopulationManager {
 
 	private calcWorkersFromBuildings(
 		playerBuildings: PlayerBuilding[],
-		getTemplate: (id: number) => Building | MunicipalBuilding | undefined
+		getTemplate: (
+			id: number
+		) => Building | MunicipalBuilding | IMainBuilding | undefined
 	): number {
 		let workers = 0;
 
@@ -215,7 +208,9 @@ export class PopulationManager {
 
 	public syncWithBuildings(
 		playerBuildings: PlayerBuilding[],
-		getTemplate: (id: number) => Building | MunicipalBuilding | undefined
+		getTemplate: (
+			id: number
+		) => Building | MunicipalBuilding | IMainBuilding | undefined
 	): void {
 		this.updateProduction();
 
@@ -227,11 +222,16 @@ export class PopulationManager {
 
 		this.people.maxCapacity = Math.max(
 			0,
-			resource.basePeopleMaxCapacity + capacityBonus
+			resource.basePeopleMaxCapacity +
+				capacityBonus +
+				this.mainBuildingCapacityBonus
 		);
+
 		this.people.productionPerHour = Math.max(
 			0,
-			resource.basePeopleProductionPerHour + growthBonus
+			resource.basePeopleProductionPerHour +
+				growthBonus +
+				this.mainBuildingGrowthBonus
 		);
 
 		this.people.workersOccupied = this.calcWorkersFromBuildings(
@@ -240,6 +240,14 @@ export class PopulationManager {
 		);
 
 		this.recalcFreePeople();
+	}
+
+	public setMainBuildingBonuses(
+		accommodatesPeople: number,
+		populationGrowth: number
+	): void {
+		this.mainBuildingCapacityBonus = Math.max(0, accommodatesPeople || 0);
+		this.mainBuildingGrowthBonus = Math.max(0, populationGrowth || 0);
 	}
 
 	public stop(): void {

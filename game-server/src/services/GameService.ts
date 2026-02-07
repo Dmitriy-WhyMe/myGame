@@ -4,49 +4,135 @@ import {
 } from '../core/BuildingManager';
 import { PopulationManager } from '../core/PopulationManager';
 import { ResourceManager } from '../core/ResourceManager';
-import { BuildingLocation, TypeBuilding } from '../types/buildings.types';
+import {
+	BuildingLocation,
+	PlayerBuilding,
+	TypeBuilding,
+} from '../types/buildings.types';
+import { playerProfile } from '../types/playerProfile.types';
 import { ResourceType } from '../types/resources.types';
+import { MainBuilding } from '../data/buildings';
+
+interface PlayerGameContext {
+	profile: playerProfile;
+	buildingManager: BuildingManager;
+	resourceManager: ResourceManager;
+	populationManager: PopulationManager;
+	mainBuildingCapacityApplied: number;
+}
+
+const MAIN_BUILDING_TEMPLATE_ID = 0;
+const MAIN_BUILDING_PLAYER_ID = 'main_building';
 
 export class GameService {
-	private buildingManager: BuildingManager;
-	private resourceManager: ResourceManager;
-	private populationManager: PopulationManager;
+	private profiles: Map<number, PlayerGameContext> = new Map();
 
-	constructor() {
-		this.resourceManager = new ResourceManager();
-		this.populationManager = new PopulationManager();
+	public createProfile(profile: playerProfile): void {
+		if (this.profiles.has(profile.id)) return;
 
-		this.buildingManager = new BuildingManager(undefined, {
+		const resourceManager = new ResourceManager();
+		const populationManager = new PopulationManager();
+
+		const initialMainLevel =
+			profile.possessions?.[0]?.mainBuildingLvl &&
+			profile.possessions[0].mainBuildingLvl > 0
+				? profile.possessions[0].mainBuildingLvl
+				: 1;
+
+		const mainBuilding: PlayerBuilding = {
+			id: MAIN_BUILDING_PLAYER_ID,
+			buildingId: MAIN_BUILDING_TEMPLATE_ID,
+			level: initialMainLevel,
+			isConstructing: false,
+			isQueued: false,
+			location: BuildingLocation.Main,
+			cellPosition: 0,
+			type: TypeBuilding.null,
+			lastCollected: Date.now(),
+			isNew: false,
+		};
+
+		const buildingManager = new BuildingManager([mainBuilding], {
 			canStartConstruction: (cost) => {
-				this.resourceManager.getAllResources();
+				resourceManager.getAllResources();
 
-				const okResources =
-					this.resourceManager.hasResourcesForConstruction(cost);
-				const okPeople = this.populationManager.hasPeopleForConstruction(
+				const okResources = resourceManager.hasResourcesForConstruction(cost);
+				const okPeople = populationManager.hasPeopleForConstruction(
 					cost.population
 				);
 				return okResources && okPeople;
 			},
 			onConstructionStart: (cost) => {
-				this.resourceManager.deductResourcesForConstruction(cost);
-				this.populationManager.deductPeopleForConstruction(cost.population);
+				resourceManager.deductResourcesForConstruction(cost);
+				populationManager.deductPeopleForConstruction(cost.population);
 			},
 		});
 
-		this.syncProductionWithBuildings();
+		const ctx: PlayerGameContext = {
+			profile,
+			resourceManager,
+			populationManager,
+			buildingManager,
+			mainBuildingCapacityApplied: 0,
+		};
+
+		this.applyMainBuildingBonusesAbsolute(ctx, initialMainLevel);
+
+		this.profiles.set(profile.id, ctx);
+		this.syncProductionWithBuildings(ctx);
 	}
 
-	private syncProductionWithBuildings(): void {
-		const productions = this.buildingManager.calculateAllProductions();
-		this.resourceManager.setProductionRates(productions);
+	public getProfile(profileId: number): playerProfile | undefined {
+		return this.profiles.get(profileId)?.profile;
+	}
 
-		this.populationManager.syncWithBuildings(
-			this.buildingManager.getPlayerBuildings(),
-			(id) => this.buildingManager.getBuildingTemplate(id)
+	public removeProfile(profileId: number): void {
+		this.profiles.delete(profileId);
+	}
+
+	private getContext(profileId: number): PlayerGameContext {
+		const ctx = this.profiles.get(profileId);
+		if (!ctx) throw new Error(`Profile ${profileId} not found`);
+		return ctx;
+	}
+
+	private getMainLevelData(level: number) {
+		return MainBuilding.levels.find((l) => l.level === level);
+	}
+
+	private applyMainBuildingBonusesAbsolute(
+		ctx: PlayerGameContext,
+		level: number
+	): void {
+		const levelData = this.getMainLevelData(level);
+		if (!levelData) return;
+
+		const nextCapacity = Math.max(0, levelData.capacity || 0);
+		const delta = nextCapacity - ctx.mainBuildingCapacityApplied;
+
+		if (delta !== 0) {
+			ctx.resourceManager.addCapacityAll(delta);
+			ctx.mainBuildingCapacityApplied = nextCapacity;
+		}
+
+		ctx.populationManager.setMainBuildingBonuses(
+			levelData.accommodatesPeople,
+			levelData.populationGrowth
+		);
+	}
+
+	private syncProductionWithBuildings(ctx: PlayerGameContext): void {
+		const productions = ctx.buildingManager.calculateAllProductions();
+		ctx.resourceManager.setProductionRates(productions);
+
+		ctx.populationManager.syncWithBuildings(
+			ctx.buildingManager.getPlayerBuildings(),
+			(id) => ctx.buildingManager.getBuildingTemplate(id)
 		);
 	}
 
 	private applyStorageCapacityFromCompleted(
+		ctx: PlayerGameContext,
 		completed: CompletedBuildingInfo[]
 	) {
 		if (!completed.length) return;
@@ -54,10 +140,9 @@ export class GameService {
 		for (const info of completed) {
 			if (info.type !== TypeBuilding.Municipal) continue;
 
-			const template = this.buildingManager.getBuildingTemplate(
+			const template = ctx.buildingManager.getBuildingTemplate(
 				info.buildingTemplateId
 			) as any;
-
 			if (!template?.levels?.length) continue;
 
 			const levelNew = template.levels.find(
@@ -79,39 +164,92 @@ export class GameService {
 				delta = capNew - capPrev;
 			}
 
-			if (delta > 0) {
-				this.resourceManager.addCapacityAll(delta);
-			}
+			if (delta > 0) ctx.resourceManager.addCapacityAll(delta);
 		}
 	}
 
-	private flushReadyConstructions(): void {
-		const completed = this.buildingManager.completeAllReadyBuildings();
-		this.applyStorageCapacityFromCompleted(completed);
-		this.syncProductionWithBuildings();
-		this.buildingManager.processQueue();
+	private applyMainBuildingFromCompleted(
+		ctx: PlayerGameContext,
+		completed: CompletedBuildingInfo[]
+	): void {
+		const mainCompleted = completed.find(
+			(c) =>
+				c.buildingTemplateId === MAIN_BUILDING_TEMPLATE_ID &&
+				c.id === MAIN_BUILDING_PLAYER_ID
+		);
+		if (!mainCompleted) return;
+
+		if (ctx.profile.possessions?.[0]) {
+			ctx.profile.possessions[0].mainBuildingLvl = mainCompleted.newLevel;
+		}
+
+		this.applyMainBuildingBonusesAbsolute(ctx, mainCompleted.newLevel);
+	}
+
+	private flushReadyConstructions(ctx: PlayerGameContext): void {
+		const completed = ctx.buildingManager.completeAllReadyBuildings();
+		this.applyStorageCapacityFromCompleted(ctx, completed);
+		this.applyMainBuildingFromCompleted(ctx, completed);
+		this.syncProductionWithBuildings(ctx);
+		ctx.buildingManager.processQueue();
+	}
+
+	private upgradeMainBuilding(ctx: PlayerGameContext): any {
+		this.flushReadyConstructions(ctx);
+
+		const upgradeCost = ctx.buildingManager.getUpgradeCost(
+			MAIN_BUILDING_PLAYER_ID
+		);
+		if (!upgradeCost) {
+			return { success: false, error: 'Нельзя улучшить центральное здание' };
+		}
+
+		const success = ctx.buildingManager.upgradeBuilding(
+			MAIN_BUILDING_PLAYER_ID
+		);
+		if (!success) {
+			return {
+				success: false,
+				error: 'Не удалось начать улучшение центрального здания',
+			};
+		}
+
+		ctx.buildingManager.processQueue();
+
+		return {
+			success: true,
+			message: 'Улучшение центрального здания поставлено в очередь',
+			mainBuildingLvl: ctx.profile.possessions?.[0]?.mainBuildingLvl ?? 1,
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
+		};
 	}
 
 	public constructBuilding(
+		profileId: number,
 		buildingId: number,
 		location: BuildingLocation,
 		cellPosition?: number
 	): any {
-		this.flushReadyConstructions();
+		const ctx = this.getContext(profileId);
 
-		const constructionCost =
-			this.buildingManager.getConstructionCost(buildingId);
-
-		if (!constructionCost) {
-			return { success: false, error: 'Здание не найдено' };
+		if (buildingId === MAIN_BUILDING_TEMPLATE_ID) {
+			return { success: false, error: 'Центральное здание нельзя строить' };
 		}
 
-		const newBuilding = this.buildingManager.enqueueBuilding(
+		this.flushReadyConstructions(ctx);
+
+		const constructionCost =
+			ctx.buildingManager.getConstructionCost(buildingId);
+		if (!constructionCost)
+			return { success: false, error: 'Здание не найдено' };
+
+		const newBuilding = ctx.buildingManager.enqueueBuilding(
 			buildingId,
 			location,
 			cellPosition
 		);
-
 		if (!newBuilding) {
 			return {
 				success: false,
@@ -119,162 +257,180 @@ export class GameService {
 			};
 		}
 
-		this.syncProductionWithBuildings();
-		this.buildingManager.processQueue();
+		this.syncProductionWithBuildings(ctx);
+		ctx.buildingManager.processQueue();
 
 		return {
 			success: true,
 			building: newBuilding,
-			resources: this.resourceManager.getAllResources(),
-			people: this.populationManager.getPeople(),
-			buildings: this.buildingManager.getPlayerBuildings(),
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
 		};
 	}
 
-	public upgradeBuilding(buildingId: string): any {
-		this.flushReadyConstructions();
+	public upgradeBuilding(profileId: number, buildingId: string): any {
+		const ctx = this.getContext(profileId);
 
-		const upgradeCost = this.buildingManager.getUpgradeCost(buildingId);
+		if (buildingId === MAIN_BUILDING_PLAYER_ID) {
+			return this.upgradeMainBuilding(ctx);
+		}
 
-		if (!upgradeCost) {
+		this.flushReadyConstructions(ctx);
+
+		const upgradeCost = ctx.buildingManager.getUpgradeCost(buildingId);
+		if (!upgradeCost)
 			return { success: false, error: 'Нельзя улучшить это здание' };
-		}
 
-		const success = this.buildingManager.upgradeBuilding(buildingId);
-
-		if (!success) {
+		const success = ctx.buildingManager.upgradeBuilding(buildingId);
+		if (!success)
 			return { success: false, error: 'Не удалось начать улучшение' };
-		}
 
-		// пнём очередь, вдруг сразу хватает ресурсов
-		this.buildingManager.processQueue();
+		ctx.buildingManager.processQueue();
 
 		return {
 			success: true,
 			message: 'Улучшение поставлено в очередь',
-			resources: this.resourceManager.getAllResources(),
-			people: this.populationManager.getPeople(),
-			buildings: this.buildingManager.getPlayerBuildings(),
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
 		};
 	}
 
-	public deleteBuilding(buildingId: string): any {
-		this.flushReadyConstructions();
+	public deleteBuilding(profileId: number, buildingId: string): any {
+		const ctx = this.getContext(profileId);
 
-		const building = this.buildingManager.getPlayerBuilding(buildingId);
-		if (!building) {
-			return { success: false, error: 'Здание не найдено' };
+		// Для центрального здания единственное действие — "Улучшить"
+		if (buildingId === MAIN_BUILDING_PLAYER_ID) {
+			return {
+				success: false,
+				error: 'Центральное здание нельзя удалить/отменить',
+			};
 		}
 
+		this.flushReadyConstructions(ctx);
+
+		const building = ctx.buildingManager.getPlayerBuilding(buildingId);
+		if (!building) return { success: false, error: 'Здание не найдено' };
+
 		if (building.isConstructing || building.isQueued) {
-			const res = this.buildingManager.cancelBuilding(buildingId);
+			const res = ctx.buildingManager.cancelBuilding(buildingId);
 			if (!res.ok) return { success: false, error: 'Не удалось отменить' };
 
-			this.syncProductionWithBuildings();
-			this.buildingManager.processQueue();
+			this.syncProductionWithBuildings(ctx);
+			ctx.buildingManager.processQueue();
 
 			return {
 				success: true,
 				message: res.removed ? 'Строительство отменено' : 'Улучшение отменено',
-				resources: this.resourceManager.getAllResources(),
-				people: this.populationManager.getPeople(),
-				buildings: this.buildingManager.getPlayerBuildings(),
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
 			};
 		}
 
 		if (building.type === TypeBuilding.Municipal) {
-			const template = this.buildingManager.getBuildingTemplate(
+			const template = ctx.buildingManager.getBuildingTemplate(
 				building.buildingId
 			) as any;
-
 			if (template?.levels?.length) {
 				const levelData = template.levels.find(
 					(l: any) => l.level === building.level
 				);
 				const cap = levelData?.capacity;
-
 				if (typeof cap === 'number' && cap > 0) {
-					this.resourceManager.addCapacityAll(-cap);
+					ctx.resourceManager.addCapacityAll(-cap);
 				}
 			}
 		}
 
-		const success = this.buildingManager.removeBuilding(buildingId);
-		if (!success) {
-			return { success: false, error: 'Не удалось удалить здание' };
-		}
+		const success = ctx.buildingManager.removeBuilding(buildingId);
+		if (!success) return { success: false, error: 'Не удалось удалить здание' };
 
-		this.syncProductionWithBuildings();
+		this.syncProductionWithBuildings(ctx);
 
 		return {
 			success: true,
 			message: 'Здание удалено',
-			resources: this.resourceManager.getAllResources(),
-			people: this.populationManager.getPeople(),
-			buildings: this.buildingManager.getPlayerBuildings(),
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
 		};
 	}
 
-	public completeBuilding(buildingId: string): any {
-		if (!this.buildingManager.checkBuildingCompletion(buildingId)) {
+	public completeBuilding(profileId: number, buildingId: string): any {
+		const ctx = this.getContext(profileId);
+
+		if (!ctx.buildingManager.checkBuildingCompletion(buildingId)) {
 			return { success: false, error: 'Здание еще не готово' };
 		}
 
-		const info = this.buildingManager.completeBuilding(buildingId);
-
-		if (!info) {
+		const info = ctx.buildingManager.completeBuilding(buildingId);
+		if (!info)
 			return { success: false, error: 'Не удалось завершить строительство' };
-		}
 
-		this.applyStorageCapacityFromCompleted([info]);
-		this.syncProductionWithBuildings();
-		this.buildingManager.processQueue();
+		this.applyStorageCapacityFromCompleted(ctx, [info]);
+		this.applyMainBuildingFromCompleted(ctx, [info]);
+		this.syncProductionWithBuildings(ctx);
+		ctx.buildingManager.processQueue();
 
 		return {
 			success: true,
 			message: 'Строительство завершено',
-			resources: this.resourceManager.getAllResources(),
-			people: this.populationManager.getPeople(),
-			buildings: this.buildingManager.getPlayerBuildings(),
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
 		};
 	}
 
-	public updateResource(type: ResourceType, amount: number): any {
-		const success = this.resourceManager.updateResource(type, amount);
+	public updateResource(
+		profileId: number,
+		type: ResourceType,
+		amount: number
+	): any {
+		const ctx = this.getContext(profileId);
 
-		if (!success) {
+		const success = ctx.resourceManager.updateResource(type, amount);
+		if (!success)
 			return { success: false, error: 'Не удалось обновить ресурсы' };
-		}
 
-		this.buildingManager.processQueue();
+		ctx.buildingManager.processQueue();
 
 		return {
 			success: true,
-			resources: this.resourceManager.getAllResources(),
-			people: this.populationManager.getPeople(),
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
 		};
 	}
 
-	public getResourceManager(): ResourceManager {
-		return this.resourceManager;
+	public getResourceManager(profileId: number): ResourceManager {
+		return this.getContext(profileId).resourceManager;
 	}
 
-	public getBuildingManager(): BuildingManager {
-		return this.buildingManager;
+	public getBuildingManager(profileId: number): BuildingManager {
+		return this.getContext(profileId).buildingManager;
 	}
 
-	public getGameState(): any {
-		const completed = this.buildingManager.completeAllReadyBuildings();
-		this.applyStorageCapacityFromCompleted(completed);
-		this.syncProductionWithBuildings();
-		this.resourceManager.getAllResources();
-		this.buildingManager.processQueue();
+	public getGameState(profileId: number): any {
+		const ctx = this.getContext(profileId);
+
+		const completed = ctx.buildingManager.completeAllReadyBuildings();
+		this.applyStorageCapacityFromCompleted(ctx, completed);
+		this.applyMainBuildingFromCompleted(ctx, completed);
+
+		const currentMainLvl = ctx.profile.possessions?.[0]?.mainBuildingLvl ?? 1;
+		this.applyMainBuildingBonusesAbsolute(ctx, currentMainLvl);
+
+		this.syncProductionWithBuildings(ctx);
+		ctx.resourceManager.getAllResources();
+		ctx.buildingManager.processQueue();
 
 		return {
-			resources: this.resourceManager.getAllResources(),
-			people: this.populationManager.getPeople(),
-			buildings: this.buildingManager.getPlayerBuildings(),
-			availableBuildings: this.buildingManager.getAllBuildingTemplates(),
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
+			mainBuildingLvl: currentMainLvl,
+			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
 			timestamp: Date.now(),
 		};
 	}

@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
-import { useModalStore } from '@/store/stores';
-import useBuildingsStore from '@/store/useBuildingsStore';
+import { useModalStore, useBuildingsStore } from '@/store/stores';
 import { useResources } from '@/store/useResourcesStore';
 
 import { Button } from '@/components/ui/button/Button';
@@ -16,8 +15,14 @@ interface ImprovementsProps {
   CircularMenuContent: ICircularMenuContent;
 }
 
+const CENTRAL_BUILDING_TEMPLATE_ID = 0;
+
+type UpgradeMode = 'now' | 'queue';
+
+const toNeed = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
 const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
-  const { closeModal } = useModalStore();
+  const closeModal = useModalStore((s) => s.closeModal);
 
   const { gold, wood, ore, upgradeBuilding } = useResources();
 
@@ -28,24 +33,26 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
-  const catalogBuilding = useMemo(() => {
-    return getBuildingFromCatalog(CircularMenuContent.idBuilding);
-  }, [getBuildingFromCatalog, CircularMenuContent.idBuilding]);
-
+  const templateBuildingId = CircularMenuContent.idBuilding;
   const currentLevel = CircularMenuContent.lvlBuilding;
   const nextLevel = currentLevel + 1;
 
-  const cost = useMemo(() => {
-    return getConstructionCost(CircularMenuContent.idBuilding, nextLevel);
-  }, [getConstructionCost, CircularMenuContent.idBuilding, nextLevel]);
+  const catalogBuilding = useMemo(
+    () => getBuildingFromCatalog(templateBuildingId),
+    [getBuildingFromCatalog, templateBuildingId],
+  );
+
+  const cost = useMemo(
+    () => getConstructionCost(templateBuildingId, nextLevel),
+    [getConstructionCost, templateBuildingId, nextLevel],
+  );
 
   const hasEnoughResources = useMemo(() => {
-    const needGold = typeof cost.gold === 'number' ? cost.gold : 0;
-    const needWood = typeof cost.wood === 'number' ? cost.wood : 0;
-    const needOre = typeof cost.ore === 'number' ? cost.ore : 0;
-
+    const needGold = toNeed(cost.gold);
+    const needWood = toNeed(cost.wood);
+    const needOre = toNeed(cost.ore);
     return gold >= needGold && wood >= needWood && ore >= needOre;
-  }, [cost, gold, wood, ore]);
+  }, [cost.gold, cost.wood, cost.ore, gold, wood, ore]);
 
   const canUpgradeByLevel = useMemo(() => {
     if (!catalogBuilding) return false;
@@ -60,128 +67,168 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
       return false;
     }
 
-    if (!Array.isArray(catalogBuilding.levels)) return false;
-    if (!catalogBuilding.levels[nextLevel - 1]) return false;
-
-    return true;
+    const levels = catalogBuilding.levels;
+    return Array.isArray(levels) && Boolean(levels[nextLevel - 1]);
   }, [catalogBuilding, CircularMenuContent.maxLevelBuilding, nextLevel]);
 
-  const resolvePlayerBuildingId = (): string | null => {
-    const location: BuildingLocation | undefined = CircularMenuContent.typeCell;
-    const cellPosition: number | undefined = CircularMenuContent.numberCell;
+  const resolvePlayerBuildingId = useCallback((): string | null => {
+    if (templateBuildingId === CENTRAL_BUILDING_TEMPLATE_ID) {
+      return (
+        buildings.find((b) => b.buildingId === CENTRAL_BUILDING_TEMPLATE_ID)?.id ?? null
+      );
+    }
+
+    const location = CircularMenuContent.typeCell as BuildingLocation | undefined;
+    const cellPosition = CircularMenuContent.numberCell;
 
     if (!location) return null;
     if (cellPosition == null || cellPosition <= 0) return null;
 
-    const found =
+    return (
       buildings.find(
         (b) =>
           b.location === location &&
           b.cellPosition === cellPosition &&
-          b.buildingId === CircularMenuContent.idBuilding,
-      ) ?? null;
+          b.buildingId === templateBuildingId,
+      )?.id ?? null
+    );
+  }, [
+    buildings,
+    CircularMenuContent.numberCell,
+    CircularMenuContent.typeCell,
+    templateBuildingId,
+  ]);
 
-    return found?.id ?? null;
-  };
+  const validateUpgrade = useCallback(
+    (mode: UpgradeMode): string | null => {
+      if (!catalogBuilding) return 'Не найдено здание в каталоге';
+      if (!canUpgradeByLevel) return 'Нельзя улучшить: достигнут максимальный уровень';
+      if (mode === 'now' && !hasEnoughResources) {
+        return 'Недостаточно ресурсов для улучшения';
+      }
 
-  const improvements = async () => {
-    setErrorText(null);
+      const playerBuildingId = resolvePlayerBuildingId();
+      if (!playerBuildingId) return 'Не удалось найти построенное здание';
 
-    if (!catalogBuilding) {
-      setErrorText('Не найдено здание в каталоге');
-      return;
-    }
+      return null;
+    },
+    [catalogBuilding, canUpgradeByLevel, hasEnoughResources, resolvePlayerBuildingId],
+  );
 
-    if (!canUpgradeByLevel) {
-      setErrorText('Нельзя улучшить: достигнут максимальный уровень');
-      return;
-    }
+  const handleUpgrade = useCallback(
+    async (mode: UpgradeMode) => {
+      setErrorText(null);
 
-    if (!hasEnoughResources) {
-      setErrorText('Недостаточно ресурсов для улучшения');
-      return;
-    }
-
-    const playerBuildingId = resolvePlayerBuildingId();
-    if (!playerBuildingId) {
-      setErrorText('Не удалось найти построенное здание в этой клетке');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const res = await upgradeBuilding(playerBuildingId);
-
-      if (!res.success) {
-        setErrorText(res.error ?? 'Ошибка улучшения');
+      const err = validateUpgrade(mode);
+      if (err) {
+        setErrorText(err);
         return;
       }
 
-      closeModal();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const addToQueue = async () => {
-    setErrorText(null);
-
-    if (!catalogBuilding) {
-      setErrorText('Не найдено здание в каталоге');
-      return;
-    }
-
-    if (!canUpgradeByLevel) {
-      setErrorText('Нельзя улучшить: достигнут максимальный уровень');
-      return;
-    }
-
-    const playerBuildingId = resolvePlayerBuildingId();
-    if (!playerBuildingId) {
-      setErrorText('Не удалось найти построенное здание в этой клетке');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const res = await upgradeBuilding(playerBuildingId);
-
-      if (!res.success) {
-        setErrorText(res.error ?? 'Ошибка улучшения');
+      const playerBuildingId = resolvePlayerBuildingId();
+      if (!playerBuildingId) {
+        setErrorText('Не удалось найти построенное здание');
         return;
       }
 
-      closeModal();
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      try {
+        setIsLoading(true);
+        const res = await upgradeBuilding(playerBuildingId);
+
+        if (!res.success) {
+          setErrorText(res.error ?? 'Ошибка улучшения');
+          return;
+        }
+
+        closeModal();
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [closeModal, resolvePlayerBuildingId, upgradeBuilding, validateUpgrade],
+  );
 
   const title = CircularMenuContent.titleBuilding ?? 'Улучшение';
+
   const prevLevelData = catalogBuilding?.levels?.[currentLevel - 1];
   const nextLevelData = catalogBuilding?.levels?.[nextLevel - 1];
+
+  const buildError = useMemo(() => {
+    if (!canUpgradeByLevel) return 'Нельзя улучшить: Достигнут максимальный уровень';
+    if (!hasEnoughResources) return 'Недостаточно ресурсов для улучшения';
+    return undefined;
+  }, [canUpgradeByLevel, hasEnoughResources]);
+
+  const renderCost = useMemo(() => {
+    if (!catalogBuilding || !canUpgradeByLevel) return null;
+
+    const g = toNeed(cost.gold);
+    const w = toNeed(cost.wood);
+    const o = toNeed(cost.ore);
+
+    return (
+      <p className={styles.info}>
+        Необходимо для улучшения:
+        {g > 0 && <span>Золото: {g}</span>}
+        {w > 0 && <span>Дерево: {w}</span>}
+        {o > 0 && <span>Камень: {o}</span>}
+      </p>
+    );
+  }, [catalogBuilding, canUpgradeByLevel, cost.gold, cost.wood, cost.ore]);
+
+  const canShowNext = Boolean(canUpgradeByLevel && nextLevelData);
 
   return (
     <div className={styles.modal}>
       <h4>{title}</h4>
 
+      {catalogBuilding?.type === TypeBuilding.Main && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <div className={styles.infoUpdage}>
+              <p>{'Размер склада: ' + prevLevelData?.capacity}</p>
+              <p>{'Вместимость жилищ: ' + prevLevelData?.accommodatesPeople}</p>
+              <p>{'Прирост населения: ' + prevLevelData?.populationGrowth + ' в/час'}</p>
+            </div>
+          </div>
+
+          {canShowNext && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <div className={styles.infoUpdage}>
+                <p>{'Размер склада: ' + nextLevelData?.capacity}</p>
+                <p>{'Вместимость жилищ: ' + nextLevelData?.accommodatesPeople}</p>
+                <p>
+                  {'Прирост населения: ' + nextLevelData?.populationGrowth + ' в/час'}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {catalogBuilding?.type === TypeBuilding.Extraction && (
         <div className={styles.items}>
           <div className={styles.item}>
             <p>Уровень {currentLevel}</p>
-            <span>
-              {translateResource(catalogBuilding?.resource) + ' '}
-              {prevLevelData?.extractionSpeed + ' в/час'}
-            </span>
+            <div className={styles.infoUpdage}>
+              <p>
+                {translateResource(catalogBuilding.resource)}{' '}
+                {prevLevelData?.extractionSpeed} в/час
+              </p>
+            </div>
           </div>
 
-          {canUpgradeByLevel && (
+          {canShowNext && (
             <div className={styles.item}>
               <p>Уровень {nextLevel}</p>
-              <span>
-                {translateResource(catalogBuilding?.resource) + ' '}
-                {nextLevelData?.extractionSpeed + ' в/час'}
-              </span>
+              <div className={styles.infoUpdage}>
+                <p>
+                  {translateResource(catalogBuilding.resource)}{' '}
+                  {nextLevelData?.extractionSpeed} в/час
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -191,13 +238,17 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         <div className={styles.items}>
           <div className={styles.item}>
             <p>Уровень {currentLevel}</p>
-            <span>{'Вмещает ' + prevLevelData?.capacity}</span>
+            <div className={styles.infoUpdage}>
+              <p>{'Вмещает ' + prevLevelData?.capacity}</p>
+            </div>
           </div>
 
-          {canUpgradeByLevel && (
+          {canShowNext && (
             <div className={styles.item}>
               <p>Уровень {nextLevel}</p>
-              <span>{'Вмещает ' + nextLevelData?.capacity}</span>
+              <div className={styles.infoUpdage}>
+                <p>{'Вмещает ' + nextLevelData?.capacity}</p>
+              </div>
             </div>
           )}
         </div>
@@ -207,50 +258,47 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         <div className={styles.items}>
           <div className={styles.item}>
             <p>Уровень {currentLevel}</p>
-            <span>{'Вмещает ' + prevLevelData?.accommodatesPeople + ' жителей'}</span>
-            <span>{'Прирост жителей ' + prevLevelData?.populationGrowth + ' в/час'}</span>
+            <div className={styles.infoUpdage}>
+              <p>{'Вмещает ' + prevLevelData?.accommodatesPeople + ' жителей'}</p>
+              <p>{'Прирост жителей ' + prevLevelData?.populationGrowth + ' в/час'}</p>
+            </div>
           </div>
 
-          {canUpgradeByLevel && (
+          {canShowNext && (
             <div className={styles.item}>
               <p>Уровень {nextLevel}</p>
-              <span>{'Вмещает ' + nextLevelData?.accommodatesPeople + ' жителей'}</span>
-              <span>
-                {'Прирост жителей ' + nextLevelData?.populationGrowth + ' в/час'}
-              </span>
+              <div className={styles.infoUpdage}>
+                <p>{'Вмещает ' + nextLevelData?.accommodatesPeople + ' жителей'}</p>
+                <p>{'Прирост жителей ' + nextLevelData?.populationGrowth + ' в/час'}</p>
+              </div>
             </div>
           )}
         </div>
       )}
 
-      {!canUpgradeByLevel && (
-        <p className={styles.error__maxLevel}>
-          Нельзя улучшить: Достигнут максимальный уровень
-        </p>
-      )}
+      {renderCost}
 
-      {catalogBuilding && canUpgradeByLevel && (
-        <p className={styles.info}>
-          Необходимо для улучшения:
-          {(cost.gold ?? 0) > 0 && <span>Золото: {cost.gold}</span>}
-          {(cost.wood ?? 0) > 0 && <span>Дерево: {cost.wood}</span>}
-          {(cost.ore ?? 0) > 0 && <span>Камень: {cost.ore}</span>}
-        </p>
-      )}
-
-      {!hasEnoughResources && (
-        <p className={styles.warning}>Недостаточно ресурсов для улучшения</p>
-      )}
+      {buildError && <p className={styles.warning}>{buildError}</p>}
       {errorText && <p className={styles.warning}>{errorText}</p>}
 
       {canUpgradeByLevel && (
         <div className={styles.btns}>
-          <Button type="small" onClick={improvements} disabled={isLoading}>
+          <Button
+            type="small"
+            onClick={() => handleUpgrade('now')}
+            disabled={isLoading || !hasEnoughResources}
+          >
             Улучшить
           </Button>
-          <Button type="small" onClick={addToQueue} disabled={isLoading}>
+
+          <Button
+            type="small"
+            onClick={() => handleUpgrade('queue')}
+            disabled={isLoading}
+          >
             В&nbsp;очередь
           </Button>
+
           <Button type="small" onClick={closeModal} disabled={isLoading}>
             Отмена
           </Button>

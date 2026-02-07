@@ -3,8 +3,77 @@ import {
 	TypeBuilding,
 	BuildingLocation,
 	MunicipalBuilding,
+	IMainBuilding,
 } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
+
+export const MainBuilding: IMainBuilding = {
+	imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
+	maxLevel: 5,
+	type: TypeBuilding.Main,
+	levels: [
+		{
+			level: 1,
+			upgradeTime: 10,
+			capacity: 20000,
+			accommodatesPeople: 500,
+			populationGrowth: 5,
+			сonstructionСost: {
+				[ResourceType.Gold]: 5000,
+				[ResourceType.Wood]: 5000,
+				[ResourceType.Ore]: 5000,
+			},
+		},
+		{
+			level: 2,
+			upgradeTime: 10,
+			capacity: 40000,
+			accommodatesPeople: 1000,
+			populationGrowth: 10,
+			сonstructionСost: {
+				[ResourceType.Gold]: 10000,
+				[ResourceType.Wood]: 10000,
+				[ResourceType.Ore]: 10000,
+			},
+		},
+		{
+			level: 3,
+			upgradeTime: 10,
+			capacity: 60000,
+			accommodatesPeople: 1500,
+			populationGrowth: 15,
+			сonstructionСost: {
+				[ResourceType.Gold]: 12000,
+				[ResourceType.Wood]: 12000,
+				[ResourceType.Ore]: 12000,
+			},
+		},
+		{
+			level: 4,
+			upgradeTime: 10,
+			capacity: 70000,
+			accommodatesPeople: 1700,
+			populationGrowth: 20,
+			сonstructionСost: {
+				[ResourceType.Gold]: 15000,
+				[ResourceType.Wood]: 15000,
+				[ResourceType.Ore]: 15000,
+			},
+		},
+		{
+			level: 5,
+			upgradeTime: 10,
+			capacity: 100000,
+			accommodatesPeople: 2000,
+			populationGrowth: 30,
+			сonstructionСost: {
+				[ResourceType.Gold]: 25000,
+				[ResourceType.Wood]: 25000,
+				[ResourceType.Ore]: 25000,
+			},
+		},
+	],
+};
 
 export const extractionBuildings: Building[] = [
 	{
@@ -13,7 +82,7 @@ export const extractionBuildings: Building[] = [
 		imageUrl: '/assets/buildings/Extraction/Лесопилка-1-Раса.png',
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Wood,
-		buildingLocation: BuildingLocation.Main,
+		buildingLocation: BuildingLocation.All,
 		maxLevel: 2,
 		levels: [
 			{
@@ -46,7 +115,7 @@ export const extractionBuildings: Building[] = [
 		imageUrl: '/assets/buildings/Extraction/Каменоломня-1-Раса.png',
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Ore,
-		buildingLocation: BuildingLocation.Main,
+		buildingLocation: BuildingLocation.All,
 		maxLevel: 2,
 		levels: [
 			{
@@ -79,7 +148,7 @@ export const extractionBuildings: Building[] = [
 		imageUrl: '/assets/buildings/Extraction/Золотая лавка-1-Раса.png',
 		type: TypeBuilding.Extraction,
 		resource: ResourceType.Gold,
-		buildingLocation: BuildingLocation.Township,
+		buildingLocation: BuildingLocation.All,
 		maxLevel: 2,
 		levels: [
 			{

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 
 import useTabs from '@/hooks/useTabs';
 import {
@@ -7,10 +7,13 @@ import {
   useResourcesStore,
   useBuildingsStore,
 } from '@/store/stores';
-import { Button } from '@/components/ui/button/Button';
-import { TypeBuilding } from '@/types/GlobalTypes';
-import styles from './Construction.module.sass';
 import { ConstructionCost } from '@/store/useBuildingsStore';
+
+import { Button } from '@/components/ui/button/Button';
+
+import styles from './Construction.module.sass';
+
+import { BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
 interface IConstructionProps {
@@ -20,12 +23,14 @@ interface IConstructionProps {
 
 const EMPTY_COST: ConstructionCost = {};
 
+const toNeed = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
 const Construction = ({ number, type }: IConstructionProps) => {
-  const { closeModal } = useModalStore();
-  const { syncWithBackend } = useQueueConstructionImprovementsStore();
+  const closeModal = useModalStore((s) => s.closeModal);
+  const syncWithBackend = useQueueConstructionImprovementsStore((s) => s.syncWithBackend);
 
   const { gold, wood, ore, constructBuilding } = useResourcesStore();
-  const { getCatalogByType, getConstructionCost } = useBuildingsStore();
+  const { getCatalogByType, getConstructionCost, mainBuildingLvl } = useBuildingsStore();
 
   const { activeTab, setActiveTab } = useTabs<TypeBuilding>(TypeBuilding.Extraction);
 
@@ -43,7 +48,9 @@ const Construction = ({ number, type }: IConstructionProps) => {
     }
 
     setActiveBuildingId((prev) =>
-      prev && buildingsByTab.some((b) => b.id === prev) ? prev : buildingsByTab[0].id,
+      prev != null && buildingsByTab.some((b) => b.id === prev)
+        ? prev
+        : buildingsByTab[0].id,
     );
   }, [buildingsByTab]);
 
@@ -59,30 +66,68 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
   const canBuildInCell = type === 'center' || type === 'township';
 
-  const canBuild = useMemo(() => {
-    if (number == null || !activeBuilding) return false;
-
-    const {
-      [ResourceType.Gold]: needGold = 0,
-      [ResourceType.Wood]: needWood = 0,
-      [ResourceType.Ore]: needOre = 0,
-    } = constructionCost;
-
+  const hasEnoughResources = useMemo(() => {
+    const needGold = toNeed(constructionCost[ResourceType.Gold] ?? constructionCost.gold);
+    const needWood = toNeed(constructionCost[ResourceType.Wood] ?? constructionCost.wood);
+    const needOre = toNeed(constructionCost[ResourceType.Ore] ?? constructionCost.ore);
     return gold >= needGold && wood >= needWood && ore >= needOre;
-  }, [number, activeBuilding, constructionCost, gold, wood, ore]);
+  }, [constructionCost, gold, wood, ore]);
 
-  const construct = async () => {
-    if (!canBuild || !canBuildInCell || number == null || !activeBuilding) return;
+  const townshipRulesError = useMemo(() => {
+    if (type !== 'township') return null;
+    if (mainBuildingLvl !== 5) return 'Для строительства улучшите ЦЗ до 5 уровня';
+    if (activeBuilding?.buildingLocation === BuildingLocation.Main)
+      return 'Нельзя построить в посёлке';
+    return null;
+  }, [type, mainBuildingLvl, activeBuilding?.buildingLocation]);
+
+  const buildError = useMemo(() => {
+    if (townshipRulesError) return townshipRulesError;
+    if (!hasEnoughResources) return 'Недостаточно ресурсов для строительства';
+    return undefined;
+  }, [hasEnoughResources, townshipRulesError]);
+
+  const isBuildDisabled =
+    !canBuildInCell ||
+    number == null ||
+    !activeBuilding ||
+    Boolean(townshipRulesError) ||
+    !hasEnoughResources;
+
+  const construct = useCallback(async () => {
+    if (isBuildDisabled || number == null || !activeBuilding) return;
 
     const location = type === 'center' ? 'Main' : 'Township';
-
     const res = await constructBuilding(activeBuilding.id, location, number);
 
     if (!res.success) return;
 
     syncWithBackend(res.buildings);
     closeModal();
-  };
+  }, [
+    isBuildDisabled,
+    number,
+    activeBuilding,
+    type,
+    constructBuilding,
+    syncWithBackend,
+    closeModal,
+  ]);
+
+  const renderCost = useMemo(() => {
+    const g = toNeed(constructionCost.gold);
+    const w = toNeed(constructionCost.wood);
+    const o = toNeed(constructionCost.ore);
+
+    return (
+      <p>
+        Необходимо:
+        {g > 0 && <span>Золото: {g}</span>}
+        {w > 0 && <span>Дерево: {w}</span>}
+        {o > 0 && <span>Камень: {o}</span>}
+      </p>
+    );
+  }, [constructionCost.gold, constructionCost.wood, constructionCost.ore]);
 
   return (
     <>
@@ -96,40 +141,34 @@ const Construction = ({ number, type }: IConstructionProps) => {
       </div>
 
       <div className={styles.tabContet}>
-        {activeTab === TypeBuilding.Extraction &&
-          buildingsByTab.map((building) => (
-            <Button key={building.id} onClick={() => setActiveBuildingId(building.id)}>
-              {building.title}
-            </Button>
-          ))}
+        {buildingsByTab.map((building) => {
+          const isBlocked =
+            type === 'township' && building.buildingLocation === BuildingLocation.Main;
 
-        {activeTab === TypeBuilding.Municipal &&
-          buildingsByTab.map((building) => (
-            <Button key={building.id} onClick={() => setActiveBuildingId(building.id)}>
+          return (
+            <Button
+              key={building.id}
+              onClick={() => setActiveBuildingId(building.id)}
+              className={isBlocked ? styles.blocked : ''}
+            >
               {building.title}
             </Button>
-          ))}
+          );
+        })}
       </div>
 
       <div className={styles.info}>
         <div className={styles.row}>
-          <h4>{activeBuilding?.title ?? '—'}</h4>
-          {!canBuild && <p>Недостаточно ресурсов для строительства</p>}
+          <h4>
+            {activeBuilding?.title ?? '—'}
+            <span>{buildError}</span>
+          </h4>
         </div>
 
-        <p>
-          Необходимо:
-          {constructionCost.gold ? <span>Золото: {constructionCost.gold}</span> : <></>}
-          {constructionCost.wood ? <span>Дерево: {constructionCost.wood}</span> : <></>}
-          {constructionCost.ore ? <span>Камень: {constructionCost.ore}</span> : <></>}
-        </p>
+        {renderCost}
 
         <div className={styles.btns}>
-          <Button
-            type="small"
-            onClick={construct}
-            disabled={!canBuild || !canBuildInCell}
-          >
+          <Button type="small" onClick={construct} disabled={isBuildDisabled}>
             Строить
           </Button>
           <Button type="small" onClick={closeModal}>

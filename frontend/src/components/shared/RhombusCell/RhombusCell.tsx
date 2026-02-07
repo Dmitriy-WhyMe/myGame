@@ -1,19 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import Construction from '@/components/modals/Construction/Construction';
 
-import {
-  useCircularMenuStore,
-  useModalStore,
-  useQueueConstructionImprovementsStore,
-  useSettingsStore,
-} from '@/store/stores';
-
+import { useCircularMenuStore, useModalStore, useSettingsStore } from '@/store/stores';
 import { useBuildings } from '@/store/useBuildingsStore';
 
 import { BuildingLocation, StatusBuilding, TypeResourceCell } from '@/types/GlobalTypes';
 
 import styles from './RhombusCell.module.sass';
+import { useConstructionQueueStatus } from '@/hooks/useConstructionQueueStatus';
 
 interface IRhombus {
   number?: number;
@@ -24,6 +19,24 @@ interface IRhombus {
   status: StatusBuilding | null;
 }
 
+const REQUIRED_MAIN_LEVEL_FOR_TOWNSHIP = 5;
+
+const BUILDING_CLASS_BY_TITLE: Record<string, string> = {
+  Рудник: styles.oreBuilding,
+  'Торговая лавка': styles.goldBuilding,
+  Лесопилка: styles.sawmillBuilding,
+  Склад: styles.storageBuilding,
+  Жилище: styles.home,
+};
+
+function getMenuPosition(el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  return {
+    top: `${rect.top + window.scrollY - 36}px`,
+    left: `${rect.left + window.scrollX - 36}px`,
+  };
+}
+
 const RhombusCell = ({
   number,
   type,
@@ -31,133 +44,104 @@ const RhombusCell = ({
   idBuilding,
   resourceType,
 }: IRhombus) => {
-  const { species } = useSettingsStore();
-  const { openModal } = useModalStore();
-  const { openCircularMenu } = useCircularMenuStore();
-
-  const { queue, getRemainingTime } = useQueueConstructionImprovementsStore();
-
+  const species = useSettingsStore((s) => s.species);
+  const openModal = useModalStore((s) => s.openModal);
+  const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
   const { getBuildingFromCatalog } = useBuildings();
-
-  const [remainingTime, setRemainingTime] = useState({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-
-  const mainBuildingLevel = 5;
+  const mainBuildingLevel = REQUIRED_MAIN_LEVEL_FOR_TOWNSHIP;
 
   const building = useMemo(() => {
-    if (!idBuilding) return undefined;
-    return getBuildingFromCatalog(idBuilding);
+    if (!idBuilding) return null;
+    return getBuildingFromCatalog(idBuilding) ?? null;
   }, [idBuilding, getBuildingFromCatalog]);
 
-  const currentQueueItem = useMemo(() => {
-    if (!number) return undefined;
-    const location = type === 'township' ? 'Township' : 'Main';
+  const location = type === 'township' ? 'Township' : 'Main';
 
-    return queue.find(
-      (b) =>
-        b.location === location &&
-        b.cellPosition === number &&
-        (b.isConstructing || b.isQueued),
-    );
-  }, [queue, number, type]);
-
-  const isConstructing = !!currentQueueItem?.isConstructing;
-  const isQueued = !!currentQueueItem?.isQueued;
-
-  useEffect(() => {
-    if (!isConstructing || !currentQueueItem?.constructionEndTime) return;
-
-    const tick = () =>
-      setRemainingTime(getRemainingTime(currentQueueItem.constructionEndTime!));
-
-    tick();
-    const interval = setInterval(tick, 1000);
-
-    return () => clearInterval(interval);
-  }, [
-    currentQueueItem?.id,
+  const {
+    currentQueueItem,
     isConstructing,
-    currentQueueItem?.constructionEndTime,
-    getRemainingTime,
-  ]);
+    isQueued,
+    remainingTime,
+    showTimer,
+    showQueue,
+    shouldHideInfoLine,
+  } = useConstructionQueueStatus({
+    mode: 'byCell',
+    location,
+    cellPosition: number ?? -1,
+    enabled: number != null,
+    species,
+  });
 
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (idBuilding && building && lvlBuilding && number) {
-      const rect = event.currentTarget.getBoundingClientRect();
-      const position = {
-        top: `${rect.top + window.scrollY - 36}px`,
-        left: `${rect.left + window.scrollX - 36}px`,
-      };
+  const showTitle = species === 'cells' && Boolean(idBuilding && building);
 
-      openCircularMenu(
-        building.id,
-        lvlBuilding,
-        building.maxLevel,
-        'building',
-        position,
-        number,
-        building.title,
-        type === 'township' ? BuildingLocation.Township : BuildingLocation.Main,
-        isConstructing,
-        isQueued,
-      );
-      return;
-    }
+  const buildingClass = building?.title
+    ? BUILDING_CLASS_BY_TITLE[building.title] ?? ''
+    : '';
 
-    if (type === 'township' && mainBuildingLevel !== 5) {
-      openModal(
-        <p>Запрещено строить в посёлках пока ЦЗ не улучшено до 5 уровня</p>,
-        'info',
-      );
-      return;
-    }
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      // Если есть здание — открываем круговое меню
+      if (idBuilding && building && lvlBuilding != null && number != null) {
+        const position = getMenuPosition(event.currentTarget);
 
-    openModal(<Construction number={number} type={type} />, 'default');
-  };
+        openCircularMenu(
+          building.id,
+          lvlBuilding,
+          building.maxLevel,
+          'building',
+          position,
+          number,
+          building.title,
+          type === 'township' ? BuildingLocation.Township : BuildingLocation.Main,
+          isConstructing,
+          isQueued,
+        );
+        return;
+      }
 
-  const showTimer = species !== 'grid' && isConstructing;
-  const showQueue = species !== 'grid' && isQueued;
-  const showTitle = !!idBuilding && !!building && species === 'cells';
+      // Если кликаем по поселку, но ЦЗ не подходящего уровня — показываем инфо
+      if (type === 'township' && mainBuildingLevel !== REQUIRED_MAIN_LEVEL_FOR_TOWNSHIP) {
+        openModal(
+          <p>Запрещено строить в посёлках пока ЦЗ не улучшено до 5 уровня</p>,
+          'info',
+        );
+        return;
+      }
 
-  const getBuildingClass = (title: string) => {
-    switch (title) {
-      case 'Рудник':
-        return styles.oreBuilding;
-      case 'Торговая лавка':
-        return styles.goldBuilding;
-      case 'Лесопилка':
-        return styles.sawmillBuilding;
-      case 'Склад':
-        return styles.storageBuilding;
-      case 'Жилище':
-        return styles.home;
-      default:
-        return '';
-    }
-  };
+      // Иначе — модалка строительства
+      openModal(<Construction number={number} type={type} />, 'default');
+    },
+    [
+      idBuilding,
+      building,
+      lvlBuilding,
+      number,
+      openCircularMenu,
+      type,
+      isConstructing,
+      isQueued,
+      mainBuildingLevel,
+      openModal,
+    ],
+  );
 
-  const shouldHideInfoLine = showTimer || showQueue;
+  const isCellEmpty = type === 'empty';
 
   return (
-    <button
-      className={type === 'empty' ? styles.empty : styles.cell}
-      onClick={handleClick}
-    >
+    <button className={isCellEmpty ? styles.empty : styles.cell} onClick={handleClick}>
       {(type === 'center' || type === 'township') && species === 'grid' && (
         <p className={styles.numberCell}>Номер ячейки: {number}</p>
       )}
 
-      <div className={styles.background}></div>
+      <div className={styles.background} />
 
       {building?.imageUrl ? (
         <img
           src={building.imageUrl}
           alt=""
           loading="lazy"
-          className={`${styles.imgBuilding} ${getBuildingClass(building.title)}`}
+          className={`${styles.imgBuilding} ${buildingClass}`}
         />
       ) : null}
 
@@ -176,7 +160,7 @@ const RhombusCell = ({
             className={styles.lvlBuilding}
             style={{ visibility: shouldHideInfoLine ? 'hidden' : 'visible' }}
           >
-            {species === 'buildingLevels' && lvlBuilding && lvlBuilding > 0 ? (
+            {species === 'buildingLevels' && lvlBuilding != null && lvlBuilding > 0 ? (
               <>Уровень здания: {lvlBuilding}</>
             ) : (
               <>&nbsp;</>

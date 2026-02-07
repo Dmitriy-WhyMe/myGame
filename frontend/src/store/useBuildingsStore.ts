@@ -24,6 +24,7 @@ type BuildingsStateData = {
   availableBuildings?: unknown;
   buildingsCatalog?: unknown;
   catalog?: unknown;
+  mainBuildingLvl?: number;
   timestamp?: number;
 };
 
@@ -36,6 +37,8 @@ interface BuildingsStoreState {
   buildings: PlayerBuilding[];
   catalog: Building[];
 
+  mainBuildingLvl: number;
+
   cells: CellsState;
 
   isLoading: boolean;
@@ -43,6 +46,7 @@ interface BuildingsStoreState {
 
   setBuildings: (buildings: PlayerBuilding[]) => void;
   setCatalog: (catalog: Building[]) => void;
+  setMainBuildingLvl: (lvl: number) => void;
   setLoading: (loading: boolean) => void;
   setLastUpdate: (timestamp: number) => void;
 
@@ -92,11 +96,18 @@ const hasKey = <K extends string>(
 const isNumber = (v: unknown): v is number => typeof v === 'number';
 const isString = (v: unknown): v is string => typeof v === 'string';
 
+// FIX: добавили BuildingLocation.All
 const isBuildingLocation = (v: unknown): v is BuildingLocation =>
-  v === BuildingLocation.Main || v === BuildingLocation.Township;
+  v === BuildingLocation.All ||
+  v === BuildingLocation.Main ||
+  v === BuildingLocation.Township;
 
+// FIX: пропускаем все реальные типы зданий, включая Main/Municipal
 const isTypeBuilding = (v: unknown): v is TypeBuilding =>
-  v === TypeBuilding.Extraction || v === TypeBuilding.null;
+  v === TypeBuilding.Extraction ||
+  v === TypeBuilding.Municipal ||
+  v === TypeBuilding.Main ||
+  v === TypeBuilding.null;
 
 const isConstructionCostLike = (v: unknown): v is IConstructionСost => {
   if (!isObject(v)) return false;
@@ -292,6 +303,7 @@ const mergeCellsWithBackend = (
 const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
   buildings: [],
   catalog: [],
+  mainBuildingLvl: 1,
   cells: initialCellsState(),
 
   isLoading: true,
@@ -303,6 +315,7 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
   },
 
   setCatalog: (catalog) => set({ catalog }),
+  setMainBuildingLvl: (lvl) => set({ mainBuildingLvl: lvl }),
   setLoading: (loading) => set({ isLoading: loading }),
   setLastUpdate: (timestamp) => set({ lastUpdate: timestamp }),
 
@@ -494,7 +507,8 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
 }));
 
 export const useBuildingsSync = () => {
-  const { setBuildings, setCatalog, setLoading, setLastUpdate } = useBuildingsStore();
+  const { setBuildings, setCatalog, setLoading, setLastUpdate, setMainBuildingLvl } =
+    useBuildingsStore();
 
   useEffect(() => {
     if (wsService.getConnectionState() === 'disconnected') {
@@ -514,6 +528,12 @@ export const useBuildingsSync = () => {
 
       if (Array.isArray(gameData.buildings)) {
         setBuildings(gameData.buildings);
+      }
+
+      console.log('WS mainBuildingLvl:', gameData.mainBuildingLvl);
+
+      if (typeof gameData.mainBuildingLvl === 'number') {
+        setMainBuildingLvl(gameData.mainBuildingLvl);
       }
 
       const rawCatalog =
@@ -545,7 +565,7 @@ export const useBuildingsSync = () => {
       unsubscribeGameUpdate();
       unsubscribeConnection();
     };
-  }, [setBuildings, setCatalog, setLoading, setLastUpdate]);
+  }, [setBuildings, setCatalog, setLoading, setLastUpdate, setMainBuildingLvl]);
 };
 
 export const useBuildings = () => {
@@ -555,6 +575,8 @@ export const useBuildings = () => {
     cells,
     isLoading,
     lastUpdate,
+    mainBuildingLvl,
+
     initializeCells,
     buildingConstruction,
     buildingImprovements,
@@ -573,6 +595,7 @@ export const useBuildings = () => {
     cells,
     isLoading,
     lastUpdate,
+    mainBuildingLvl,
 
     initializeCells,
     buildingConstruction,

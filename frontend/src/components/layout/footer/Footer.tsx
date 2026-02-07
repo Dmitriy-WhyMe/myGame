@@ -1,8 +1,18 @@
-import { useSettingsStore } from '@/store/stores';
+import { useAuthStore, useSettingsStore } from '@/store/stores';
+import { useNavigate } from 'react-router-dom';
 import styles from './Footer.module.sass';
 
 const Footer = () => {
   const { species, speciesChange } = useSettingsStore();
+
+  const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
+
+  const onSignOut = () => {
+    logout();
+    navigate('/', { replace: true });
+  };
+
   return (
     <div className={styles.footer}>
       <div className={styles.row}>
@@ -26,7 +36,7 @@ const Footer = () => {
             <button onClick={() => speciesChange('cells')}>Смена вида на ячейки</button>
           )}
           <button>Настройки</button>
-          <button>Sign out</button>
+          <button onClick={onSignOut}>Sign out</button>
         </div>
       </div>
     </div>

@@ -239,6 +239,7 @@ type BuildingsStoreAPI = {
     setBuildings?: (buildings: PlayerBuilding[]) => void;
     syncCellsWithBackend?: (buildings: PlayerBuilding[]) => void;
     setCatalog?: (catalog: unknown) => void;
+    setMainBuildingLvl?: (lvl: number) => void;
   };
 };
 
@@ -253,7 +254,8 @@ const applyBuildingsToBuildingsStore = async (game: GameStateData) => {
     !game.buildings &&
     !game.availableBuildings &&
     !game.buildingsCatalog &&
-    !game.catalog
+    !game.catalog &&
+    typeof (game as any).mainBuildingLvl !== 'number'
   )
     return;
 
@@ -268,6 +270,10 @@ const applyBuildingsToBuildingsStore = async (game: GameStateData) => {
     if (Array.isArray(game.buildings)) {
       store.setBuildings?.(game.buildings);
       store.syncCellsWithBackend?.(game.buildings);
+    }
+
+    if (typeof (game as any).mainBuildingLvl === 'number') {
+      store.setMainBuildingLvl?.((game as any).mainBuildingLvl);
     }
 
     const rawCatalog =

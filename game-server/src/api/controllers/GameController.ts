@@ -6,14 +6,33 @@ import { ResourceType } from '../../types/resources.types';
 export class GameController {
 	private gameService: GameService;
 
-	constructor(gameService?: GameService) {
-		this.gameService = gameService || new GameService();
+	constructor(gameService: GameService) {
+		this.gameService = gameService;
+	}
+
+	private getProfileId(req: Request, res: Response): number | null {
+		const { profileId } = req.body;
+
+		if (typeof profileId !== 'number') {
+			if (!res.headersSent) {
+				res.status(400).json({
+					success: false,
+					error: 'profileId is required',
+				});
+			}
+			return null;
+		}
+
+		return profileId;
 	}
 
 	// Получить состояние игры
 	public getGameState = (req: Request, res: Response): any => {
 		try {
-			const gameState = this.gameService.getGameState();
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
+			const gameState = this.gameService.getGameState(profileId);
 
 			if (req.headers['ws-request']) {
 				return gameState;
@@ -42,6 +61,9 @@ export class GameController {
 	// Построить здание
 	public constructBuilding = (req: Request, res: Response): any => {
 		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
 			const { buildingId, location, cellPosition } = req.body;
 
 			if (!buildingId || !location) {
@@ -51,7 +73,7 @@ export class GameController {
 						error: 'Неверные параметры запроса',
 					});
 				}
-				return false;
+				return;
 			}
 
 			if (!Object.values(BuildingLocation).includes(location)) {
@@ -61,10 +83,11 @@ export class GameController {
 						error: 'Неверное местоположение здания',
 					});
 				}
-				return false;
+				return;
 			}
 
 			const result = this.gameService.constructBuilding(
+				profileId,
 				buildingId,
 				location,
 				cellPosition
@@ -74,19 +97,17 @@ export class GameController {
 				if (!res.headersSent) {
 					res.status(400).json(result);
 				}
-				return false;
+				return;
 			}
 
 			if (req.headers['ws-request']) {
 				return result;
 			}
 
-			if (!res.headersSent) {
-				res.json({
-					success: true,
-					data: result,
-				});
-			}
+			res.json({
+				success: true,
+				data: result,
+			});
 
 			return result;
 		} catch (error) {
@@ -106,6 +127,9 @@ export class GameController {
 	// Улучшить здание
 	public upgradeBuilding = (req: Request, res: Response): any => {
 		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
 			const { buildingId } = req.body;
 
 			if (!buildingId) {
@@ -115,28 +139,26 @@ export class GameController {
 						error: 'Не указан ID здания',
 					});
 				}
-				return false;
+				return;
 			}
 
-			const result = this.gameService.upgradeBuilding(buildingId);
+			const result = this.gameService.upgradeBuilding(profileId, buildingId);
 
 			if (!result.success) {
 				if (!res.headersSent) {
 					res.status(400).json(result);
 				}
-				return false;
+				return;
 			}
 
 			if (req.headers['ws-request']) {
 				return result;
 			}
 
-			if (!res.headersSent) {
-				res.json({
-					success: true,
-					data: result,
-				});
-			}
+			res.json({
+				success: true,
+				data: result,
+			});
 
 			return result;
 		} catch (error) {
@@ -156,6 +178,9 @@ export class GameController {
 	// Удалить здание
 	public deleteBuilding = (req: Request, res: Response): any => {
 		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
 			const { buildingId } = req.body;
 
 			if (!buildingId) {
@@ -165,28 +190,26 @@ export class GameController {
 						error: 'Не указан ID здания',
 					});
 				}
-				return false;
+				return;
 			}
 
-			const result = this.gameService.deleteBuilding(buildingId);
+			const result = this.gameService.deleteBuilding(profileId, buildingId);
 
 			if (!result.success) {
 				if (!res.headersSent) {
 					res.status(400).json(result);
 				}
-				return false;
+				return;
 			}
 
 			if (req.headers['ws-request']) {
 				return result;
 			}
 
-			if (!res.headersSent) {
-				res.json({
-					success: true,
-					data: result,
-				});
-			}
+			res.json({
+				success: true,
+				data: result,
+			});
 
 			return result;
 		} catch (error) {
@@ -206,6 +229,9 @@ export class GameController {
 	// Завершить строительство
 	public completeBuilding = (req: Request, res: Response): any => {
 		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
 			const { buildingId } = req.body;
 
 			if (!buildingId) {
@@ -215,28 +241,26 @@ export class GameController {
 						error: 'Не указан ID здания',
 					});
 				}
-				return false;
+				return;
 			}
 
-			const result = this.gameService.completeBuilding(buildingId);
+			const result = this.gameService.completeBuilding(profileId, buildingId);
 
 			if (!result.success) {
 				if (!res.headersSent) {
 					res.status(400).json(result);
 				}
-				return false;
+				return;
 			}
 
 			if (req.headers['ws-request']) {
 				return result;
 			}
 
-			if (!res.headersSent) {
-				res.json({
-					success: true,
-					data: result,
-				});
-			}
+			res.json({
+				success: true,
+				data: result,
+			});
 
 			return result;
 		} catch (error) {
@@ -256,16 +280,19 @@ export class GameController {
 	// Обновить ресурсы
 	public updateResources = (req: Request, res: Response): any => {
 		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
 			const { type, amount } = req.body;
 
-			if (!type || amount === undefined || typeof amount !== 'number') {
+			if (!type || typeof amount !== 'number') {
 				if (!res.headersSent) {
 					res.status(400).json({
 						success: false,
 						error: 'Неверные параметры запроса',
 					});
 				}
-				return false;
+				return;
 			}
 
 			if (!Object.values(ResourceType).includes(type)) {
@@ -275,28 +302,26 @@ export class GameController {
 						error: 'Неверный тип ресурса',
 					});
 				}
-				return false;
+				return;
 			}
 
-			const result = this.gameService.updateResource(type, amount);
+			const result = this.gameService.updateResource(profileId, type, amount);
 
 			if (!result.success) {
 				if (!res.headersSent) {
 					res.status(400).json(result);
 				}
-				return false;
+				return;
 			}
 
 			if (req.headers['ws-request']) {
 				return result;
 			}
 
-			if (!res.headersSent) {
-				res.json({
-					success: true,
-					data: result,
-				});
-			}
+			res.json({
+				success: true,
+				data: result,
+			});
 
 			return result;
 		} catch (error) {

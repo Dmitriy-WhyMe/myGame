@@ -4,6 +4,7 @@ import { ResourceType } from './resources.types';
 export enum TypeBuilding {
 	'Extraction' = 'Extraction',
 	'Municipal' = 'Municipal',
+	'Main' = 'Main',
 	null = 'null',
 }
 
@@ -78,4 +79,18 @@ export interface MunicipalBuilding {
 		populationGrowth?: number; //Прирост населения
 	}[];
 	cellPosition?: number;
+}
+
+export interface IMainBuilding {
+	imageUrl: string;
+	maxLevel: number;
+	type: TypeBuilding.Main;
+	levels: {
+		level: number; // Уровень
+		upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
+		сonstructionСost: IConstructionСost; // Цена строительства/улучшения
+		capacity: number; //Сколько вмещает в себя
+		accommodatesPeople: number; //Вместимость жилища
+		populationGrowth: number; //Прирост населения
+	}[];
 }
