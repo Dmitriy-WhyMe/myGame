@@ -5,9 +5,10 @@ import { useEffect } from 'react';
 export type PeoplePayload =
   | number
   | {
-      count?: number; // свободные
+      count?: number; // свободные (уже учитывает workersOccupied + buildersOccupied на сервере)
       totalCount?: number; // всего
-      workersOccupied?: number; // занято рабочими
+      workersOccupied?: number; // занято рабочими (добыча)
+      buildersOccupied?: number; // ✅ занято строителями (стройка/улучшения)
       productionPerHour?: number;
       maxCapacity?: number;
     };
@@ -53,7 +54,6 @@ const getPeopleValue = (
   key: keyof NonNullable<Exclude<PeoplePayload, number>>,
 ): number => {
   if (isNumber(people)) {
-    // если вдруг сервер пришлёт просто число — считаем, что это totalCount
     if (key === 'totalCount' || key === 'count') return Math.floor(people);
     return 0;
   }
@@ -118,6 +118,7 @@ const applyPeopleToStore = (
   const total = getPeopleValue(game.people, 'totalCount');
   const free = getPeopleValue(game.people, 'count');
   const workers = getPeopleValue(game.people, 'workersOccupied');
+  const builders = getPeopleValue(game.people, 'buildersOccupied'); // ✅ NEW
 
   const perHour = getPeopleValue(game.people, 'productionPerHour');
   const max = getPeopleValue(game.people, 'maxCapacity');
@@ -126,6 +127,7 @@ const applyPeopleToStore = (
     total,
     free,
     workers,
+    builders,
 
     perHour,
     max,
@@ -141,6 +143,7 @@ export interface PeopleState {
   total: number;
   free: number;
   workers: number;
+  builders: number;
 
   perHour: number;
   max: number;
@@ -152,6 +155,7 @@ export interface PeopleState {
     total?: number;
     free?: number;
     workers?: number;
+    builders?: number;
     perHour?: number;
     max?: number;
   }) => void;
@@ -170,6 +174,7 @@ const usePeopleStore = create<PeopleState>((set) => ({
   total: 0,
   free: 0,
   workers: 0,
+  builders: 0,
 
   perHour: 0,
   max: 0,
@@ -177,11 +182,12 @@ const usePeopleStore = create<PeopleState>((set) => ({
   isLoading: true,
   lastUpdate: null,
 
-  setPeople: ({ total, free, workers, perHour, max }) =>
+  setPeople: ({ total, free, workers, builders, perHour, max }) =>
     set({
       total: total ?? 0,
       free: free ?? 0,
       workers: workers ?? 0,
+      builders: builders ?? 0,
 
       perHour: perHour ?? 0,
       max: max ?? 0,
@@ -254,10 +260,29 @@ export const usePeopleSync = () => {
 };
 
 export const usePeople = () => {
-  const { total, free, workers, perHour, max, isLoading, lastUpdate, getGameState } =
-    usePeopleStore();
+  const {
+    total,
+    free,
+    workers,
+    builders,
+    perHour,
+    max,
+    isLoading,
+    lastUpdate,
+    getGameState,
+  } = usePeopleStore();
 
-  return { total, free, workers, perHour, max, isLoading, lastUpdate, getGameState };
+  return {
+    total,
+    free,
+    workers,
+    builders,
+    perHour,
+    max,
+    isLoading,
+    lastUpdate,
+    getGameState,
+  };
 };
 
 export default usePeopleStore;

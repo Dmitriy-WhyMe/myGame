@@ -7,11 +7,12 @@ import { ResourceManager } from '../core/ResourceManager';
 import {
 	BuildingLocation,
 	PlayerBuilding,
-	TypeBuilding,
+	BuildingType,
 } from '../types/buildings.types';
 import { playerProfile } from '../types/playerProfile.types';
 import { ResourceType } from '../types/resources.types';
-import { MainBuilding } from '../data/buildings';
+import { mainBuilding } from '../data/buildings';
+import { getConstruction } from '../config/construction/loader';
 
 interface PlayerGameContext {
 	profile: playerProfile;
@@ -27,6 +28,10 @@ const MAIN_BUILDING_PLAYER_ID = 'main_building';
 export class GameService {
 	private profiles: Map<number, PlayerGameContext> = new Map();
 
+	private getConstructionConfig() {
+		return getConstruction();
+	}
+
 	public createProfile(profile: playerProfile): void {
 		if (this.profiles.has(profile.id)) return;
 
@@ -39,32 +44,49 @@ export class GameService {
 				? profile.possessions[0].mainBuildingLvl
 				: 1;
 
-		const mainBuilding: PlayerBuilding = {
+		const mainBuildingPb: PlayerBuilding = {
 			id: MAIN_BUILDING_PLAYER_ID,
 			buildingId: MAIN_BUILDING_TEMPLATE_ID,
 			level: initialMainLevel,
+			targetLevel: undefined,
 			isConstructing: false,
 			isQueued: false,
 			location: BuildingLocation.Main,
 			cellPosition: 0,
-			type: TypeBuilding.null,
+			type: BuildingType.Main,
 			lastCollected: Date.now(),
 			isNew: false,
 		};
 
-		const buildingManager = new BuildingManager([mainBuilding], {
-			canStartConstruction: (cost) => {
+		const buildingManager = new BuildingManager([mainBuildingPb], {
+			// ✅ сколько свободных жителей прямо сейчас
+			getFreeBuilders: () => populationManager.getFreePeople(),
+
+			// ✅ занять/освободить строителей
+			reserveBuilders: (count) => populationManager.reserveBuilders(count),
+			releaseBuilders: (count) => populationManager.releaseBuilders(count),
+
+			// ✅ проверяем ресурсы + базовую валидность
+			canStartConstruction: (cost, assignedBuilders) => {
+				// актуализируем производство перед проверкой
 				resourceManager.getAllResources();
 
 				const okResources = resourceManager.hasResourcesForConstruction(cost);
-				const okPeople = populationManager.hasPeopleForConstruction(
-					cost.population
-				);
-				return okResources && okPeople;
+
+				// если нужны строители — назначить хотя бы 1, иначе не стартуем
+				const required = cost.population ?? 0;
+				const okBuilders = required <= 0 ? true : assignedBuilders > 0;
+
+				return okResources && okBuilders;
 			},
-			onConstructionStart: (cost) => {
+
+			// ✅ старт: списать ресурсы и занять initial строителей
+			onConstructionStart: (cost, assignedBuilders) => {
 				resourceManager.deductResourcesForConstruction(cost);
-				populationManager.deductPeopleForConstruction(cost.population);
+
+				if (assignedBuilders > 0) {
+					populationManager.reserveBuilders(assignedBuilders);
+				}
 			},
 		});
 
@@ -97,7 +119,7 @@ export class GameService {
 	}
 
 	private getMainLevelData(level: number) {
-		return MainBuilding.levels.find((l) => l.level === level);
+		return mainBuilding.levels.find((l) => l.level === level);
 	}
 
 	private applyMainBuildingBonusesAbsolute(
@@ -107,7 +129,7 @@ export class GameService {
 		const levelData = this.getMainLevelData(level);
 		if (!levelData) return;
 
-		const nextCapacity = Math.max(0, levelData.capacity || 0);
+		const nextCapacity = Math.max(0, levelData.capacity ?? 0);
 		const delta = nextCapacity - ctx.mainBuildingCapacityApplied;
 
 		if (delta !== 0) {
@@ -116,8 +138,8 @@ export class GameService {
 		}
 
 		ctx.populationManager.setMainBuildingBonuses(
-			levelData.accommodatesPeople,
-			levelData.populationGrowth
+			levelData.accommodatesPeople ?? 0,
+			levelData.populationGrowth ?? 0
 		);
 	}
 
@@ -138,16 +160,15 @@ export class GameService {
 		if (!completed.length) return;
 
 		for (const info of completed) {
-			if (info.type !== TypeBuilding.Municipal) continue;
+			// Бонус складов (Municipal) применяем по capacity
+			if (info.type !== BuildingType.Municipal) continue;
 
 			const template = ctx.buildingManager.getBuildingTemplate(
 				info.buildingTemplateId
-			) as any;
-			if (!template?.levels?.length) continue;
-
-			const levelNew = template.levels.find(
-				(l: any) => l.level === info.newLevel
 			);
+			if (!template || template.type !== BuildingType.Municipal) continue;
+
+			const levelNew = template.levels.find((l) => l.level === info.newLevel);
 			const capNew = levelNew?.capacity;
 
 			if (typeof capNew !== 'number') continue;
@@ -158,13 +179,13 @@ export class GameService {
 				delta = capNew;
 			} else if (info.newLevel > info.prevLevel) {
 				const levelPrev = template.levels.find(
-					(l: any) => l.level === info.prevLevel
+					(l) => l.level === info.prevLevel
 				);
 				const capPrev = levelPrev?.capacity ?? 0;
 				delta = capNew - capPrev;
 			}
 
-			if (delta > 0) ctx.resourceManager.addCapacityAll(delta);
+			if (delta !== 0) ctx.resourceManager.addCapacityAll(delta);
 		}
 	}
 
@@ -300,7 +321,6 @@ export class GameService {
 	public deleteBuilding(profileId: number, buildingId: string): any {
 		const ctx = this.getContext(profileId);
 
-		// Для центрального здания единственное действие — "Улучшить"
 		if (buildingId === MAIN_BUILDING_PLAYER_ID) {
 			return {
 				success: false,
@@ -329,16 +349,17 @@ export class GameService {
 			};
 		}
 
-		if (building.type === TypeBuilding.Municipal) {
+		// если удаляем Municipal со storage capacity — откатываем capacityAll
+		if (building.type === BuildingType.Municipal) {
 			const template = ctx.buildingManager.getBuildingTemplate(
 				building.buildingId
-			) as any;
-			if (template?.levels?.length) {
+			);
+			if (template && template.type === BuildingType.Municipal) {
 				const levelData = template.levels.find(
-					(l: any) => l.level === building.level
+					(l) => l.level === building.level
 				);
 				const cap = levelData?.capacity;
-				if (typeof cap === 'number' && cap > 0) {
+				if (typeof cap === 'number' && cap !== 0) {
 					ctx.resourceManager.addCapacityAll(-cap);
 				}
 			}
@@ -425,12 +446,20 @@ export class GameService {
 		ctx.resourceManager.getAllResources();
 		ctx.buildingManager.processQueue();
 
+		// ✅ NEW: отдаём конфиг строительства, чтобы фронт считал время 1:1
+		const { constructionSpeedMultiplier, baseMaxParallelConstructions } =
+			this.getConstructionConfig();
+
 		return {
 			resources: ctx.resourceManager.getAllResources(),
 			people: ctx.populationManager.getPeople(),
 			buildings: ctx.buildingManager.getPlayerBuildings(),
 			mainBuildingLvl: currentMainLvl,
 			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
+			construction: {
+				speedMultiplier: constructionSpeedMultiplier,
+				maxParallel: baseMaxParallelConstructions,
+			},
 			timestamp: Date.now(),
 		};
 	}

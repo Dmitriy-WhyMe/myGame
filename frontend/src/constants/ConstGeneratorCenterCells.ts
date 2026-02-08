@@ -3,10 +3,10 @@ export type Axial = { q: number; r: number };
 export const isSameAxial = (a: Axial, b: Axial) => a.q === b.q && a.r === b.r;
 
 export const CENTRAL_BUILDING_AXIALS: Axial[] = [
-  { q: 1, r: 2 }, // между 15 и 19
-  { q: 0, r: 3 }, // между 13 и 1 (клетка 2)
-  { q: 1, r: 3 }, // между 13 и 1 (клетка 3)
-  { q: 0, r: 4 }, // между 9 и 2 (клетка 4)
+  { q: 1, r: 2 },
+  { q: 0, r: 3 },
+  { q: 1, r: 3 },
+  { q: 0, r: 4 },
 ];
 
 export const isCentralBuildingAxial = (pos: Axial) =>
@@ -17,7 +17,6 @@ export const isCentralBuildingAxial = (pos: Axial) =>
  * Add the rest of the cells (23..51/54) later.
  */
 export const CELL_AXIAL: Record<number, Axial> = {
-  // Your 1..22 mapping converted to axial
   1: { q: 2, r: 3 },
   2: { q: 1, r: 4 },
   3: { q: 2, r: 5 },
@@ -71,8 +70,6 @@ export const CELL_AXIAL: Record<number, Axial> = {
   49: { q: 3, r: 4 },
   50: { q: 4, r: 5 },
   51: { q: 5, r: 6 },
-
-  // TODO: add 23..51/54
 };
 
 export const axialKey = (q: number, r: number) => `${q},${r}`;

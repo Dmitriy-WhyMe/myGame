@@ -1,15 +1,16 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
-import { useModalStore, useBuildingsStore } from '@/store/stores';
+import { useModalStore, useBuildingsStore, usePeopleStore } from '@/store/stores';
 import { useResources } from '@/store/useResourcesStore';
 
 import { Button } from '@/components/ui/button/Button';
 
 import styles from './Improvements.module.sass';
 
-import { BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
+import { BuildingLevel, BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
 import { translateResource } from '@/helpers/translateResource';
+import { ResourceType } from '@/types/ResourceTypes';
 
 interface ImprovementsProps {
   CircularMenuContent: ICircularMenuContent;
@@ -21,6 +22,16 @@ type UpgradeMode = 'now' | 'queue';
 
 const toNeed = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+const formatDuration = (sec: number) => {
+  if (!Number.isFinite(sec) || sec < 0) return '—';
+  const total = Math.ceil(sec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m > 0 ? `${m}м ${s.toString().padStart(2, '0')}с` : `${s}с`;
+};
+
 const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const closeModal = useModalStore((s) => s.closeModal);
 
@@ -29,6 +40,12 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const buildings = useBuildingsStore((s) => s.buildings);
   const getBuildingFromCatalog = useBuildingsStore((s) => s.getBuildingFromCatalog);
   const getConstructionCost = useBuildingsStore((s) => s.getConstructionCost);
+
+  // ✅ NEW: берем speedMultiplier и free people
+  const constructionSpeedMultiplier = useBuildingsStore(
+    (s) => s.constructionSpeedMultiplier,
+  );
+  const freePeople = usePeopleStore((s) => s.free);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -48,11 +65,11 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   );
 
   const hasEnoughResources = useMemo(() => {
-    const needGold = toNeed(cost.gold);
-    const needWood = toNeed(cost.wood);
-    const needOre = toNeed(cost.ore);
+    const needGold = toNeed(cost[ResourceType.Gold]);
+    const needWood = toNeed(cost[ResourceType.Wood]);
+    const needOre = toNeed(cost[ResourceType.Ore]);
     return gold >= needGold && wood >= needWood && ore >= needOre;
-  }, [cost.gold, cost.wood, cost.ore, gold, wood, ore]);
+  }, [cost, gold, wood, ore]);
 
   const canUpgradeByLevel = useMemo(() => {
     if (!catalogBuilding) return false;
@@ -162,9 +179,9 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const renderCost = useMemo(() => {
     if (!catalogBuilding || !canUpgradeByLevel) return null;
 
-    const g = toNeed(cost.gold);
-    const w = toNeed(cost.wood);
-    const o = toNeed(cost.ore);
+    const g = toNeed(cost[ResourceType.Gold]);
+    const w = toNeed(cost[ResourceType.Wood]);
+    const o = toNeed(cost[ResourceType.Ore]);
 
     return (
       <p className={styles.info}>
@@ -174,10 +191,61 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         {o > 0 && <span>Камень: {o}</span>}
       </p>
     );
-  }, [catalogBuilding, canUpgradeByLevel, cost.gold, cost.wood, cost.ore]);
+  }, [catalogBuilding, canUpgradeByLevel, cost]);
+
+  const buildersInfo = useMemo(() => {
+    if (!catalogBuilding || !canUpgradeByLevel) return null;
+
+    const required = toNeed(cost.population);
+    if (required <= 0) return null;
+
+    const lvl = nextLevelData as BuildingLevel;
+
+    const baseSec =
+      (typeof lvl?.upgradeTimeSec === 'number' ? lvl.upgradeTimeSec : undefined) ?? 0;
+
+    const free = Math.max(0, freePeople || 0);
+    const willAssign = clamp(Math.floor(free), 0, Math.floor(required));
+
+    const speed =
+      typeof constructionSpeedMultiplier === 'number' && constructionSpeedMultiplier > 0
+        ? constructionSpeedMultiplier
+        : 1;
+
+    const totalWork = baseSec * required;
+    const timeSec =
+      willAssign > 0 ? totalWork / (willAssign * speed) : Number.POSITIVE_INFINITY;
+
+    const timeText =
+      willAssign > 0 ? formatDuration(timeSec) : 'Нет свободных строителей';
+
+    return (
+      <>
+        <p>
+          Строители: {willAssign} / {required}
+        </p>
+        <p>
+          Время улучшения: {timeText}{' '}
+          {willAssign > 0 && baseSec > 0 && (
+            <span>(Базовое: {formatDuration(baseSec)})</span>
+          )}
+        </p>
+      </>
+    );
+  }, [
+    catalogBuilding,
+    canUpgradeByLevel,
+    cost.population,
+    nextLevelData,
+    freePeople,
+    constructionSpeedMultiplier,
+  ]);
 
   const canShowNext = Boolean(canUpgradeByLevel && nextLevelData);
 
+  console.log(catalogBuilding);
+  console.log(CircularMenuContent.lvlBuilding);
+  console.log('test ' + catalogBuilding?.levels?.[currentLevel - 1]);
   return (
     <div className={styles.modal}>
       <h4>{title}</h4>
@@ -189,7 +257,11 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
             <div className={styles.infoUpdage}>
               <p>{'Размер склада: ' + prevLevelData?.capacity}</p>
               <p>{'Вместимость жилищ: ' + prevLevelData?.accommodatesPeople}</p>
-              <p>{'Прирост населения: ' + prevLevelData?.populationGrowth + ' в/час'}</p>
+              <p>
+                {'Прирост населения: ' +
+                  (prevLevelData as BuildingLevel)?.populationGrowth +
+                  ' в/час'}
+              </p>
             </div>
           </div>
 
@@ -215,7 +287,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
             <div className={styles.infoUpdage}>
               <p>
                 {translateResource(catalogBuilding.resource)}{' '}
-                {prevLevelData?.extractionSpeed} в/час
+                {prevLevelData?.extractionSpeedPerHour} в/час
               </p>
             </div>
           </div>
@@ -226,7 +298,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
               <div className={styles.infoUpdage}>
                 <p>
                   {translateResource(catalogBuilding.resource)}{' '}
-                  {nextLevelData?.extractionSpeed} в/час
+                  {nextLevelData?.extractionSpeedPerHour} в/час
                 </p>
               </div>
             </div>
@@ -277,6 +349,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
       )}
 
       {renderCost}
+      {buildersInfo}
 
       {buildError && <p className={styles.warning}>{buildError}</p>}
       {errorText && <p className={styles.warning}>{errorText}</p>}

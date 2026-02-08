@@ -1,30 +1,34 @@
 import { getVarsResource } from '../config/resource/loader';
 import {
-	Building,
+	ExtractionBuilding,
 	MunicipalBuilding,
-	IMainBuilding,
+	MainBuilding,
 	PlayerBuilding,
-	TypeBuilding,
+	BuildingType,
 } from '../types/buildings.types';
 
 export type PeopleState = {
-	count: number;
-	totalCount: number;
-	workersOccupied: number;
+	count: number; // свободные
+	totalCount: number; // всего
+
+	workersOccupied: number; // заняты в добыче
+	buildersOccupied: number; // ✅ заняты на стройках/улучшениях
 
 	productionPerHour: number;
 	maxCapacity: number;
 	lastUpdated: number;
 };
 
+type BuildingTemplate = ExtractionBuilding | MunicipalBuilding | MainBuilding;
+
 export class PopulationManager {
 	private people: PeopleState;
 	private productionInterval: NodeJS.Timeout | null = null;
 	private readonly UPDATE_INTERVAL = 1000;
-	private lastProductionUpdate: number = Date.now();
+	private lastProductionUpdate = Date.now();
 
-	private mainBuildingCapacityBonus: number = 0;
-	private mainBuildingGrowthBonus: number = 0;
+	private mainBuildingCapacityBonus = 0;
+	private mainBuildingGrowthBonus = 0;
 
 	constructor() {
 		this.people = this.initializePeople();
@@ -42,7 +46,9 @@ export class PopulationManager {
 		return {
 			count: resource.basePeople,
 			totalCount: resource.basePeople,
+
 			workersOccupied: 0,
+			buildersOccupied: 0, // ✅
 
 			productionPerHour: resource.basePeopleProductionPerHour,
 			maxCapacity: resource.basePeopleMaxCapacity,
@@ -79,7 +85,6 @@ export class PopulationManager {
 		}
 
 		this.recalcFreePeople();
-
 		this.people.lastUpdated = now;
 		this.lastProductionUpdate = now;
 	}
@@ -87,7 +92,9 @@ export class PopulationManager {
 	private recalcFreePeople(): void {
 		this.people.count = Math.max(
 			0,
-			this.people.totalCount - this.people.workersOccupied
+			this.people.totalCount -
+				this.people.workersOccupied -
+				this.people.buildersOccupied
 		);
 	}
 
@@ -96,11 +103,17 @@ export class PopulationManager {
 		return { ...this.people };
 	}
 
+	public getFreePeople(): number {
+		this.updateProduction();
+		return this.people.count;
+	}
+
 	public getPeopleCount(): number {
 		const now = Date.now();
 		const timePassedSeconds = (now - this.lastProductionUpdate) / 1000;
 
 		let predictedTotal = this.people.totalCount;
+
 		if (predictedTotal < this.people.maxCapacity && timePassedSeconds > 0) {
 			const productionPerSecond = this.people.productionPerHour / 3600;
 			const produced = productionPerSecond * timePassedSeconds;
@@ -110,9 +123,44 @@ export class PopulationManager {
 			);
 		}
 
-		return Math.max(0, predictedTotal - this.people.workersOccupied);
+		// ✅ учитывать и добычу, и строителей
+		return Math.max(
+			0,
+			predictedTotal -
+				this.people.workersOccupied -
+				this.people.buildersOccupied
+		);
 	}
 
+	// ✅ Builders reserve/release (строители не тратятся, а занимаются)
+	public canReserveBuilders(count: number): boolean {
+		if (!count || count <= 0) return true;
+		return this.getFreePeople() >= count;
+	}
+
+	public reserveBuilders(count: number): boolean {
+		if (!count || count <= 0) return true;
+		this.updateProduction();
+
+		if (this.people.count < count) return false;
+
+		this.people.buildersOccupied += count;
+		this.recalcFreePeople();
+		return true;
+	}
+
+	public releaseBuilders(count: number): void {
+		if (!count || count <= 0) return;
+		this.updateProduction();
+
+		this.people.buildersOccupied = Math.max(
+			0,
+			this.people.buildersOccupied - count
+		);
+		this.recalcFreePeople();
+	}
+
+	// ⚠️ Старые методы оставляем (если где-то нужны), но НЕ использовать их для строителей.
 	public hasPeopleForConstruction(populationCost?: number): boolean {
 		if (!populationCost || populationCost <= 0) return true;
 		this.updateProduction();
@@ -127,7 +175,6 @@ export class PopulationManager {
 
 	public updatePeople(amount: number): boolean {
 		this.updateProduction();
-
 		if (amount === 0) return true;
 
 		if (amount < 0) {
@@ -148,22 +195,19 @@ export class PopulationManager {
 
 	private calcBonusesFromBuildings(
 		playerBuildings: PlayerBuilding[],
-		getTemplate: (
-			id: number
-		) => Building | MunicipalBuilding | IMainBuilding | undefined
+		getTemplate: (id: number) => BuildingTemplate | undefined
 	): { capacityBonus: number; growthBonus: number } {
 		let capacityBonus = 0;
 		let growthBonus = 0;
 
 		for (const pb of playerBuildings) {
-			if (pb.isConstructing) continue;
-			if (pb.isQueued) continue;
-			if (pb.type !== TypeBuilding.Municipal) continue;
+			// Построено (даже если апгрейд/очередь) — бонусы есть.
+			// Новое (ещё строится/в очереди) — бонусов нет.
+			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
+			if (pb.type !== BuildingType.Municipal) continue;
 
-			const template = getTemplate(pb.buildingId) as
-				| MunicipalBuilding
-				| undefined;
-			if (!template?.levels?.length) continue;
+			const template = getTemplate(pb.buildingId);
+			if (!template || template.type !== BuildingType.Municipal) continue;
 
 			const levelData = template.levels.find((l) => l.level === pb.level);
 			if (!levelData) continue;
@@ -181,19 +225,16 @@ export class PopulationManager {
 
 	private calcWorkersFromBuildings(
 		playerBuildings: PlayerBuilding[],
-		getTemplate: (
-			id: number
-		) => Building | MunicipalBuilding | IMainBuilding | undefined
+		getTemplate: (id: number) => BuildingTemplate | undefined
 	): number {
 		let workers = 0;
 
 		for (const pb of playerBuildings) {
-			if (pb.isConstructing) continue;
-			if (pb.isQueued) continue;
-			if (pb.type !== TypeBuilding.Extraction) continue;
+			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
+			if (pb.type !== BuildingType.Extraction) continue;
 
-			const template = getTemplate(pb.buildingId) as Building | undefined;
-			if (!template?.levels?.length) continue;
+			const template = getTemplate(pb.buildingId);
+			if (!template || template.type !== BuildingType.Extraction) continue;
 
 			const levelData = template.levels.find((l) => l.level === pb.level);
 			if (!levelData) continue;
@@ -208,9 +249,7 @@ export class PopulationManager {
 
 	public syncWithBuildings(
 		playerBuildings: PlayerBuilding[],
-		getTemplate: (
-			id: number
-		) => Building | MunicipalBuilding | IMainBuilding | undefined
+		getTemplate: (id: number) => BuildingTemplate | undefined
 	): void {
 		this.updateProduction();
 
@@ -234,6 +273,7 @@ export class PopulationManager {
 				this.mainBuildingGrowthBonus
 		);
 
+		// ✅ добывающие здания занимают workersOccupied, строители учитываются отдельно (buildersOccupied)
 		this.people.workersOccupied = this.calcWorkersFromBuildings(
 			playerBuildings,
 			getTemplate

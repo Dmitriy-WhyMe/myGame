@@ -64,6 +64,17 @@ export interface IConstructionСost {
   gold: number;
 }
 
+export interface BuildingLevel {
+  level: number; // Уровень
+  upgradeTimeSec: number; // Время улучшения/первого строительства для уровня в секундах
+  extractionSpeedPerHour?: number; //Скорость добычи единиц в час
+  numberOfWorkers?: number; // Требуемое количество рабочих
+  constructionCost: IConstructionСost; // Цена строительства/улучшения
+  capacity?: number; //Вместимость склада
+  accommodatesPeople?: number; //Вместимость жилища
+  populationGrowth?: number; // Прирост жителей в час
+}
+
 export interface Building {
   id: number;
   title: string; // Название
@@ -72,31 +83,35 @@ export interface Building {
   resource?: ResourceType; // Ресурс
   buildingLocation: BuildingLocation; // Где можно строить в центре или в посёлке
   maxLevel: number; // Максимальный уровень
-  levels: Array<{
-    level: number; // Уровень
-    upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
-    extractionSpeed?: number; //Скорость добычи единиц в час
-    numberOfWorkers?: number; // Требуемое количество рабочих
-    сonstructionСost: IConstructionСost; // Цена строительства/улучшения
-    capacity?: number; //Вместимость склада
-    accommodatesPeople?: number; //Вместимость жилища
-    populationGrowth?: number; // Прирост жителей в час
-  }>;
+  levels: Array<BuildingLevel>;
 }
 
 export interface PlayerBuilding {
   id: string;
   buildingId: number; // ссылка на building.id
   level: number;
+
+  targetLevel?: number;
+
   isConstructing: boolean;
   constructionEndTime?: number; // timestamp когда закончится строительство
+
   location: BuildingLocation;
   lastCollected?: number; // время последнего сбора
   cellPosition: number;
   type: TypeBuilding; // Тип здания
+
   isQueued: boolean;
   queuePosition: number;
   isNew: boolean;
+
+  // ✅ NEW: динамическая стройка со строителями (workRemaining model)
+  constructionWorkersAssigned?: number; // сколько строителей сейчас занято
+  constructionRequiredBuilders?: number; // сколько нужно для 100%
+  constructionBaseTimeSec?: number; // базовое время при 100% строителей
+  constructionWorkRemainingSec?: number; // остаток работы (builder-seconds)
+  constructionLastUpdate?: number; // ts ms
+  constructionStartTime?: number; // ts ms
 }
 
 export interface IMainBuilding {

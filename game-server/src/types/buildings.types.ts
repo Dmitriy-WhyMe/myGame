@@ -1,96 +1,123 @@
 import { ResourceType } from './resources.types';
 
-// Перечень типов зданий
-export enum TypeBuilding {
-	'Extraction' = 'Extraction',
-	'Municipal' = 'Municipal',
-	'Main' = 'Main',
-	null = 'null',
+// Типы зданий
+export enum BuildingType {
+	Extraction = 'Extraction',
+	Municipal = 'Municipal',
+	Main = 'Main',
 }
 
+// Где можно строить
 export enum BuildingLocation {
-	'All' = 'All',
-	'Main' = 'Main',
-	'Township' = 'Township',
+	All = 'All',
+	Main = 'Main',
+	Township = 'Township',
 }
 
-export enum StatusBuilding {
-	'Сonstruction' = 'Сonstruction',
-	'Improvements' = 'Improvements',
+// Статус строительства/улучшения
+export enum BuildingStatus {
+	Construction = 'Construction',
+	Improvements = 'Improvements',
 }
 
-export interface IConstructionСost {
-	[ResourceType.Gold]?: number;
-	[ResourceType.Wood]?: number;
-	[ResourceType.Ore]?: number;
-	population?: number;
-}
+// Стоимость (ресурсы + население)
+export type ConstructionCost = Partial<Record<ResourceType, number>> & {
+	population?: number; // required builders for 100% speed
+};
 
-export interface BuildingLevel {
-	level: number; // Уровень
-	upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
-	extractionSpeed?: number; //Скорость добычи единиц в час
-	numberOfWorkers?: number; // Требуемое количество рабочих
-	сonstructionСost: IConstructionСost; // Цена строительства/улучшения
-}
-
-export interface Building {
-	id: number;
-	title: string; // Название
-	imageUrl: string;
-	type: TypeBuilding; // Тип здания
-	resource?: ResourceType; // Ресурс
-	buildingLocation: BuildingLocation; // Где можно строить в центре или в посёлке
-	maxLevel: number; // Максимальный уровень
-	levels: BuildingLevel[];
-	cellPosition?: number;
-}
-
-export interface PlayerBuilding {
-	id: string;
-	buildingId: number;
+// Базовые поля уровня (подходит всем)
+export interface BaseBuildingLevel {
 	level: number;
-	isConstructing: boolean; // активно строится (занимает слот)
-	isQueued?: boolean; // стоит в очереди
-	queuePosition?: number; // 1..N (посчитаем при выдаче state)
-	constructionEndTime?: number;
-	location: BuildingLocation;
-	lastCollected?: number;
-	cellPosition: number;
-	type: TypeBuilding;
-	isNew?: boolean;
-	targetLevel?: number;
+	upgradeTimeSec: number; // секунды (при 100% строителей)
+	constructionCost: ConstructionCost;
 }
 
-export interface MunicipalBuilding {
+// Уровни добывающих зданий
+export interface ExtractionBuildingLevel extends BaseBuildingLevel {
+	extractionSpeedPerHour?: number; // единиц/час
+	numberOfWorkers?: number;
+}
+
+// Уровни муниципальных/главного (часть полей опциональна)
+export interface CapacityBuildingLevel extends BaseBuildingLevel {
+	capacity?: number;
+	accommodatesPeople?: number;
+	populationGrowth?: number;
+}
+
+// Общая модель здания (generic по уровню)
+export interface Building<
+	TLevel extends BaseBuildingLevel = BaseBuildingLevel
+> {
 	id: number;
 	title: string;
 	imageUrl: string;
-	type: TypeBuilding.Municipal;
-	buildingLocation: BuildingLocation.Main;
+	type: BuildingType;
+	buildingLocation: BuildingLocation;
 	maxLevel: number;
-	levels: {
-		level: number; // Уровень
-		upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
-		сonstructionСost: IConstructionСost; // Цена строительства/улучшения
-
-		capacity?: number; //Сколько вмещает в себя
-		accommodatesPeople?: number; //Вместимость жилища
-		populationGrowth?: number; //Прирост населения
-	}[];
+	levels: TLevel[];
+	resource?: ResourceType;
 	cellPosition?: number;
 }
 
-export interface IMainBuilding {
-	imageUrl: string;
-	maxLevel: number;
-	type: TypeBuilding.Main;
-	levels: {
-		level: number; // Уровень
-		upgradeTime: number; // Время улучшения/первого строительства для уровня в секундах
-		сonstructionСost: IConstructionСost; // Цена строительства/улучшения
-		capacity: number; //Сколько вмещает в себя
-		accommodatesPeople: number; //Вместимость жилища
-		populationGrowth: number; //Прирост населения
-	}[];
+// Конкретные типы зданий
+export type ExtractionBuilding = Building<ExtractionBuildingLevel> & {
+	type: BuildingType.Extraction;
+	resource: ResourceType;
+};
+
+export type MunicipalBuilding = Building<CapacityBuildingLevel> & {
+	type: BuildingType.Municipal;
+	buildingLocation: BuildingLocation.Main;
+};
+
+export type MainBuilding = Omit<
+	Building<CapacityBuildingLevel>,
+	'id' | 'title' | 'buildingLocation'
+> & {
+	type: BuildingType.Main;
+	buildingLocation?: BuildingLocation.Main;
+};
+
+// Состояние здания у игрока
+export interface PlayerBuilding {
+	id: string;
+	buildingId: number;
+
+	level: number;
+	targetLevel?: number;
+
+	type: BuildingType;
+	location: BuildingLocation;
+
+	cellPosition: number;
+
+	isConstructing: boolean;
+	isQueued?: boolean;
+	queuePosition?: number; // 1..N
+	constructionEndTime?: number; // timestamp (ms)
+
+	// ====== Builders + dynamic time (workRemaining model) ======
+	// сколько строителей сейчас назначено (занято)
+	constructionWorkersAssigned?: number;
+
+	// сколько требуется для 100% скорости (из constructionCost.population)
+	constructionRequiredBuilders?: number;
+
+	// базовое время (sec) при required builders
+	constructionBaseTimeSec?: number;
+
+	// “объём работы”, который остался, в builder-seconds
+	// workTotal = baseTimeSec * requiredBuilders
+	constructionWorkRemainingSec?: number;
+
+	// последний момент, когда пересчитывали прогресс
+	constructionLastUpdate?: number; // timestamp (ms)
+
+	// для стабильной сортировки (FIFO) при распределении строителей
+	constructionStartTime?: number; // timestamp (ms)
+	// ==========================================================
+
+	lastCollected?: number;
+	isNew?: boolean;
 }

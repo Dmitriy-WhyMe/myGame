@@ -2,61 +2,31 @@
   "users": [
     {
       "id": 1,
-      "login": "231",
-      "password": "123",
+      "login": "321412",
+      "password": "3123",
       "race": "Human"
     },
     {
       "id": 2,
-      "login": "123",
-      "password": "123",
+      "login": "123123",
+      "password": "123123",
       "race": "Human"
     },
     {
       "id": 3,
-      "login": "werwe",
-      "password": "werwer",
+      "login": "3333333",
+      "password": "33333333333",
+      "race": "Human"
+    },
+    {
+      "id": 4,
+      "login": "222222",
+      "password": "3333333",
       "race": "Human"
     },
     {
       "id": 5,
-      "login": "ewrw",
-      "password": "werwer",
-      "race": "Human"
-    },
-    {
-      "id": 6,
-      "login": "123123123",
-      "password": "123123231",
-      "race": "Human"
-    },
-    {
-      "id": 7,
-      "login": "111111",
-      "password": "22222222",
-      "race": "Human"
-    },
-    {
-      "id": 8,
-      "login": "11111",
-      "password": "22222222",
-      "race": "Human"
-    },
-    {
-      "id": 9,
-      "login": "33333333",
-      "password": "222222",
-      "race": "Human"
-    },
-    {
-      "id": 10,
-      "login": "2222",
-      "password": "2333333333",
-      "race": "Human"
-    },
-    {
-      "id": 11,
-      "login": "231123",
+      "login": "231",
       "password": "123123",
       "race": "Human"
     }

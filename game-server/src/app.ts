@@ -94,6 +94,7 @@ class App {
 				count: resource.basePeople,
 				totalCount: resource.basePeople,
 				workersOccupied: 0,
+				buildersOccupied: 0,
 				productionPerHour: resource.basePeopleProductionPerHour,
 				maxCapacity: resource.basePeopleMaxCapacity,
 				lastUpdated: now,

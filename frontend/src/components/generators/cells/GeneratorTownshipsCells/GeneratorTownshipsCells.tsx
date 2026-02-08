@@ -13,6 +13,8 @@ const cellStructure = {
 
 const TOTAL_CELLS = 32;
 
+const structureKeys = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as const;
+
 export function GeneratorTownshipsCells(): JSX.Element {
   const cellsTownship = useBuildingsStore((s) => s.cells.Township);
   const getBuildingAtCell = useBuildingsStore((s) => s.getBuildingAtCell);
@@ -48,24 +50,24 @@ export function GeneratorTownshipsCells(): JSX.Element {
   return (
     <div className={styles.container}>
       {chunks.map((chunk, chunkIndex) => {
-        const rows: React.ReactNode[] = [];
+        const structureKey = structureKeys[chunkIndex];
+        const rowStructure = cellStructure[structureKey];
+
         let cellCounter = 0;
 
-        const structureKey = Object.keys(cellStructure)[chunkIndex];
-        const rowStructure = cellStructure[structureKey as keyof typeof cellStructure];
-
-        rowStructure.forEach((count, rowIndex) => {
+        const rows = rowStructure.map((count, rowIndex) => {
           const cellsInRow = chunk.slice(cellCounter, cellCounter + count);
+          cellCounter += count;
 
-          rows.push(
+          return (
             <div
               key={`row-${chunkIndex}-${rowIndex}`}
               className={`${styles.cellRow} ${styles[`row-${rowIndex}`]}`}
             >
               {cellsInRow.map((cellData) => (
                 <RhombusCell
-                  key={cellData.numberCell}
-                  type={'township'}
+                  key={`cell-${chunkIndex}-${cellData.numberCell}`}
+                  type="township"
                   number={cellData.numberCell}
                   idBuilding={cellData.idBuilding ?? 0}
                   lvlBuilding={cellData.lvlBuilding ?? 0}
@@ -73,10 +75,8 @@ export function GeneratorTownshipsCells(): JSX.Element {
                   status={cellData.status ?? null}
                 />
               ))}
-            </div>,
+            </div>
           );
-
-          cellCounter += count;
         });
 
         const chunkClass = classNames(styles.chunk, {

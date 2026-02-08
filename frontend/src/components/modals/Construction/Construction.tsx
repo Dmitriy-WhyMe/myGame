@@ -6,6 +6,7 @@ import {
   useQueueConstructionImprovementsStore,
   useResourcesStore,
   useBuildingsStore,
+  usePeopleStore,
 } from '@/store/stores';
 import { ConstructionCost } from '@/store/useBuildingsStore';
 
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/button/Button';
 
 import styles from './Construction.module.sass';
 
-import { BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
+import { BuildingLevel, BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
 interface IConstructionProps {
@@ -25,12 +26,30 @@ const EMPTY_COST: ConstructionCost = {};
 
 const toNeed = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+const formatDuration = (sec: number) => {
+  if (!Number.isFinite(sec) || sec < 0) return '—';
+  const total = Math.ceil(sec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m > 0 ? `${m}м ${s.toString().padStart(2, '0')}с` : `${s}с`;
+};
+
 const Construction = ({ number, type }: IConstructionProps) => {
   const closeModal = useModalStore((s) => s.closeModal);
   const syncWithBackend = useQueueConstructionImprovementsStore((s) => s.syncWithBackend);
 
   const { gold, wood, ore, constructBuilding } = useResourcesStore();
-  const { getCatalogByType, getConstructionCost, mainBuildingLvl } = useBuildingsStore();
+  const {
+    getCatalogByType,
+    getConstructionCost,
+    mainBuildingLvl,
+    constructionSpeedMultiplier,
+  } = useBuildingsStore();
+
+  // ✅ свободные жители
+  const freePeople = usePeopleStore((s) => s.free);
 
   const { activeTab, setActiveTab } = useTabs<TypeBuilding>(TypeBuilding.Extraction);
 
@@ -67,9 +86,9 @@ const Construction = ({ number, type }: IConstructionProps) => {
   const canBuildInCell = type === 'center' || type === 'township';
 
   const hasEnoughResources = useMemo(() => {
-    const needGold = toNeed(constructionCost[ResourceType.Gold] ?? constructionCost.gold);
-    const needWood = toNeed(constructionCost[ResourceType.Wood] ?? constructionCost.wood);
-    const needOre = toNeed(constructionCost[ResourceType.Ore] ?? constructionCost.ore);
+    const needGold = toNeed(constructionCost[ResourceType.Gold]);
+    const needWood = toNeed(constructionCost[ResourceType.Wood]);
+    const needOre = toNeed(constructionCost[ResourceType.Ore]);
     return gold >= needGold && wood >= needWood && ore >= needOre;
   }, [constructionCost, gold, wood, ore]);
 
@@ -115,9 +134,9 @@ const Construction = ({ number, type }: IConstructionProps) => {
   ]);
 
   const renderCost = useMemo(() => {
-    const g = toNeed(constructionCost.gold);
-    const w = toNeed(constructionCost.wood);
-    const o = toNeed(constructionCost.ore);
+    const g = toNeed(constructionCost[ResourceType.Gold]);
+    const w = toNeed(constructionCost[ResourceType.Wood]);
+    const o = toNeed(constructionCost[ResourceType.Ore]);
 
     return (
       <p>
@@ -127,7 +146,54 @@ const Construction = ({ number, type }: IConstructionProps) => {
         {o > 0 && <span>Камень: {o}</span>}
       </p>
     );
-  }, [constructionCost.gold, constructionCost.wood, constructionCost.ore]);
+  }, [constructionCost]);
+
+  const buildersInfo = useMemo(() => {
+    const required = toNeed(constructionCost.population);
+    if (!activeBuilding || required <= 0) return null;
+
+    const lvl1 =
+      activeBuilding.levels?.find((l: BuildingLevel) => l?.level === 1) ??
+      activeBuilding.levels?.[0];
+
+    const baseSec =
+      (typeof lvl1?.upgradeTimeSec === 'number' ? lvl1.upgradeTimeSec : undefined) ?? 0;
+
+    const free = Math.max(0, freePeople || 0);
+    const willAssign = clamp(Math.floor(free), 0, Math.floor(required));
+
+    const speed =
+      typeof constructionSpeedMultiplier === 'number' && constructionSpeedMultiplier > 0
+        ? constructionSpeedMultiplier
+        : 1;
+
+    const totalWork = baseSec * required;
+
+    const timeSec =
+      willAssign > 0 ? totalWork / (willAssign * speed) : Number.POSITIVE_INFINITY;
+
+    const timeText =
+      willAssign > 0 ? formatDuration(timeSec) : 'Нет свободных строителей';
+
+    return (
+      <>
+        <p>
+          Строители: {willAssign} / {required}
+        </p>
+        <p>
+          Время строительства: {timeText}{' '}
+          {willAssign > 0 && baseSec > 0 && (
+            <span>(Базовая: {formatDuration(baseSec)})</span>
+          )}
+        </p>
+      </>
+    );
+  }, [
+    activeBuilding,
+    constructionCost.population,
+    freePeople,
+    constructionSpeedMultiplier,
+  ]);
 
   return (
     <>
@@ -166,6 +232,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
         </div>
 
         {renderCost}
+        {buildersInfo}
 
         <div className={styles.btns}>
           <Button type="small" onClick={construct} disabled={isBuildDisabled}>

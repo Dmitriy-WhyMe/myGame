@@ -5,8 +5,9 @@ import useBuildingsStore, { useBuildings } from '@/store/useBuildingsStore';
 import {
   cellCountsAll,
   isCentralBuildingAxial,
+  AXIAL_TO_CELL,
+  axialKey,
 } from '@/constants/ConstGeneratorCenterCells';
-import { AXIAL_TO_CELL, axialKey } from '@/constants/ConstGeneratorCenterCells';
 import styles from './GeneratorCenterCells.module.sass';
 
 type HexBounds = {
@@ -55,18 +56,20 @@ export function GeneratorCenterCells(): JSX.Element {
       <CentralBuilding />
 
       {rValues.map((r) => (
-        <div key={r} className={`${styles.row} ${styles[`row-${r}`] ?? ''}`}>
+        <div key={`r-${r}`} className={`${styles.row} ${styles[`row-${r}`] ?? ''}`}>
           {qValues.map((q) => {
+            const posKey = axialKey(q, r);
+
             if (isCentralBuildingAxial({ q, r })) {
-              return <RhombusCell key={`cb-${q}-${r}`} type="empty" status={null} />;
+              return <RhombusCell key={`cb-${posKey}`} type="empty" status={null} />;
             }
 
-            const posKey = axialKey(q, r);
             const cellNumber = AXIAL_TO_CELL[posKey];
 
+            // Нет клетки в этой позиции (пустота)
             if (!cellNumber) {
               return (
-                <div key={posKey} className={styles.hideCell}>
+                <div key={`emptywrap-${posKey}`} className={styles.hideCell}>
                   <RhombusCell type="empty" status={null} />
                 </div>
               );
@@ -75,13 +78,8 @@ export function GeneratorCenterCells(): JSX.Element {
             // Locked
             if (cellNumber > unlockedCount) {
               return (
-                <div className={styles.hideCell}>
-                  <RhombusCell
-                    key={cellNumber}
-                    type="empty" // или "locked"
-                    number={cellNumber}
-                    status={null}
-                  />
+                <div key={`lockedwrap-${posKey}`} className={styles.hideCell}>
+                  <RhombusCell type="empty" number={cellNumber} status={null} />
                 </div>
               );
             }
@@ -90,7 +88,7 @@ export function GeneratorCenterCells(): JSX.Element {
 
             return (
               <RhombusCell
-                key={cellNumber}
+                key={`cell-${posKey}`}
                 type="center"
                 number={cellNumber}
                 idBuilding={cellData?.idBuilding ?? 0}

@@ -29,16 +29,24 @@ interface UsersFileSchema {
 function ensureUsersFile(): void {
 	if (!fs.existsSync(USERS_FILE)) {
 		const empty: UsersFileSchema = { users: [] };
+		fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
 		fs.writeFileSync(USERS_FILE, JSON.stringify(empty, null, 2));
 	}
 }
 
 function loadUsers(): UsersFileSchema {
 	ensureUsersFile();
-	return JSON.parse(fs.readFileSync(USERS_FILE, 'utf-8'));
+	try {
+		const parsed = JSON.parse(fs.readFileSync(USERS_FILE, 'utf-8'));
+		if (!parsed || !Array.isArray(parsed.users)) return { users: [] };
+		return parsed as UsersFileSchema;
+	} catch {
+		return { users: [] };
+	}
 }
 
 function saveUsers(data: UsersFileSchema) {
+	ensureUsersFile();
 	fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2));
 }
 
@@ -47,10 +55,66 @@ function getNextUserId(data: UsersFileSchema): number {
 	return Math.max(...data.users.map((u) => u.id)) + 1;
 }
 
-export function createAuthController(gameService: GameService) {
+function buildDefaultPossession(title: string): Possession {
 	const now = Date.now();
 	const { resource } = getVarsResource();
 
+	return {
+		id: 1,
+		title: title || 'Поселение',
+		type: TypePossession.Ownership,
+		numberOfCells: 51,
+		mainBuildingLvl: 1,
+		teraine: Teraine.Forest,
+		buildings: [],
+		people: {
+			count: resource.basePeople,
+			totalCount: resource.basePeople,
+			workersOccupied: 0,
+			// ✅ FIX: добавили для строителей
+			buildersOccupied: 0,
+			productionPerHour: resource.basePeopleProductionPerHour,
+			maxCapacity: resource.basePeopleMaxCapacity,
+			lastUpdated: now,
+		},
+		resources: {
+			ore: {
+				count: resource.baseOre,
+				productionPerHour: resource.baseOreProductionPerHour,
+				maxCapacity: 0,
+				lastUpdated: now,
+			},
+			gold: {
+				count: resource.baseGold,
+				productionPerHour: resource.baseGoldProductionPerHour,
+				maxCapacity: 0,
+				lastUpdated: now,
+			},
+			wood: {
+				count: resource.baseWood,
+				productionPerHour: resource.baseWoodProductionPerHour,
+				maxCapacity: 0,
+				lastUpdated: now,
+			},
+		},
+	};
+}
+
+function buildDefaultProfile(
+	userId: number,
+	race: PlayerRace,
+	title: string
+): playerProfile {
+	return {
+		id: userId,
+		race,
+		rating: 0,
+		availableBuildings: [],
+		possessions: [buildDefaultPossession(title)],
+	};
+}
+
+export function createAuthController(gameService: GameService) {
 	const register = (req: Request, res: Response): any => {
 		try {
 			const { login, password, race, title } = req.body as any;
@@ -77,51 +141,7 @@ export function createAuthController(gameService: GameService) {
 				userId += 1;
 			}
 
-			const possession: Possession = {
-				id: 1,
-				title: 'Поселение',
-				type: TypePossession.Ownership,
-				numberOfCells: 51,
-				mainBuildingLvl: 1,
-				teraine: Teraine.Forest,
-				buildings: [],
-				people: {
-					count: resource.basePeople,
-					totalCount: resource.basePeople,
-					workersOccupied: 0,
-					productionPerHour: resource.basePeopleProductionPerHour,
-					maxCapacity: resource.basePeopleMaxCapacity,
-					lastUpdated: now,
-				},
-				resources: {
-					ore: {
-						count: resource.baseOre,
-						productionPerHour: resource.baseOreProductionPerHour,
-						maxCapacity: 0,
-						lastUpdated: now,
-					},
-					gold: {
-						count: resource.baseGold,
-						productionPerHour: resource.baseGoldProductionPerHour,
-						maxCapacity: 0,
-						lastUpdated: now,
-					},
-					wood: {
-						count: resource.baseWood,
-						productionPerHour: resource.baseWoodProductionPerHour,
-						maxCapacity: 0,
-						lastUpdated: now,
-					},
-				},
-			};
-
-			const profile: playerProfile = {
-				id: userId,
-				race,
-				rating: 0,
-				availableBuildings: [],
-				possessions: [possession],
-			};
+			const profile = buildDefaultProfile(userId, race, title);
 
 			gameService.createProfile(profile);
 
@@ -135,7 +155,7 @@ export function createAuthController(gameService: GameService) {
 		}
 	};
 
-	const login = (req: Request, res: Response): any => {
+	const loginHandler = (req: Request, res: Response): any => {
 		try {
 			const { login, password } = req.body as any;
 
@@ -159,52 +179,9 @@ export function createAuthController(gameService: GameService) {
 			let profile = gameService.getProfile(user.id);
 
 			if (!profile) {
-				const possession: Possession = {
-					id: 1,
-					title: 'Поселение',
-					type: TypePossession.Ownership,
-					numberOfCells: 51,
-					mainBuildingLvl: 1,
-					teraine: Teraine.Forest,
-					buildings: [],
-					people: {
-						count: resource.basePeople,
-						totalCount: resource.basePeople,
-						workersOccupied: 0,
-						productionPerHour: resource.basePeopleProductionPerHour,
-						maxCapacity: resource.basePeopleMaxCapacity,
-						lastUpdated: now,
-					},
-					resources: {
-						ore: {
-							count: resource.baseOre,
-							productionPerHour: resource.baseOreProductionPerHour,
-							maxCapacity: 0,
-							lastUpdated: now,
-						},
-						gold: {
-							count: resource.baseGold,
-							productionPerHour: resource.baseGoldProductionPerHour,
-							maxCapacity: 0,
-							lastUpdated: now,
-						},
-						wood: {
-							count: resource.baseWood,
-							productionPerHour: resource.baseWoodProductionPerHour,
-							maxCapacity: 0,
-							lastUpdated: now,
-						},
-					},
-				};
-
-				profile = {
-					id: user.id,
-					race: user.race,
-					rating: 0,
-					availableBuildings: [],
-					possessions: [possession],
-				};
-
+				// title тут можно хранить/доставать из users.json при желании,
+				// пока ставим дефолт.
+				profile = buildDefaultProfile(user.id, user.race, 'Поселение');
 				gameService.createProfile(profile);
 			}
 
@@ -250,5 +227,5 @@ export function createAuthController(gameService: GameService) {
 		}
 	};
 
-	return { register, login, deleteProfile };
+	return { register, login: loginHandler, deleteProfile };
 }

@@ -9,7 +9,7 @@ import {
   TypeBuilding,
   TypeResourceCell,
   BuildingLocation,
-  IConstructionСost,
+  BuildingLevel,
 } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
@@ -36,17 +36,20 @@ interface CellsState {
 interface BuildingsStoreState {
   buildings: PlayerBuilding[];
   catalog: Building[];
-
   mainBuildingLvl: number;
-
+  constructionSpeedMultiplier: number;
+  maxParallelConstructions: number;
   cells: CellsState;
-
   isLoading: boolean;
   lastUpdate: number | null;
 
   setBuildings: (buildings: PlayerBuilding[]) => void;
   setCatalog: (catalog: Building[]) => void;
   setMainBuildingLvl: (lvl: number) => void;
+  setConstructionConfig: (cfg: {
+    speedMultiplier?: number;
+    maxParallel?: number;
+  }) => void;
   setLoading: (loading: boolean) => void;
   setLastUpdate: (timestamp: number) => void;
 
@@ -96,23 +99,16 @@ const hasKey = <K extends string>(
 const isNumber = (v: unknown): v is number => typeof v === 'number';
 const isString = (v: unknown): v is string => typeof v === 'string';
 
-// FIX: добавили BuildingLocation.All
 const isBuildingLocation = (v: unknown): v is BuildingLocation =>
   v === BuildingLocation.All ||
   v === BuildingLocation.Main ||
   v === BuildingLocation.Township;
 
-// FIX: пропускаем все реальные типы зданий, включая Main/Municipal
 const isTypeBuilding = (v: unknown): v is TypeBuilding =>
   v === TypeBuilding.Extraction ||
   v === TypeBuilding.Municipal ||
   v === TypeBuilding.Main ||
   v === TypeBuilding.null;
-
-const isConstructionCostLike = (v: unknown): v is IConstructionСost => {
-  if (!isObject(v)) return false;
-  return isNumber(v.gold) && isNumber(v.wood) && isNumber(v.ore);
-};
 
 const extractError = (payload: unknown): string | null => {
   if (!isObject(payload)) return null;
@@ -135,8 +131,8 @@ const extractGameState = (payload: unknown): BuildingsStateData | null => {
 
 type BuildingLevelLike = {
   level: number;
-  upgradeTime: number;
-  сonstructionСost: unknown;
+  upgradeTimeSec: number;
+  constructionCost: unknown;
   extractionSpeed?: number;
   numberOfWorkers?: number;
 };
@@ -144,9 +140,8 @@ type BuildingLevelLike = {
 const isBuildingLevelLike = (v: unknown): v is BuildingLevelLike => {
   if (!isObject(v)) return false;
   if (!isNumber(v.level)) return false;
-  if (!isNumber(v.upgradeTime)) return false;
-  if (!hasKey(v, 'сonstructionСost')) return false;
-
+  if (!isNumber(v.upgradeTimeSec)) return false;
+  if (!hasKey(v, 'constructionCost')) return false;
   return true;
 };
 
@@ -176,19 +171,13 @@ const normalizeCost = (raw: unknown): ConstructionCost => {
 
   const out: ConstructionCost = {};
 
-  if (isConstructionCostLike(raw)) {
-    out[ResourceType.Gold] = raw.gold;
-    out[ResourceType.Wood] = raw.wood;
-    out[ResourceType.Ore] = raw.ore;
-  } else {
-    const g = raw[ResourceType.Gold];
-    const w = raw[ResourceType.Wood];
-    const o = raw[ResourceType.Ore];
+  const g = raw[ResourceType.Gold] ?? raw.gold;
+  const w = raw[ResourceType.Wood] ?? raw.wood;
+  const o = raw[ResourceType.Ore] ?? raw.ore;
 
-    if (isNumber(g)) out[ResourceType.Gold] = g;
-    if (isNumber(w)) out[ResourceType.Wood] = w;
-    if (isNumber(o)) out[ResourceType.Ore] = o;
-  }
+  if (isNumber(g)) out[ResourceType.Gold] = g;
+  if (isNumber(w)) out[ResourceType.Wood] = w;
+  if (isNumber(o)) out[ResourceType.Ore] = o;
 
   const pop = raw.population;
   if (isNumber(pop)) out.population = pop;
@@ -304,6 +293,8 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
   buildings: [],
   catalog: [],
   mainBuildingLvl: 1,
+  constructionSpeedMultiplier: 1,
+  maxParallelConstructions: 1,
   cells: initialCellsState(),
 
   isLoading: true,
@@ -316,6 +307,17 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
 
   setCatalog: (catalog) => set({ catalog }),
   setMainBuildingLvl: (lvl) => set({ mainBuildingLvl: lvl }),
+  setConstructionConfig: (cfg) =>
+    set((state) => ({
+      constructionSpeedMultiplier:
+        typeof cfg.speedMultiplier === 'number' && Number.isFinite(cfg.speedMultiplier)
+          ? cfg.speedMultiplier
+          : state.constructionSpeedMultiplier,
+      maxParallelConstructions:
+        typeof cfg.maxParallel === 'number' && Number.isFinite(cfg.maxParallel)
+          ? Math.max(1, Math.floor(cfg.maxParallel))
+          : state.maxParallelConstructions,
+    })),
   setLoading: (loading) => set({ isLoading: loading }),
   setLastUpdate: (timestamp) => set({ lastUpdate: timestamp }),
 
@@ -499,10 +501,10 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
     const b = get().catalog.find((x) => x.id === buildingId);
     if (!b) return {};
 
-    const lvl = b.levels?.find((l) => l.level === targetLevel);
+    const lvl = b.levels?.find((l: BuildingLevel) => l?.level === targetLevel);
     if (!lvl) return {};
 
-    return normalizeCost(lvl.сonstructionСost);
+    return normalizeCost(lvl.constructionCost);
   },
 }));
 
@@ -529,8 +531,6 @@ export const useBuildingsSync = () => {
       if (Array.isArray(gameData.buildings)) {
         setBuildings(gameData.buildings);
       }
-
-      console.log('WS mainBuildingLvl:', gameData.mainBuildingLvl);
 
       if (typeof gameData.mainBuildingLvl === 'number') {
         setMainBuildingLvl(gameData.mainBuildingLvl);
@@ -576,7 +576,8 @@ export const useBuildings = () => {
     isLoading,
     lastUpdate,
     mainBuildingLvl,
-
+    constructionSpeedMultiplier,
+    maxParallelConstructions,
     initializeCells,
     buildingConstruction,
     buildingImprovements,
@@ -596,7 +597,8 @@ export const useBuildings = () => {
     isLoading,
     lastUpdate,
     mainBuildingLvl,
-
+    constructionSpeedMultiplier,
+    maxParallelConstructions,
     initializeCells,
     buildingConstruction,
     buildingImprovements,

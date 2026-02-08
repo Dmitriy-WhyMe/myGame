@@ -255,7 +255,7 @@ const applyBuildingsToBuildingsStore = async (game: GameStateData) => {
     !game.availableBuildings &&
     !game.buildingsCatalog &&
     !game.catalog &&
-    typeof (game as any).mainBuildingLvl !== 'number'
+    typeof game.mainBuildingLvl !== 'number'
   )
     return;
 
@@ -272,8 +272,8 @@ const applyBuildingsToBuildingsStore = async (game: GameStateData) => {
       store.syncCellsWithBackend?.(game.buildings);
     }
 
-    if (typeof (game as any).mainBuildingLvl === 'number') {
-      store.setMainBuildingLvl?.((game as any).mainBuildingLvl);
+    if (typeof game.mainBuildingLvl === 'number') {
+      store.setMainBuildingLvl?.(game.mainBuildingLvl);
     }
 
     const rawCatalog =
