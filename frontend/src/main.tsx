@@ -4,6 +4,7 @@ import StartPage from './pages/StartPage/StartPage';
 import GameApp from './App';
 import AuthLayout from './router/AuthLayout';
 import GuestLayout from './router/GuestLayout';
+import MapGenerator from './components/pages/mapGenerator/mapGenerator';
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
@@ -11,6 +12,10 @@ createRoot(document.getElementById('root')!).render(
       {/* guest zone */}
       <Route element={<GuestLayout />}>
         <Route path="/" element={<StartPage />} />
+      </Route>
+
+      <Route element={<GuestLayout />}>
+        <Route path="/mapGenerator" element={<MapGenerator />} />
       </Route>
 
       {/* auth zone */}
