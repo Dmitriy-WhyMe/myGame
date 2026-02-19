@@ -1,0 +1,192 @@
+import type express from 'express';
+import fs from 'fs';
+import path from 'path';
+
+import {
+	PlayerRace,
+	TypePossession,
+	Teraine,
+	playerProfile,
+} from '../types/playerProfile.types';
+
+/**
+ * ====== Paths ======
+ */
+const MAP_FILE = path.resolve(__dirname, '..', 'data', 'map_70x20.json');
+const USERS_FILE = path.resolve(__dirname, '..', 'data', 'users.json');
+const PROFILES_FILE = path.resolve(__dirname, '..', 'data', 'profiles.json');
+
+/**
+ * ====== Map types ======
+ */
+interface MapMeta {
+	bigWidth: number;
+	bigHeight: number;
+}
+
+interface MapSubCell {
+	innerIndex: number;
+	terrain: string;
+	cellsCount: number;
+}
+
+interface MapBigCell {
+	key: string;
+	x?: number;
+	y?: number;
+	subCells: MapSubCell[];
+}
+
+interface MapData {
+	meta: MapMeta;
+	map: MapBigCell[];
+}
+
+/**
+ * ====== Settlement marker ======
+ */
+interface SettlementMarker {
+	profileId: number;
+	login: string;
+	possessionId: number;
+	title: string;
+	race: PlayerRace;
+	type: TypePossession;
+	mainBuildingLvl: number;
+	numberOfCells: number;
+	terrain: Teraine;
+	cellKey: string;
+}
+
+type EnrichedMapSubCell = MapSubCell & { settlements: SettlementMarker[] };
+type EnrichedMapBigCell = Omit<MapBigCell, 'subCells'> & {
+	subCells: EnrichedMapSubCell[];
+};
+
+type EnrichedMapData = Omit<MapData, 'map'> & {
+	map: EnrichedMapBigCell[];
+};
+
+/**
+ * ====== Safe loaders ======
+ */
+function loadJSONSafe<T>(filePath: string, fallback: T): T {
+	try {
+		if (!fs.existsSync(filePath)) return fallback;
+		const raw = fs.readFileSync(filePath, 'utf-8');
+		return JSON.parse(raw) as T;
+	} catch {
+		return fallback;
+	}
+}
+
+function loadMap(): MapData | null {
+	return loadJSONSafe<MapData | null>(MAP_FILE, null);
+}
+
+function loadUsers(): Array<{ id: number; login: string; race: PlayerRace }> {
+	const data = loadJSONSafe<{ users?: unknown }>(USERS_FILE, {});
+	if (!Array.isArray(data.users)) return [];
+
+	return data.users.filter(
+		(u): u is { id: number; login: string; race: PlayerRace } =>
+			typeof u?.id === 'number' &&
+			typeof u?.login === 'string' &&
+			typeof u?.race === 'string'
+	);
+}
+
+function loadProfiles(): playerProfile[] {
+	const data = loadJSONSafe<{ profiles?: unknown }>(PROFILES_FILE, {});
+	if (!Array.isArray(data.profiles)) return [];
+	return data.profiles as playerProfile[];
+}
+
+/**
+ * ====== Enrichment ======
+ */
+function buildUserIndex(
+	users: Array<{ id: number; login: string; race: PlayerRace }>
+): Map<number, { login: string; race: PlayerRace }> {
+	const index = new Map<number, { login: string; race: PlayerRace }>();
+	for (const u of users) {
+		index.set(u.id, { login: u.login, race: u.race });
+	}
+	return index;
+}
+
+function enrichMapWithSettlements(
+	mapData: MapData,
+	profiles: playerProfile[],
+	users: Array<{ id: number; login: string; race: PlayerRace }>
+): EnrichedMapData {
+	const userIndex = buildUserIndex(users);
+
+	const settlementsByCellKey = new Map<string, SettlementMarker[]>();
+
+	for (const profile of profiles) {
+		const userInfo = userIndex.get(profile.id);
+
+		const login = userInfo?.login ?? `user_${profile.id}`;
+		const race = profile.race ?? userInfo?.race ?? PlayerRace.Knights;
+
+		for (const possession of profile.possessions ?? []) {
+			if (!possession.cellKey) continue;
+
+			const marker: SettlementMarker = {
+				profileId: profile.id,
+				login,
+				possessionId: possession.id,
+				title: possession.title,
+				race,
+				type: possession.type,
+				mainBuildingLvl: possession.mainBuildingLvl,
+				numberOfCells: possession.numberOfCells,
+				terrain: possession.teraine,
+				cellKey: possession.cellKey,
+			};
+
+			const list = settlementsByCellKey.get(possession.cellKey);
+			if (list) list.push(marker);
+			else settlementsByCellKey.set(possession.cellKey, [marker]);
+		}
+	}
+
+	return {
+		meta: mapData.meta,
+		map: mapData.map.map((bigCell) => ({
+			...bigCell,
+			subCells: bigCell.subCells.map((subCell) => {
+				const fullCellKey = `${bigCell.key}-${subCell.innerIndex}`;
+				return {
+					...subCell,
+					settlements: settlementsByCellKey.get(fullCellKey) ?? [],
+				};
+			}),
+		})),
+	};
+}
+
+/**
+ * ====== Route registration ======
+ */
+export function registerMapRoutes(app: express.Application) {
+	app.get('/api/map', (_req, res) => {
+		const mapData = loadMap();
+
+		if (!mapData) {
+			return res.status(404).json({
+				success: false,
+				error: 'Карта не найдена или повреждена',
+				timestamp: new Date().toISOString(),
+			});
+		}
+
+		const profiles = loadProfiles();
+		const users = loadUsers();
+
+		const enriched = enrichMapWithSettlements(mapData, profiles, users);
+
+		return res.json(enriched);
+	});
+}

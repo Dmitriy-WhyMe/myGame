@@ -1,17 +1,8 @@
 import { create } from 'zustand';
 import { wsService } from '@/services/wsService';
-import { Building } from '@/types/GlobalTypes';
-import { PlayerRace, Possession } from '@/types/playerProfileTypes';
+import { PlayerRace, PlayerProfile } from '@/types/PlayerProfileTypes';
 
 type AuthStatus = 'idle' | 'loading' | 'error' | 'success';
-
-interface PlayerProfile {
-  id: number;
-  race: PlayerRace;
-  rating: number;
-  availableBuildings: Building[];
-  possessions: Possession[];
-}
 
 interface AuthState {
   status: AuthStatus;
@@ -79,30 +70,41 @@ function clearProfileFromStorage() {
   } catch {}
 }
 
-async function postJson<T>(url: string, body: any): Promise<T> {
+type ApiEnvelope<T> =
+  | T
+  | { success: true; data: T }
+  | { success: false; error?: string; message?: string };
+
+async function postJson<TResponse, TBody = unknown>(
+  url: string,
+  body: TBody,
+): Promise<TResponse> {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 
-  const json = await res.json().catch(() => null);
+  const json: ApiEnvelope<TResponse> | null = await res.json().catch(() => null);
 
   if (!res.ok) {
-    const msg = json?.error || json?.message || 'Request failed';
+    const msg =
+      json && typeof json === 'object' && ('error' in json || 'message' in json)
+        ? (json as any).error || (json as any).message
+        : 'Request failed';
     throw new Error(msg);
   }
 
-  // поддержка обёртки { success, data, error }
   if (json && typeof json === 'object' && 'success' in json) {
-    if (!json.success) throw new Error(json.error || 'Request failed');
-    return json.data as T;
+    if (!json.success) throw new Error(json.error || json.message || 'Request failed');
+    return json.data;
   }
 
-  return json as T;
+  return json as TResponse;
 }
 
 const initialProfile = readProfileFromStorage();
+let authListenersInitialized = false;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   status: initialProfile ? 'success' : 'idle',
@@ -110,7 +112,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   loginValue: '',
   passwordValue: '',
-  raceValue: 'Human',
+  raceValue: PlayerRace.Knights,
   settlementTitleValue: '',
 
   profile: initialProfile,
@@ -127,23 +129,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       loginValue: '',
       passwordValue: '',
-      raceValue: 'Human',
+      raceValue: PlayerRace.Knights,
       settlementTitleValue: '',
     }),
 
   initWsListeners: () => {
-    // чтобы не вешать подписки повторно
-    if ((wsService as any).__authListenersInitialized) return;
-    (wsService as any).__authListenersInitialized = true;
+    if (authListenersInitialized) return;
+    authListenersInitialized = true;
 
-    wsService.onConnectionChange((connected) => {
+    wsService.onConnectionChange((connected: boolean) => {
       set({ isWsConnected: connected });
-
-      // ВАЖНО: wsService сам делает reconnect.
-      // Нам здесь не нужно дополнительно пытаться connect().
     });
 
-    // если профиль есть из localStorage — пробуем подключиться
     const p = get().profile;
     if (p?.id) {
       set({ activeProfileId: p.id });

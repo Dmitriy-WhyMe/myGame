@@ -17,21 +17,46 @@ game-server/
 │   │
 │   ├── api/
 |   │   └── controllers/            # REST API эндпоинты
-│   │       └── GameController.ts
+│   │       ├── GameController.ts
+│   │       └── AuthController.ts
+│   │
+│   ├── routes/                     
+│   │   ├── index.ts
+│   │   ├── health.routes.ts
+│   │   ├── map.routes.ts
+│   │   ├── game.routes.ts
+│   │   └── auth.routes.ts
+│   │
+│   ├── middleware/                     
+│   │   └── index.ts
+│   │
+│   ├── domain/                     
+│   │   └── profile.ensure.ts
 │   │
 │   ├── types/                      # Типы TypeScript
 │   │   ├── resources.types.ts
-│   │   └── buildings.types.ts 
+│   │   ├── buildings.types.ts 
+│   │   └── playerProfile.types.ts
 │   │
 │   ├── core/                       # Ядро игры
 │   │   ├── ResourceManager.ts      # Управление ресурсами
-│   │   └── BuildingManager.ts      # Управление зданиями
+│   │   ├── BuildingManager.ts      # Управление зданиями
+│   │   └── PopulationManager.ts    # Управление населением
 │   │
 │   ├── services/                   # Сервисы
-│   │   └── GameService.ts          # Основной сервис игры
+│   │   ├── GameService.ts          # Основной сервис игры
+│   │   └── MapService.ts           # Для расселения игроков после регистрации
 │   │
 │   ├── data/                       # Данные и конфигурация
 │   │   └── buildings.ts            # Конфиги зданий
+│   │
+│   ├── ws/                       
+│   │   ├── index.ts
+│   │   └── protocol.ts
+│   │
+│   ├── storage/                       
+│   │   ├── profiles.store.ts
+│   │   └── users.store.ts
 │   │
 │   ├── app.ts                      # Конфигурация Express
 │   └── server.ts                   # Точка входа

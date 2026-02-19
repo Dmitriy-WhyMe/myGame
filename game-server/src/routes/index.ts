@@ -1,26 +1,52 @@
+// src/routes/index.ts
 import express from 'express';
-import { GameController } from '../api/controllers/GameController';
-import { GameService } from '../services/GameService';
+import path from 'path';
 
-const router = express.Router();
+import { registerGameRoutes } from './game.routes';
+import { registerAuthRoutes } from './auth.routes';
+import { registerHealthRoutes } from './health.routes';
 
-const gameService = new GameService();
-const gameController = new GameController(gameService);
+import type { GameService } from '../services/GameService';
+import type { GameController } from '../api/controllers/GameController';
+import type { createAuthController } from '../api/controllers/AuthController';
+import { registerMapRoutes } from './map.routes';
+import { ProfileController } from '../api/controllers/ProfileController';
+import { registerProfileRoutes } from './profile.routes';
 
-// Все маршруты через единый контроллер
-router.get('/game/state', gameController.getGameState);
-router.post('/game/buildings/construct', gameController.constructBuilding);
-router.post('/game/buildings/upgrade', gameController.upgradeBuilding);
-router.post('/game/buildings/complete', gameController.completeBuilding);
-router.post('/game/resources/update', gameController.updateResources);
+type Deps = {
+	gameService: GameService;
+	gameController: GameController;
+	authController: ReturnType<typeof createAuthController>;
+};
 
-// Можно добавить отдельные эндпоинты для удобства
-router.get('/resources', (req, res) => {
-	gameController.getGameState(req, res);
-});
+export function registerRoutes(app: express.Application, deps: Deps) {
+	// удобно: сохранить зависимости
+	app.locals.gameService = deps.gameService;
 
-router.get('/buildings', (req, res) => {
-	gameController.getGameState(req, res);
-});
+	app.get('/', (_req, res) => {
+		res.json({
+			message: '🎮 Game Server API',
+			timestamp: new Date().toISOString(),
+		});
+	});
 
-export default router;
+	registerHealthRoutes(app);
+	registerAuthRoutes(app, deps.authController);
+	registerMapRoutes(app);
+	registerGameRoutes(app, deps.gameController);
+
+	// static
+	app.use(express.static(path.join(__dirname, '../../public')));
+
+	// 404
+	app.use('*', (req, res) => {
+		res.status(404).json({
+			error: 'Маршрут не найден',
+			path: req.originalUrl,
+			timestamp: new Date().toISOString(),
+		});
+	});
+
+	const profileController = new ProfileController(deps.gameService);
+	registerProfileRoutes(app, profileController);
+}

@@ -1,29 +1,41 @@
 import App from './app';
 
-// Создание экземпляра приложения
 const app = new App();
-
-// Запускаем сервер
 const server = app.start();
 
-// Обработка сигналов завершения работы
-const gracefulShutdown = async () => {
-	console.log('\n🛑 Начало graceful shutdown...');
-	await app.gracefulShutdown();
-};
+let isShuttingDown = false;
 
-process.on('SIGTERM', gracefulShutdown);
-process.on('SIGINT', gracefulShutdown);
+async function gracefulShutdown(signal?: string) {
+	if (isShuttingDown) return;
+	isShuttingDown = true;
 
-// Обработка необработанных ошибок
+	if (signal) console.log(`\n📞 Получен ${signal}`);
+	console.log('🛑 Начало graceful shutdown...');
+
+	try {
+		await new Promise<void>((resolve, reject) => {
+			server.close((err) => (err ? reject(err) : resolve()));
+		});
+
+		console.log('✅ HTTP сервер корректно остановлен');
+		process.exit(0);
+	} catch (error) {
+		console.error('❌ Ошибка при graceful shutdown:', error);
+		process.exit(1);
+	}
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 process.on('unhandledRejection', (reason, promise) => {
-	console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+	console.error('❌ Unhandled Rejection at:', promise);
+	console.error('Reason:', reason);
 });
 
 process.on('uncaughtException', (error) => {
-	console.error('Uncaught Exception:', error);
-	setTimeout(() => process.exit(1), 1000);
+	console.error('❌ Uncaught Exception:', error);
+	gracefulShutdown('uncaughtException');
 });
 
-// Экспортируем для тестов или других модулей
 export { server, app };

@@ -7,9 +7,6 @@ import { useAuthStore } from './store/useAuthStore';
 function App() {
   useAuthStore.getState().initWsListeners();
 
-  const profile = useAuthStore((s) => s.profile);
-
-  console.log(profile);
   return (
     <MainLayout type="Advanced">
       <MainScreen />

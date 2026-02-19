@@ -2,7 +2,7 @@ import { PeoplePayload } from '@/store/usePeopleStore';
 import { Building } from './GlobalTypes';
 import { Resources } from './ResourceTypes';
 
-export interface playerProfile {
+export interface PlayerProfile {
   id: number;
   race: PlayerRace;
   rating: number;
@@ -11,22 +11,24 @@ export interface playerProfile {
 }
 
 export enum PlayerRace {
-  'Knights' = 'Knights',
-  'Elves' = 'Elves',
+  Knights = 'Knights',
+  Elves = 'Elves',
 }
 
 export enum Teraine {
-  'Forest' = 'Forest',
-  'Desert' = 'Desert',
+  Forest = 'Forest',
+  Desert = 'Desert',
 }
 
 export enum TypePossession {
-  'Ownership' = 'Ownership',
+  Ownership = 'Ownership',
 }
 
 export interface Possession {
   id: number;
   type: TypePossession;
+  active: boolean;
+  cellKey: string;
   title: string;
   numberOfCells: number;
   mainBuildingLvl: number;

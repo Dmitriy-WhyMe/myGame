@@ -1,20 +1,20 @@
-import React from 'react';
 import FullScreenLayout from './FullScreenLayout';
 import AdvancedLayout from './AdvancedLayout';
 
 import '@/SASS/style.sass';
 
-export interface LayoutProps {
-	children: React.ReactNode;
-	type?: 'FullScreen' | 'Advanced';
-}
+type LayoutProps = {
+  children: React.ReactNode;
+  type?: 'FullScreen' | 'Advanced';
+  page?: 'Map';
+};
 
-const MainLayout: React.FC<LayoutProps> = ({ children, type }) => {
-	return type === 'FullScreen' ? (
-		<FullScreenLayout children={children} />
-	) : (
-		<AdvancedLayout children={children} />
-	);
+const MainLayout = ({ children, type, page }: LayoutProps) => {
+  return type === 'FullScreen' ? (
+    <FullScreenLayout children={children} />
+  ) : (
+    <AdvancedLayout children={children} page={page} />
+  );
 };
 
 export default MainLayout;

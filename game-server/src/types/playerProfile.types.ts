@@ -18,6 +18,8 @@ export enum PlayerRace {
 export enum Teraine {
 	'Forest' = 'Forest',
 	'Desert' = 'Desert',
+	'Mountains' = 'Mountains',
+	'Dead Land' = 'Dead Land',
 }
 
 export enum TypePossession {
@@ -27,6 +29,7 @@ export enum TypePossession {
 export interface Possession {
 	id: number;
 	title: string;
+	active: boolean; //Активное поселение
 	type: TypePossession;
 	numberOfCells: number;
 	mainBuildingLvl: number;
@@ -34,4 +37,5 @@ export interface Possession {
 	buildings: (Building | MunicipalBuilding)[];
 	people: PeopleState;
 	resources: PlayerResources;
+	cellKey: string;
 }

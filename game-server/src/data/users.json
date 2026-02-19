@@ -2,33 +2,81 @@
   "users": [
     {
       "id": 1,
-      "login": "321412",
-      "password": "3123",
-      "race": "Human"
+      "login": "test5",
+      "password": "test5",
+      "race": "Orc"
     },
     {
       "id": 2,
-      "login": "123123",
-      "password": "123123",
+      "login": "test54",
+      "password": "test52",
       "race": "Human"
     },
     {
       "id": 3,
-      "login": "3333333",
-      "password": "33333333333",
-      "race": "Human"
+      "login": "teeaet",
+      "password": "teeaet",
+      "race": "Elf"
     },
     {
       "id": 4,
-      "login": "222222",
-      "password": "3333333",
+      "login": "еуцец",
+      "password": "еуцец",
       "race": "Human"
     },
     {
       "id": 5,
-      "login": "231",
-      "password": "123123",
+      "login": "цукецук",
+      "password": "цукецук",
       "race": "Human"
+    },
+    {
+      "id": 6,
+      "login": "Новый Пользователь",
+      "password": "еукец",
+      "race": "Elf"
+    },
+    {
+      "id": 7,
+      "login": "кцукцу",
+      "password": "цукцук",
+      "race": "Orc"
+    },
+    {
+      "id": 8,
+      "login": "Новый пользователь 2",
+      "password": "еуцкуц",
+      "race": "Elf"
+    },
+    {
+      "id": 9,
+      "login": "Тестовый игрок 2",
+      "password": "пкауепук",
+      "race": "Elf"
+    },
+    {
+      "id": 10,
+      "login": "testLogin",
+      "password": "123123",
+      "race": "Orc"
+    },
+    {
+      "id": 11,
+      "login": "312",
+      "password": "123123",
+      "race": "Knights"
+    },
+    {
+      "id": 12,
+      "login": "21312",
+      "password": "123123",
+      "race": "Knights"
+    },
+    {
+      "id": 13,
+      "login": "rew",
+      "password": "werwer",
+      "race": "Knights"
     }
   ]
 }

@@ -1,0 +1,61 @@
+@use '@/SASS/blocks/vars' as *
+
+.mainScreen
+    height: 100%
+    max-height: calc( 100vh - $footerHeight )
+    display: flex
+    justify-content: center
+    align-items: center
+    min-width: 100vw
+    padding-top: 20px
+    padding-bottom: 20px
+
+.globalMap
+    max-width: 1680px
+    margin: 0 auto
+    width: 100%
+
+    &__Header
+        display: flex
+        align-items: baseline
+        justify-content: center
+        gap: 12px
+        flex-wrap: wrap
+
+    &__Grid
+        margin-top: 40px
+    &__Cell
+        background: red
+        border-bottom: 1px solid rgba(255,255,255,0.1)
+        border-right: 1px solid rgba(255,255,255,0.1)
+        position: relative
+        height: 90px
+
+        &__Number
+            font-size: 30px
+            font-weight: 800
+            position: absolute
+            top: 4px
+            left: 4px
+
+        &__Count
+            position: absolute
+            left: 0
+            right: 0
+            bottom: 0
+            top: 0
+            margin: auto
+            font-size: 20px
+            display: flex
+            align-items: center
+            justify-content: center
+            font-weight: 700
+
+.smallMap
+    border: 1px solid rgba(0,0,0,0.2)
+    border-radius: 12px
+    padding: 10px
+    background: rgba(0,0,0,0.03)
+    margin: 0 auto
+    margin-top: 20px
+    max-width: fit-content

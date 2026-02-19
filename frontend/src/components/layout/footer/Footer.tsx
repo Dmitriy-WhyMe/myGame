@@ -1,8 +1,12 @@
 import { useAuthStore, useSettingsStore } from '@/store/stores';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import styles from './Footer.module.sass';
 
-const Footer = () => {
+type FooterProps = {
+  page?: 'Map';
+};
+
+const Footer = ({ page }: FooterProps) => {
   const { species, speciesChange } = useSettingsStore();
 
   const navigate = useNavigate();
@@ -20,7 +24,11 @@ const Footer = () => {
           <button>Сообщения</button>
           <button>Миссии</button>
           <button>Наука</button>
-          <button>Глобальная карта</button>
+          {page === 'Map' ? (
+            <Link to="/game">Вернуться в замок</Link>
+          ) : (
+            <Link to="/globalMap">Глобальная карта</Link>
+          )}
         </div>
 
         <div className={styles.settingsBtns}>

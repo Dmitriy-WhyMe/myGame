@@ -1,0 +1,22 @@
+// src/routes/game.routes.ts
+import type express from 'express';
+import type { GameController } from '../api/controllers/GameController';
+
+export function registerGameRoutes(
+	app: express.Application,
+	gameController: GameController
+) {
+	app.get('/api/game/state', (req, res) => {
+		(req as any).body = (req as any).body || {};
+		if (typeof (req.query as any).profileId !== 'undefined') {
+			(req as any).body.profileId = Number((req.query as any).profileId);
+		}
+		return gameController.getGameState(req as any, res as any);
+	});
+
+	app.post('/api/game/buildings/construct', gameController.constructBuilding);
+	app.post('/api/game/buildings/upgrade', gameController.upgradeBuilding);
+	app.post('/api/game/buildings/delete', gameController.deleteBuilding);
+	app.post('/api/game/buildings/complete', gameController.completeBuilding);
+	app.post('/api/game/resources/update', gameController.updateResources);
+}

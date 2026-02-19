@@ -1,9 +1,8 @@
-// AuthController.ts
-
 import fs from 'fs';
 import path from 'path';
 import { Request, Response } from 'express';
 import { GameService } from '../../services/GameService';
+import { CellAssignment, MapService } from '../../services/MapService';
 import {
 	PlayerRace,
 	Possession,
@@ -14,6 +13,7 @@ import {
 import { getVarsResource } from '../../config/resource/loader';
 
 const USERS_FILE = path.resolve(__dirname, '../../data/users.json');
+const PROFILES_FILE = path.resolve(__dirname, '../../data/profiles.json');
 
 interface UserAuthData {
 	id: number;
@@ -24,6 +24,27 @@ interface UserAuthData {
 
 interface UsersFileSchema {
 	users: UserAuthData[];
+}
+
+interface ProfilesFileSchema {
+	profiles: playerProfile[];
+}
+
+interface RegisterBody {
+	login: string;
+	password: string;
+	race: PlayerRace;
+	title: string;
+}
+
+interface LoginBody {
+	login: string;
+	password: string;
+}
+
+interface DeleteProfileBody {
+	login: string;
+	password: string;
 }
 
 function ensureUsersFile(): void {
@@ -50,28 +71,66 @@ function saveUsers(data: UsersFileSchema) {
 	fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2));
 }
 
+function ensureProfilesFile(): void {
+	if (!fs.existsSync(PROFILES_FILE)) {
+		const empty: ProfilesFileSchema = { profiles: [] };
+		fs.mkdirSync(path.dirname(PROFILES_FILE), { recursive: true });
+		fs.writeFileSync(PROFILES_FILE, JSON.stringify(empty, null, 2));
+	}
+}
+
+function loadProfiles(): ProfilesFileSchema {
+	ensureProfilesFile();
+	try {
+		const parsed = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf-8'));
+		if (!parsed || !Array.isArray(parsed.profiles)) return { profiles: [] };
+		return parsed as ProfilesFileSchema;
+	} catch {
+		return { profiles: [] };
+	}
+}
+
+function saveProfiles(data: ProfilesFileSchema): void {
+	ensureProfilesFile();
+	fs.writeFileSync(PROFILES_FILE, JSON.stringify(data, null, 2));
+}
+
+function upsertProfile(profile: playerProfile): void {
+	const data = loadProfiles();
+	const idx = data.profiles.findIndex((p) => p.id === profile.id);
+	if (idx === -1) data.profiles.push(profile);
+	else data.profiles[idx] = profile;
+	saveProfiles(data);
+}
+
 function getNextUserId(data: UsersFileSchema): number {
 	if (!data.users.length) return 1;
 	return Math.max(...data.users.map((u) => u.id)) + 1;
 }
 
-function buildDefaultPossession(title: string): Possession {
+function buildDefaultPossession(
+	title: string,
+	cellData: CellAssignment
+): Possession {
 	const now = Date.now();
 	const { resource } = getVarsResource();
+	const terrainEnum =
+		Teraine[cellData.terrain as keyof typeof Teraine] || Teraine.Forest;
 
 	return {
 		id: 1,
 		title: title || 'Поселение',
+		active: true,
 		type: TypePossession.Ownership,
-		numberOfCells: 51,
+		numberOfCells: cellData.cellsCount,
 		mainBuildingLvl: 1,
-		teraine: Teraine.Forest,
+		teraine: terrainEnum,
 		buildings: [],
+		cellKey: cellData.key,
 		people: {
 			count: resource.basePeople,
 			totalCount: resource.basePeople,
 			workersOccupied: 0,
-			// ✅ FIX: добавили для строителей
 			buildersOccupied: 0,
 			productionPerHour: resource.basePeopleProductionPerHour,
 			maxCapacity: resource.basePeopleMaxCapacity,
@@ -100,24 +159,50 @@ function buildDefaultPossession(title: string): Possession {
 	};
 }
 
+function normalizePossessionsActive(profile: playerProfile): boolean {
+	const possessions = profile.possessions;
+	if (!Array.isArray(possessions) || possessions.length === 0) return false;
+
+	let activeIndex = possessions.findIndex((p) => p.active === true);
+	if (activeIndex < 0) activeIndex = 0;
+
+	let changed = false;
+	for (let i = 0; i < possessions.length; i += 1) {
+		const next = i === activeIndex;
+		if (possessions[i].active !== next) {
+			possessions[i].active = next;
+			changed = true;
+		}
+	}
+
+	return changed;
+}
+
 function buildDefaultProfile(
 	userId: number,
 	race: PlayerRace,
-	title: string
+	title: string,
+	cellData: CellAssignment
 ): playerProfile {
 	return {
 		id: userId,
 		race,
 		rating: 0,
 		availableBuildings: [],
-		possessions: [buildDefaultPossession(title)],
+		possessions: [buildDefaultPossession(title, cellData)],
 	};
 }
 
 export function createAuthController(gameService: GameService) {
-	const register = (req: Request, res: Response): any => {
+	const mapService = new MapService();
+
+	const register = (req: Request, res: Response): Response => {
 		try {
-			const { login, password, race, title } = req.body as any;
+			const body = req.body as Partial<RegisterBody>;
+			const login = body.login;
+			const password = body.password;
+			const race = body.race;
+			const title = body.title;
 
 			if (!login || !password || !race || !title) {
 				return res
@@ -135,17 +220,32 @@ export function createAuthController(gameService: GameService) {
 
 			let userId = getNextUserId(data);
 
-			// ВАЖНО: если сервер уже держит в памяти профиль с таким id,
-			// то createProfile ничего не сделает, и ты увидишь старые здания.
 			while (gameService.getProfile(userId)) {
 				userId += 1;
 			}
 
-			const profile = buildDefaultProfile(userId, race, title);
+			const cellData = mapService.assignCell();
+			if (!cellData) {
+				return res
+					.status(500)
+					.json({ success: false, error: 'No available cells on map' });
+			}
+
+			while (gameService.getProfile(userId)) {
+				userId += 1;
+			}
+
+			const profile = buildDefaultProfile(userId, race, title, cellData);
 
 			gameService.createProfile(profile);
+			upsertProfile(profile);
 
-			data.users.push({ id: userId, login, password, race });
+			data.users.push({
+				id: userId,
+				login,
+				password,
+				race,
+			});
 			saveUsers(data);
 
 			return res.json({ success: true, data: profile });
@@ -155,9 +255,11 @@ export function createAuthController(gameService: GameService) {
 		}
 	};
 
-	const loginHandler = (req: Request, res: Response): any => {
+	const loginHandler = (req: Request, res: Response): Response => {
 		try {
-			const { login, password } = req.body as any;
+			const body = req.body as Partial<LoginBody>;
+			const login = body.login;
+			const password = body.password;
 
 			if (!login || !password) {
 				return res
@@ -179,22 +281,50 @@ export function createAuthController(gameService: GameService) {
 			let profile = gameService.getProfile(user.id);
 
 			if (!profile) {
-				// title тут можно хранить/доставать из users.json при желании,
-				// пока ставим дефолт.
-				profile = buildDefaultProfile(user.id, user.race, 'Поселение');
-				gameService.createProfile(profile);
+				const profilesDb = loadProfiles();
+				const stored = profilesDb.profiles.find((p) => p.id === user.id);
+
+				if (stored) {
+					profile = stored;
+					gameService.createProfile(profile);
+				} else {
+					const cellData = mapService.assignCell();
+					if (!cellData) {
+						return res
+							.status(500)
+							.json({ success: false, error: 'No available cells on map' });
+					}
+					profile = buildDefaultProfile(
+						user.id,
+						user.race,
+						'Поселение',
+						cellData
+					);
+					gameService.createProfile(profile);
+					upsertProfile(profile);
+				}
 			}
 
-			return res.json({ success: true, data: profile });
+			if (profile) {
+				const changed = normalizePossessionsActive(profile);
+				if (changed) upsertProfile(profile);
+			}
+
+			return res.json({
+				success: true,
+				data: profile,
+			});
 		} catch (e) {
 			console.error('login error:', e);
 			return res.status(500).json({ success: false, error: 'Login failed' });
 		}
 	};
 
-	const deleteProfile = (req: Request, res: Response): any => {
+	const deleteProfile = (req: Request, res: Response): Response => {
 		try {
-			const { login, password } = req.body as any;
+			const body = req.body as Partial<DeleteProfileBody>;
+			const login = body.login;
+			const password = body.password;
 
 			if (!login || !password) {
 				return res
@@ -216,6 +346,11 @@ export function createAuthController(gameService: GameService) {
 			const user = data.users[index];
 
 			gameService.removeProfile(user.id);
+
+			// Удаляем профиль из хранилища профилей
+			const profilesDb = loadProfiles();
+			profilesDb.profiles = profilesDb.profiles.filter((p) => p.id !== user.id);
+			saveProfiles(profilesDb);
 
 			data.users.splice(index, 1);
 			saveUsers(data);

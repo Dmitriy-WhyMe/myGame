@@ -1,15 +1,20 @@
 import Footer from './footer/Footer';
 import Header from './header/Header';
-import { LayoutProps } from './MainLayout';
 
-const AdvancedLayout: React.FC<LayoutProps> = ({ children }) => {
-	return (
-		<>
-			<Header />
-			{children}
-			<Footer />
-		</>
-	);
+type AdvancedLayoutProps = {
+  children: React.ReactNode;
+  type?: 'FullScreen' | 'Advanced';
+  page?: 'Map';
+};
+
+const AdvancedLayout = ({ children, page }: AdvancedLayoutProps) => {
+  return (
+    <>
+      {page !== 'Map' && <Header />}
+      {children}
+      <Footer page={page} />
+    </>
+  );
 };
 
 export default AdvancedLayout;

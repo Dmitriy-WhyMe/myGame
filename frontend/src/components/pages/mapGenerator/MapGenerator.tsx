@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 
-type Terrain = 'Леса' | 'Пустыня' | 'Горы' | 'Мёртвая земля';
+type Terrain = 'Forest' | 'Desert' | 'Mountains' | 'Dead Land';
 
 type SubCell = {
   key: string; // "X-Y-i" (1-based)
@@ -27,7 +27,9 @@ const SUB_ROWS = 7;
 
 const MINI_CELL_PX = 10;
 
-const TERRAINS: Terrain[] = ['Леса', 'Пустыня', 'Горы', 'Мёртвая земля'];
+const MAX_PLAYERS_IN_CELL = 8;
+
+const TERRAINS: Terrain[] = ['Forest', 'Desert', 'Mountains', 'Dead Land'];
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -223,7 +225,7 @@ function generateSubCells(bigX: number, bigY: number): SubCell[] {
   });
 
   // 2) выбираем ровно 8 индексов, которые НЕ соприкасаются (king move)
-  const forced = pickNonTouchingIndices(8);
+  const forced = pickNonTouchingIndices(MAX_PLAYERS_IN_CELL);
 
   for (const i of forced) {
     subCells[i] = { ...subCells[i], cellsCount: randInt(39, 43) };
@@ -307,13 +309,13 @@ const MapGenerator: React.FC = () => {
 
   function terrainColor(t: Terrain) {
     switch (t) {
-      case 'Леса':
+      case 'Forest':
         return '#4caf50';
-      case 'Пустыня':
+      case 'Desert':
         return '#f4d35e';
-      case 'Горы':
+      case 'Mountains':
         return '#9e9e9e';
-      case 'Мёртвая земля':
+      case 'Dead Land':
         return '#6d4c41';
       default:
         return '#ffffff';

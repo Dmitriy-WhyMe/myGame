@@ -4,7 +4,8 @@ import StartPage from './pages/StartPage/StartPage';
 import GameApp from './App';
 import AuthLayout from './router/AuthLayout';
 import GuestLayout from './router/GuestLayout';
-import MapGenerator from './components/pages/mapGenerator/mapGenerator';
+import MapGenerator from './components/pages/mapGenerator/MapGenerator';
+import GlobalMap from './components/pages/globalMap/globalMap';
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
@@ -21,6 +22,10 @@ createRoot(document.getElementById('root')!).render(
       {/* auth zone */}
       <Route element={<AuthLayout />}>
         <Route path="/game/*" element={<GameApp />} />
+      </Route>
+
+      <Route element={<AuthLayout />}>
+        <Route path="/globalMap" element={<GlobalMap />} />
       </Route>
 
       {/* fallback */}

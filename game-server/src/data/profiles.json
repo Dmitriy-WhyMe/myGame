@@ -1,0 +1,618 @@
+{
+  "profiles": [
+    {
+      "id": 1,
+      "race": "Orc",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "test5",
+          "type": "Ownership",
+          "numberOfCells": 36,
+          "mainBuildingLvl": 1,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "34-11-1",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771351755367
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771351755367
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771351755367
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771351755367
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "race": "Human",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "test53",
+          "type": "Ownership",
+          "numberOfCells": 29,
+          "mainBuildingLvl": 1,
+          "teraine": "Forest",
+          "buildings": [],
+          "cellKey": "34-11-3",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771352655573
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771352655573
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771352655573
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771352655573
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "race": "Elf",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "teeaet",
+          "type": "Ownership",
+          "numberOfCells": 42,
+          "mainBuildingLvl": 1,
+          "teraine": "Dead Land",
+          "buildings": [],
+          "cellKey": "34-11-5",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771394768684
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771394768684
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771394768684
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771394768684
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "race": "Human",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "еуцец",
+          "type": "Ownership",
+          "numberOfCells": 24,
+          "mainBuildingLvl": 1,
+          "teraine": "Dead Land",
+          "buildings": [],
+          "cellKey": "34-11-7",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771405393140
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771405393140
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771405393140
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771405393140
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "race": "Human",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "цукецук",
+          "type": "Ownership",
+          "numberOfCells": 24,
+          "mainBuildingLvl": 1,
+          "teraine": "Dead Land",
+          "buildings": [],
+          "cellKey": "34-11-60",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771405594171
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771405594171
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771405594171
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771405594171
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "race": "Elf",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "Поселение 1",
+          "type": "Ownership",
+          "numberOfCells": 29,
+          "mainBuildingLvl": 1,
+          "teraine": "Dead Land",
+          "buildings": [],
+          "cellKey": "34-11-33",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771419870727
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771419870727
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771419870727
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771419870727
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "race": "Orc",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "цукцукцук",
+          "type": "Ownership",
+          "numberOfCells": 36,
+          "mainBuildingLvl": 4,
+          "teraine": "Forest",
+          "buildings": [],
+          "cellKey": "35-11-30",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771420958087
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771420958087
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771420958087
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771420958087
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "race": "Elf",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "Новое поселение 2",
+          "type": "Ownership",
+          "numberOfCells": 32,
+          "mainBuildingLvl": 5,
+          "teraine": "Desert",
+          "buildings": [],
+          "cellKey": "34-11-21",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771421245454
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771421245454
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771421245454
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771421245454
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "race": "Elf",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "Название поселения 3",
+          "type": "Ownership",
+          "numberOfCells": 24,
+          "mainBuildingLvl": 1,
+          "teraine": "Desert",
+          "buildings": [],
+          "cellKey": "34-11-19",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771422485656
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771422485656
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771422485656
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771422485656
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "race": "Orc",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "NamePosseind",
+          "type": "Ownership",
+          "numberOfCells": 27,
+          "mainBuildingLvl": 2,
+          "teraine": "Forest",
+          "buildings": [],
+          "cellKey": "35-11-57",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771424891663
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771424891663
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771424891663
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771424891663
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "123123123",
+          "type": "Ownership",
+          "numberOfCells": 26,
+          "mainBuildingLvl": 1,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "35-11-42",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771426227060
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771426227060
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771426227060
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771426227060
+            }
+          },
+          "active": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "123123",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 32,
+          "mainBuildingLvl": 1,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "35-11-27",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771427317270
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771427317270
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771427317270
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771427317270
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "rwewer",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 33,
+          "mainBuildingLvl": 1,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "35-11-7",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771488032530
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771488032530
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771488032530
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771488032530
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
