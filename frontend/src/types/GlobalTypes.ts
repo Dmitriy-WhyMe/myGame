@@ -15,6 +15,7 @@ export enum TypeResourceCell {
 export enum TypeBuilding {
   'Extraction' = 'Extraction',
   'Municipal' = 'Municipal',
+  'Special' = 'Special',
   'Main' = 'Main',
   null = 'null',
 }
@@ -64,6 +65,13 @@ export interface IConstructionСost {
   gold: number;
 }
 
+export interface IResearcher {
+  aliveResearchers: number;
+  totalResearchers: number;
+  trainingInProgress: number;
+  nextReadyAt?: number;
+}
+
 export interface BuildingLevel {
   level: number; // Уровень
   upgradeTimeSec: number; // Время улучшения/первого строительства для уровня в секундах
@@ -73,10 +81,12 @@ export interface BuildingLevel {
   capacity?: number; //Вместимость склада
   accommodatesPeople?: number; //Вместимость жилища
   populationGrowth?: number; // Прирост жителей в час
+  numberResearchers?: number;
 }
 
 export interface Building {
   id: number;
+  buildingId: number;
   title: string; // Название
   imageUrl: string;
   type: TypeBuilding; // Тип здания
@@ -84,12 +94,14 @@ export interface Building {
   buildingLocation: BuildingLocation; // Где можно строить в центре или в посёлке
   maxLevel: number; // Максимальный уровень
   levels: Array<BuildingLevel>;
+  researchers?: IResearcher;
 }
 
 export interface PlayerBuilding {
   id: string;
   buildingId: number; // ссылка на building.id
   level: number;
+  researchers?: IResearcher;
 
   targetLevel?: number;
 

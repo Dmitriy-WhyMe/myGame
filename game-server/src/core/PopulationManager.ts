@@ -2,6 +2,7 @@ import { getVarsResource } from '../config/resource/loader';
 import {
 	ExtractionBuilding,
 	MunicipalBuilding,
+	SpecialBuilding,
 	MainBuilding,
 	PlayerBuilding,
 	BuildingType,
@@ -19,7 +20,11 @@ export type PeopleState = {
 	lastUpdated: number;
 };
 
-type BuildingTemplate = ExtractionBuilding | MunicipalBuilding | MainBuilding;
+type BuildingTemplate =
+	| ExtractionBuilding
+	| MunicipalBuilding
+	| SpecialBuilding
+	| MainBuilding;
 
 export class PopulationManager {
 	private people: PeopleState;

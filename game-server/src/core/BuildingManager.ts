@@ -1,8 +1,10 @@
 import { getConstruction } from '../config/construction/loader';
+import { getResearchersConfig } from '../config/researchers/loader';
 import {
 	extractionBuildings,
 	municipalBuildings,
 	mainBuilding,
+	specialBuildings,
 } from '../data/buildings';
 import {
 	PlayerBuilding,
@@ -10,6 +12,7 @@ import {
 	BuildingLocation,
 	ExtractionBuilding,
 	MunicipalBuilding,
+	SpecialBuilding,
 	MainBuilding,
 	ConstructionCost,
 	Building,
@@ -28,13 +31,29 @@ export type CompletedBuildingInfo = {
 	cellPosition: number;
 };
 
-type BuildingTemplate = ExtractionBuilding | MunicipalBuilding | MainBuilding;
+type BuildingTemplate =
+	| ExtractionBuilding
+	| MunicipalBuilding
+	| SpecialBuilding
+	| MainBuilding;
+
+type ResearchersMeta = {
+	cityId: number;
+	timeMultiplier: number;
+	deathMultiplier: number;
+};
+
+type ResearchersTrainingQueue = number[];
 
 const MAIN_BUILDING_ID = 0;
+const RESEARCHER_TRAINING_MS = 10 * 60 * 1000;
 
 export class BuildingManager {
 	private playerBuildings: PlayerBuilding[] = [];
 	private constructionQueue: string[] = [];
+	private researchersMetaByBuildingId: Map<string, ResearchersMeta> = new Map();
+	private researchersTrainingByBuildingId: Map<string, ResearchersTrainingQueue> =
+		new Map();
 
 	// сколько свободных жителей доступно под строителей
 	private getFreeBuilders?: () => number;
@@ -101,6 +120,83 @@ export class BuildingManager {
 
 	private getConstructionConfig() {
 		return getConstruction();
+	}
+
+	private getResearchersCfg() {
+		return getResearchersConfig();
+	}
+
+	private ensureSpecialBuildingResearchers(
+		pb: PlayerBuilding,
+		cityIdOverride?: number
+	): void {
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (!template || template.type !== BuildingType.Special) return;
+
+		const cfg = this.getResearchersCfg();
+		const cityId =
+			typeof cityIdOverride === 'number' ? cityIdOverride : cfg.cityId;
+
+		if (!pb.researchers) {
+			pb.researchers = {
+				totalResearchers: cfg.totalResearchers,
+				aliveResearchers: cfg.totalResearchers,
+				trainingInProgress: 0,
+			};
+		}
+
+		if (!this.researchersMetaByBuildingId.has(pb.id)) {
+			this.researchersMetaByBuildingId.set(pb.id, {
+				cityId,
+				timeMultiplier: cfg.timeMultiplier,
+				deathMultiplier: cfg.deathMultiplier,
+			});
+		}
+
+		if (!this.researchersTrainingByBuildingId.has(pb.id)) {
+			this.researchersTrainingByBuildingId.set(pb.id, []);
+		}
+	}
+
+	private applyResearchersTraining(pb: PlayerBuilding, now = Date.now()): void {
+		if (!pb.researchers) return;
+
+		const queue = this.researchersTrainingByBuildingId.get(pb.id) ?? [];
+		let completed = 0;
+
+		while (queue.length > 0 && queue[0] <= now) {
+			queue.shift();
+			completed += 1;
+		}
+
+		if (completed > 0) {
+			pb.researchers.totalResearchers += completed;
+			pb.researchers.aliveResearchers += completed;
+		}
+
+		pb.researchers.trainingInProgress = queue.length;
+		pb.researchers.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+
+		this.researchersTrainingByBuildingId.set(pb.id, queue);
+	}
+
+	private enqueueResearchersTraining(pb: PlayerBuilding, count: number): void {
+		const queue = this.researchersTrainingByBuildingId.get(pb.id) ?? [];
+		const now = Date.now();
+		const lastFinishAt = queue.length > 0 ? queue[queue.length - 1] : now;
+
+		for (let i = 0; i < count; i += 1) {
+			const nextFinishAt = lastFinishAt + RESEARCHER_TRAINING_MS * (i + 1);
+			queue.push(nextFinishAt);
+		}
+
+		this.researchersTrainingByBuildingId.set(pb.id, queue);
+		this.applyResearchersTraining(pb, now);
+	}
+
+	private cleanupResearchersState(buildingId: string): void {
+		this.researchersMetaByBuildingId.delete(buildingId);
+		this.researchersTrainingByBuildingId.delete(buildingId);
 	}
 
 	private rebuildQueueFromState() {
@@ -478,6 +574,8 @@ export class BuildingManager {
 			delete pb.targetLevel;
 		}
 
+		this.ensureSpecialBuildingResearchers(pb);
+
 		pb.isNew = false;
 
 		// ✅ ключевое: после освобождения строителей ускоряем частичные стройки и стартуем очередь
@@ -614,7 +712,8 @@ export class BuildingManager {
 
 		return (
 			extractionBuildings.find((b) => b.id === buildingId) ||
-			municipalBuildings.find((b) => b.id === buildingId)
+			municipalBuildings.find((b) => b.id === buildingId) ||
+			specialBuildings.find((b) => b.id === buildingId)
 		);
 	}
 
@@ -654,11 +753,92 @@ export class BuildingManager {
 	}
 
 	public getPlayerBuilding(buildingId: string): PlayerBuilding | undefined {
-		return this.playerBuildings.find((b) => b.id === buildingId);
+		const pb = this.playerBuildings.find((b) => b.id === buildingId);
+		if (!pb) return undefined;
+
+		this.ensureSpecialBuildingResearchers(pb);
+		this.applyResearchersTraining(pb);
+		return pb;
+	}
+
+	private toPublicBuilding(pb: PlayerBuilding): PlayerBuilding {
+		const publicBuilding: PlayerBuilding = { ...pb };
+
+		if (pb.researchers) {
+			publicBuilding.researchers = {
+				totalResearchers: pb.researchers.totalResearchers,
+				aliveResearchers: pb.researchers.aliveResearchers,
+				trainingInProgress: pb.researchers.trainingInProgress,
+				nextReadyAt: pb.researchers.nextReadyAt,
+			};
+		}
+
+		return publicBuilding;
 	}
 
 	public getPlayerBuildings(): PlayerBuilding[] {
-		return [...this.playerBuildings];
+		for (const pb of this.playerBuildings) {
+			this.ensureSpecialBuildingResearchers(pb);
+			this.applyResearchersTraining(pb);
+		}
+		return this.playerBuildings.map((pb) => this.toPublicBuilding(pb));
+	}
+
+	public addResearchersToBuilding(
+		buildingId: string,
+		count: number,
+		options?: { cityId?: number; timeMultiplier?: number; deathMultiplier?: number }
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: 'Некорректное количество исследователей' };
+		}
+
+		const pb = this.getPlayerBuilding(buildingId);
+		if (!pb) return { success: false, error: 'Здание не найдено' };
+
+		if (pb.isConstructing || pb.isQueued) {
+			return {
+				success: false,
+				error: 'Нельзя заказать исследователей в строящемся здании',
+			};
+		}
+
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (!template || template.type !== BuildingType.Special) {
+			return {
+				success: false,
+				error: 'Исследователей можно заказать только в специальном здании',
+			};
+		}
+
+		this.ensureSpecialBuildingResearchers(pb, options?.cityId);
+		if (!pb.researchers) {
+			return { success: false, error: 'Не удалось инициализировать исследователей' };
+		}
+
+		const cfg = this.getResearchersCfg();
+		const currentMeta = this.researchersMetaByBuildingId.get(pb.id) ?? {
+			cityId: cfg.cityId,
+			timeMultiplier: cfg.timeMultiplier,
+			deathMultiplier: cfg.deathMultiplier,
+		};
+
+		this.researchersMetaByBuildingId.set(pb.id, {
+			cityId:
+				typeof options?.cityId === 'number' ? options.cityId : currentMeta.cityId,
+			timeMultiplier:
+				typeof options?.timeMultiplier === 'number' && options.timeMultiplier > 0
+					? options.timeMultiplier
+					: currentMeta.timeMultiplier,
+			deathMultiplier:
+				typeof options?.deathMultiplier === 'number' && options.deathMultiplier > 0
+					? options.deathMultiplier
+					: currentMeta.deathMultiplier,
+		});
+
+		this.enqueueResearchersTraining(pb, count);
+
+		return { success: true, building: this.toPublicBuilding(pb) };
 	}
 
 	public getBuildingsByLocation(location: BuildingLocation): PlayerBuilding[] {
@@ -693,7 +873,12 @@ export class BuildingManager {
 
 	public getAllBuildingTemplates(): Building[] {
 		const main = this.getMainBuildingTemplateForCatalog();
-		return [main, ...extractionBuildings, ...municipalBuildings];
+		return [
+			main,
+			...extractionBuildings,
+			...municipalBuildings,
+			...specialBuildings,
+		];
 	}
 
 	public checkBuildingCompletion(buildingId: string): boolean {
@@ -717,6 +902,7 @@ export class BuildingManager {
 		if (b.buildingId === MAIN_BUILDING_ID) return false;
 		if (b.isConstructing || b.isQueued) return false;
 
+		this.cleanupResearchersState(buildingId);
 		this.playerBuildings.splice(index, 1);
 		return true;
 	}
@@ -773,6 +959,7 @@ export class BuildingManager {
 		}
 
 		this.playerBuildings.splice(index, 1);
+		this.cleanupResearchersState(buildingId);
 
 		this.recalculateQueuePositions();
 

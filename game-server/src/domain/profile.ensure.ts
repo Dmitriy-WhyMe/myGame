@@ -12,6 +12,7 @@ import {
 } from '../types/playerProfile.types';
 
 import { getVarsResource } from '../config/resource/loader';
+import { normalizeProfileMissions } from './missions';
 import { loadUsersSafe } from '../storage/users.store';
 import { loadProfilesSafe, upsertProfile } from '../storage/profiles.store';
 
@@ -37,6 +38,31 @@ function normalizePossessionsActive(profile: playerProfile): boolean {
 
 	return changed;
 }
+
+function normalizeExploredCells(profile: playerProfile): boolean {
+	if (!Array.isArray(profile.exploredCells)) {
+		profile.exploredCells = [];
+		return true;
+	}
+
+	const unique = Array.from(
+		new Set(
+			profile.exploredCells.filter(
+				(k): k is string => typeof k === 'string' && k.length > 0
+			)
+		)
+	);
+
+	if (
+		unique.length !== profile.exploredCells.length ||
+		unique.some((k, i) => k !== profile.exploredCells[i])
+	) {
+		profile.exploredCells = unique;
+		return true;
+	}
+
+	return false;
+}
 /**
  * Фабрика ensureProfileInMemory
  */
@@ -49,7 +75,10 @@ export function ensureProfileInMemoryFactory(gameService: GameService) {
 		const profilesData = loadProfilesSafe();
 		const stored = profilesData.profiles.find((p) => p.id === profileId);
 		if (stored) {
-			const changed = normalizePossessionsActive(stored);
+			const activeChanged = normalizePossessionsActive(stored);
+			const exploredChanged = normalizeExploredCells(stored);
+			const missionsChanged = normalizeProfileMissions(stored);
+			const changed = activeChanged || exploredChanged || missionsChanged;
 			if (changed) upsertProfile(stored);
 			gameService.createProfile(stored);
 			return true;
@@ -76,6 +105,7 @@ export function ensureProfileInMemoryFactory(gameService: GameService) {
 		);
 
 		gameService.createProfile(profile);
+		upsertProfile(profile);
 		return true;
 	};
 }
@@ -139,6 +169,9 @@ function buildDefaultProfile(
 		race,
 		rating: 0,
 		availableBuildings: [],
+		missions: [],
 		possessions: [possession],
+		exploredCells: [],
 	};
 }
+

@@ -57,6 +57,14 @@ export class GameService {
 		return this.profiles.getBuildingManager(profileId);
 	}
 
+	public orderResearchers(
+		profileId: number,
+		buildingId: string,
+		count: number
+	): any {
+		return this.buildings.orderResearchers(profileId, buildingId, count);
+	}
+
 	// ====== resources ======
 	public updateResource(
 		profileId: number,

@@ -30,6 +30,8 @@ const GlobalMap = () => {
   const { map, meta, selected, isLoading, error, fetchMap, setSelected } = useMapStore();
   const profile = useAuthStore((s) => s.profile);
 
+  console.log(profile);
+
   const didAutoSelectRef = useRef(false);
 
   useEffect(() => {

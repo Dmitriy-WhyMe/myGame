@@ -1,5 +1,6 @@
 import { PeopleState } from '../core/PopulationManager';
 import { Building, MunicipalBuilding } from './buildings.types';
+import { playerMission } from './missions.types';
 import { PlayerResources } from './resources.types';
 
 export interface playerProfile {
@@ -7,7 +8,9 @@ export interface playerProfile {
 	race: PlayerRace;
 	rating: number;
 	availableBuildings: (Building | MunicipalBuilding)[];
+	missions: playerMission[];
 	possessions: Possession[];
+	exploredCells: string[];
 }
 
 export enum PlayerRace {

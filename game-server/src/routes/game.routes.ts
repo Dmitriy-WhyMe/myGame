@@ -18,5 +18,9 @@ export function registerGameRoutes(
 	app.post('/api/game/buildings/upgrade', gameController.upgradeBuilding);
 	app.post('/api/game/buildings/delete', gameController.deleteBuilding);
 	app.post('/api/game/buildings/complete', gameController.completeBuilding);
+	app.post(
+		'/api/game/buildings/researchers/order',
+		gameController.orderResearchers
+	);
 	app.post('/api/game/resources/update', gameController.updateResources);
 }

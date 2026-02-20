@@ -14,8 +14,8 @@
 		"baseWoodProductionPerHour": 50000,
 		"baseWoodMultiplierProductionPerHour": 1,
 
-		"basePeople": 500,
-		"basePeopleProductionPerHour": 0,
+		"basePeople": 1500,
+		"basePeopleProductionPerHour": 500,
 		"basePeopleMaxCapacity": 0
 	},
 

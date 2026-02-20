@@ -45,7 +45,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 2,
@@ -92,7 +93,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 3,
@@ -139,7 +141,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 4,
@@ -186,7 +189,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 5,
@@ -233,7 +237,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 6,
@@ -280,7 +285,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 7,
@@ -327,7 +333,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 8,
@@ -374,7 +381,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 9,
@@ -421,7 +429,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 10,
@@ -468,7 +477,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 11,
@@ -516,7 +526,8 @@
           },
           "active": true
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 12,
@@ -564,7 +575,8 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
     },
     {
       "id": 13,
@@ -612,7 +624,257 @@
             }
           }
         }
-      ]
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 14,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "123123123",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 40,
+          "mainBuildingLvl": 1,
+          "teraine": "Forest",
+          "buildings": [],
+          "cellKey": "35-11-28",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771489086112
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771489086112
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771489086112
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771489086112
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 15,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "123123",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 27,
+          "mainBuildingLvl": 5,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "35-11-59",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771489357210
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771489357210
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771489357210
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771489357210
+            }
+          }
+        }
+      ],
+      "exploredCells": [],
+      "missions": []
+    },
+    {
+      "id": 16,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "123123121244",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 40,
+          "mainBuildingLvl": 5,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "35-11-9",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771501326141
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771501326141
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771501326141
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771501326141
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 17,
+      "race": "Elf",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "test11",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 25,
+          "mainBuildingLvl": 5,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "33-11-25",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771567614083
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771567614083
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771567614083
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771567614083
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 18,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "test12",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 37,
+          "mainBuildingLvl": 5,
+          "teraine": "Desert",
+          "buildings": [],
+          "cellKey": "33-11-4",
+          "people": {
+            "count": 500,
+            "totalCount": 500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 0,
+            "maxCapacity": 0,
+            "lastUpdated": 1771569057780
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771569057780
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771569057780
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1771569057780
+            }
+          }
+        }
+      ],
+      "exploredCells": []
     }
   ]
 }

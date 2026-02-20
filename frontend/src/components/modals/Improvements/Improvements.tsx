@@ -89,6 +89,10 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   }, [catalogBuilding, CircularMenuContent.maxLevelBuilding, nextLevel]);
 
   const resolvePlayerBuildingId = useCallback((): string | null => {
+    if (CircularMenuContent.idBuildingBackend) {
+      return CircularMenuContent.idBuildingBackend;
+    }
+
     if (templateBuildingId === CENTRAL_BUILDING_TEMPLATE_ID) {
       return (
         buildings.find((b) => b.buildingId === CENTRAL_BUILDING_TEMPLATE_ID)?.id ?? null
@@ -113,6 +117,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     buildings,
     CircularMenuContent.numberCell,
     CircularMenuContent.typeCell,
+    CircularMenuContent.idBuildingBackend,
     templateBuildingId,
   ]);
 
@@ -348,6 +353,26 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         </div>
       )}
 
+      {title === 'Исследовательский корпус' && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <div className={styles.infoUpdage}>
+              <p>{'Количество исследователей: ' + prevLevelData?.numberResearchers}</p>
+            </div>
+          </div>
+
+          {canShowNext && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <div className={styles.infoUpdage}>
+                <p>{'Количество исследователей: ' + nextLevelData?.numberResearchers}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {renderCost}
       {buildersInfo}
 
@@ -382,3 +407,5 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 };
 
 export default Improvements;
+
+

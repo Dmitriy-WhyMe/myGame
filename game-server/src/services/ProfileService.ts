@@ -14,6 +14,7 @@ import { playerProfile } from '../types/playerProfile.types';
 
 import { mainBuilding } from '../data/buildings';
 import { getConstruction } from '../config/construction/loader';
+import { normalizeProfileMissions } from '../domain/missions';
 import { upsertProfile } from '../storage/profiles.store';
 
 export interface PlayerGameContext {
@@ -36,6 +37,8 @@ export class ProfileService {
 
 	public createProfile(profile: playerProfile): void {
 		if (this.profiles.has(profile.id)) return;
+		const missionsChanged = normalizeProfileMissions(profile);
+		if (missionsChanged) upsertProfile(profile);
 
 		const resourceManager = new ResourceManager();
 		const populationManager = new PopulationManager();
@@ -144,6 +147,7 @@ export class ProfileService {
 			resources: ctx.resourceManager.getAllResources(),
 			people: ctx.populationManager.getPeople(),
 			buildings: ctx.buildingManager.getPlayerBuildings(),
+			missions: ctx.profile.missions,
 			mainBuildingLvl: currentMainLvl,
 			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
 			construction: {

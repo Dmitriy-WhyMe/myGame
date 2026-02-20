@@ -6,6 +6,7 @@ import useSettingsStore from './useSettingsStore';
 import useQueueConstructionImprovementsStore from './useQueueConstructionImprovementsStore';
 import useBuildingsStore from './useBuildingsStore';
 import usePeopleStore from './usePeopleStore';
+import useMissionsStore from './useMissionsStore';
 import { useMapStore } from './useMapStore';
 
 export {
@@ -17,5 +18,6 @@ export {
   useQueueConstructionImprovementsStore,
   useBuildingsStore,
   usePeopleStore,
+  useMissionsStore,
   useMapStore,
 };

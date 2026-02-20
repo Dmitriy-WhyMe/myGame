@@ -4,6 +4,7 @@ import { ResourceType } from './resources.types';
 export enum BuildingType {
 	Extraction = 'Extraction',
 	Municipal = 'Municipal',
+	Special = 'Special',
 	Main = 'Main',
 }
 
@@ -45,6 +46,10 @@ export interface CapacityBuildingLevel extends BaseBuildingLevel {
 	populationGrowth?: number;
 }
 
+export interface SpecialBuildingLevel extends BaseBuildingLevel {
+	numberResearchers: number;
+}
+
 // Общая модель здания (generic по уровню)
 export interface Building<
 	TLevel extends BaseBuildingLevel = BaseBuildingLevel
@@ -68,6 +73,11 @@ export type ExtractionBuilding = Building<ExtractionBuildingLevel> & {
 
 export type MunicipalBuilding = Building<CapacityBuildingLevel> & {
 	type: BuildingType.Municipal;
+	buildingLocation: BuildingLocation.Main;
+};
+
+export type SpecialBuilding = Building<SpecialBuildingLevel> & {
+	type: BuildingType.Special;
 	buildingLocation: BuildingLocation.Main;
 };
 
@@ -120,4 +130,11 @@ export interface PlayerBuilding {
 
 	lastCollected?: number;
 	isNew?: boolean;
+
+	researchers?: {
+		totalResearchers: number;
+		aliveResearchers: number;
+		trainingInProgress: number;
+		nextReadyAt?: number;
+	};
 }

@@ -2,6 +2,7 @@
 import { Request, Response } from 'express';
 
 import { GameService } from '../../services/GameService';
+import { normalizeProfileMissions } from '../../domain/missions';
 import { loadProfilesSafe, upsertProfile } from '../../storage/profiles.store';
 import { playerProfile } from '../../types/playerProfile.types';
 
@@ -27,6 +28,31 @@ function normalizePossessionsActive(profile: playerProfile): boolean {
 	}
 
 	return changed;
+}
+
+function normalizeExploredCells(profile: playerProfile): boolean {
+	if (!Array.isArray(profile.exploredCells)) {
+		profile.exploredCells = [];
+		return true;
+	}
+
+	const unique = Array.from(
+		new Set(
+			profile.exploredCells.filter(
+				(k): k is string => typeof k === 'string' && k.length > 0
+			)
+		)
+	);
+
+	if (
+		unique.length !== profile.exploredCells.length ||
+		unique.some((k, i) => k !== profile.exploredCells[i])
+	) {
+		profile.exploredCells = unique;
+		return true;
+	}
+
+	return false;
 }
 
 function setActivePossession(
@@ -62,7 +88,10 @@ export class ProfileController {
 		const stored = db.profiles.find((p) => p.id === profileId);
 		if (!stored) return undefined;
 
-		const normalized = normalizePossessionsActive(stored);
+		const activeChanged = normalizePossessionsActive(stored);
+		const exploredChanged = normalizeExploredCells(stored);
+		const missionsChanged = normalizeProfileMissions(stored);
+		const normalized = activeChanged || exploredChanged || missionsChanged;
 		if (normalized) upsertProfile(stored);
 
 		this.gameService.createProfile(stored);
@@ -129,3 +158,4 @@ export class ProfileController {
 		}
 	};
 }
+

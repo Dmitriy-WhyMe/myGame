@@ -1,7 +1,12 @@
 import { BuildingLocation, BuildingType } from '../types/buildings.types';
+import { getResearchersConfig } from '../config/researchers/loader';
+import { ResourceType } from '../types/resources.types';
 import { ProfileService } from './ProfileService';
 
 export class BuildingService {
+	private static readonly RESEARCHER_GOLD_COST = 1000;
+	private static readonly RESEARCHER_PEOPLE_COST = 100;
+
 	constructor(private readonly profiles: ProfileService) {}
 
 	public constructBuilding(
@@ -168,6 +173,81 @@ export class BuildingService {
 		return {
 			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
 			playerBuildings: ctx.buildingManager.getPlayerBuildings(),
+		};
+	}
+
+	public orderResearchers(
+		profileId: number,
+		buildingId: string,
+		count: number
+	): any {
+		const ctx = this.profiles.getContext(profileId);
+
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: 'Количество исследователей должно быть > 0' };
+		}
+
+		const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+		if (!playerBuilding) {
+			return { success: false, error: 'Здание не найдено' };
+		}
+
+		const template = ctx.buildingManager.getBuildingTemplate(playerBuilding.buildingId);
+		if (!template || template.type !== BuildingType.Special) {
+			return {
+				success: false,
+				error: 'Заказ исследователей доступен только в исследовательском корпусе',
+			};
+		}
+
+		const goldCost = count * BuildingService.RESEARCHER_GOLD_COST;
+		const peopleCost = count * BuildingService.RESEARCHER_PEOPLE_COST;
+		const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+		const freePeople = ctx.populationManager.getFreePeople();
+
+		if (currentGold < goldCost) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+
+		if (freePeople < peopleCost) {
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+
+		const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+		if (!tookGold) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+
+		const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+		if (!tookPeople) {
+			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+
+		const activePossessionId =
+			ctx.profile.possessions?.find((p) => p.active)?.id ??
+			ctx.profile.possessions?.[0]?.id ??
+			getResearchersConfig().cityId;
+
+		const cfg = getResearchersConfig();
+		const result = ctx.buildingManager.addResearchersToBuilding(buildingId, count, {
+			cityId: activePossessionId,
+			timeMultiplier: cfg.timeMultiplier,
+			deathMultiplier: cfg.deathMultiplier,
+		});
+
+		if (!result.success) {
+			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+			ctx.populationManager.updatePeople(peopleCost);
+			return result;
+		}
+
+		return {
+			success: true,
+			building: result.building,
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
 		};
 	}
 

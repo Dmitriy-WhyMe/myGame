@@ -11,6 +11,7 @@ import {
 	playerProfile,
 } from '../../types/playerProfile.types';
 import { getVarsResource } from '../../config/resource/loader';
+import { normalizeProfileMissions } from '../../domain/missions';
 
 const USERS_FILE = path.resolve(__dirname, '../../data/users.json');
 const PROFILES_FILE = path.resolve(__dirname, '../../data/profiles.json');
@@ -178,6 +179,31 @@ function normalizePossessionsActive(profile: playerProfile): boolean {
 	return changed;
 }
 
+function normalizeExploredCells(profile: playerProfile): boolean {
+	if (!Array.isArray(profile.exploredCells)) {
+		profile.exploredCells = [];
+		return true;
+	}
+
+	const unique = Array.from(
+		new Set(
+			profile.exploredCells.filter(
+				(k): k is string => typeof k === 'string' && k.length > 0
+			)
+		)
+	);
+
+	if (
+		unique.length !== profile.exploredCells.length ||
+		unique.some((k, i) => k !== profile.exploredCells[i])
+	) {
+		profile.exploredCells = unique;
+		return true;
+	}
+
+	return false;
+}
+
 function buildDefaultProfile(
 	userId: number,
 	race: PlayerRace,
@@ -189,7 +215,9 @@ function buildDefaultProfile(
 		race,
 		rating: 0,
 		availableBuildings: [],
+		missions: [],
 		possessions: [buildDefaultPossession(title, cellData)],
+		exploredCells: [],
 	};
 }
 
@@ -306,7 +334,10 @@ export function createAuthController(gameService: GameService) {
 			}
 
 			if (profile) {
-				const changed = normalizePossessionsActive(profile);
+				const activeChanged = normalizePossessionsActive(profile);
+				const exploredChanged = normalizeExploredCells(profile);
+				const missionsChanged = normalizeProfileMissions(profile);
+				const changed = activeChanged || exploredChanged || missionsChanged;
 				if (changed) upsertProfile(profile);
 			}
 
@@ -364,3 +395,4 @@ export function createAuthController(gameService: GameService) {
 
 	return { register, login: loginHandler, deleteProfile };
 }
+

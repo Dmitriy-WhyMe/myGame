@@ -77,6 +77,36 @@
       "login": "rew",
       "password": "werwer",
       "race": "Knights"
+    },
+    {
+      "id": 14,
+      "login": "123123",
+      "password": "123123",
+      "race": "Knights"
+    },
+    {
+      "id": 15,
+      "login": "3123123",
+      "password": "12123123",
+      "race": "Knights"
+    },
+    {
+      "id": 16,
+      "login": "123123412124",
+      "password": "123123124",
+      "race": "Knights"
+    },
+    {
+      "id": 17,
+      "login": "test11",
+      "password": "test11",
+      "race": "Elf"
+    },
+    {
+      "id": 18,
+      "login": "test12",
+      "password": "test12",
+      "race": "Knights"
     }
   ]
 }

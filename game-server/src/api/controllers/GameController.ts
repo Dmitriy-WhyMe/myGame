@@ -337,4 +337,58 @@ export class GameController {
 			return null;
 		}
 	};
+
+	public orderResearchers = (req: Request, res: Response): any => {
+		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
+			const { buildingId, count } = req.body;
+
+			if (!buildingId || typeof count !== 'number') {
+				if (!res.headersSent) {
+					res.status(400).json({
+						success: false,
+						error: 'buildingId и count обязательны',
+					});
+				}
+				return;
+			}
+
+			const result = this.gameService.orderResearchers(
+				profileId,
+				buildingId,
+				count
+			);
+
+			if (!result.success) {
+				if (!res.headersSent) {
+					res.status(400).json(result);
+				}
+				return;
+			}
+
+			if (req.headers['ws-request']) {
+				return result;
+			}
+
+			res.json({
+				success: true,
+				data: result,
+			});
+
+			return result;
+		} catch (error) {
+			console.error('Ошибка при заказе исследователей:', error);
+
+			if (!res.headersSent) {
+				res.status(500).json({
+					success: false,
+					error: 'Ошибка при заказе исследователей',
+				});
+			}
+
+			return null;
+		}
+	};
 }

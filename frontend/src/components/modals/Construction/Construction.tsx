@@ -204,6 +204,9 @@ const Construction = ({ number, type }: IConstructionProps) => {
         <Button onClick={() => setActiveTab(TypeBuilding.Municipal)}>
           {TypeBuilding.Municipal}
         </Button>
+        <Button onClick={() => setActiveTab(TypeBuilding.Special)}>
+          {TypeBuilding.Special}
+        </Button>
       </div>
 
       <div className={styles.tabContet}>

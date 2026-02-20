@@ -56,6 +56,7 @@ const CentralBuilding = () => {
       const position = getMenuPosition(event.currentTarget);
 
       openCircularMenu(
+        null,
         CENTRAL_BUILDING_TEMPLATE_ID,
         mainBuildingLvl,
         CENTRAL_BUILDING_MAX_LEVEL,

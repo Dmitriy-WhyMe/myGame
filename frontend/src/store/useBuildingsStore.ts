@@ -13,8 +13,6 @@ import {
 } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
-type Location = 'Main' | 'Township';
-
 export type ConstructionCost = Partial<Record<ResourceType, number>> & {
   population?: number;
 };
@@ -56,7 +54,7 @@ interface BuildingsStoreState {
   initializeCells: () => void;
 
   buildingConstruction: (
-    location: Location,
+    location: BuildingLocation,
     numberCell: number,
     newIdBuilding: number,
     typeBuilding: TypeBuilding,
@@ -64,22 +62,25 @@ interface BuildingsStoreState {
   ) => void;
 
   buildingImprovements: (
-    location: Location,
+    location: BuildingLocation,
     numberCell: number,
     newLvlBuilding: number,
   ) => void;
 
-  buildingRemove: (location: Location, numberCell: number) => void;
+  buildingRemove: (location: BuildingLocation, numberCell: number) => void;
 
   setCellStatus: (
-    location: Location,
+    location: BuildingLocation,
     numberCell: number,
     status: StatusBuilding | null,
   ) => void;
 
   syncCellsWithBackend: (buildings: PlayerBuilding[]) => void;
 
-  getBuildingAtCell: (location: Location, numberCell: number) => ICellData | undefined;
+  getBuildingAtCell: (
+    location: BuildingLocation,
+    numberCell: number,
+  ) => ICellData | undefined;
 
   getCatalogByType: (type: TypeBuilding) => Building[];
   getBuildingFromCatalog: (buildingId: number) => Building | undefined;
@@ -107,6 +108,7 @@ const isBuildingLocation = (v: unknown): v is BuildingLocation =>
 const isTypeBuilding = (v: unknown): v is TypeBuilding =>
   v === TypeBuilding.Extraction ||
   v === TypeBuilding.Municipal ||
+  v === TypeBuilding.Special ||
   v === TypeBuilding.Main ||
   v === TypeBuilding.null;
 
@@ -203,7 +205,10 @@ const initialCellsState = (): CellsState => ({
 const indexOfCell = (cells: ICellData[], numberCell: number) =>
   numberCell >= 1 && numberCell <= cells.length ? numberCell - 1 : -1;
 
-const buildBackendMapByCell = (buildings: PlayerBuilding[], location: Location) => {
+const buildBackendMapByCell = (
+  buildings: PlayerBuilding[],
+  location: BuildingLocation,
+) => {
   const m = new Map<number, PlayerBuilding>();
   buildings.forEach((b) => {
     if (b.location !== location) return;
@@ -221,7 +226,7 @@ const backendStatusToCellStatus = (b: PlayerBuilding): StatusBuilding | null => 
 const mergeCellsWithBackend = (
   prevCells: ICellData[],
   backendByCell: Map<number, PlayerBuilding>,
-  location: Location,
+  location: BuildingLocation,
 ): ICellData[] => {
   let changed = false;
 

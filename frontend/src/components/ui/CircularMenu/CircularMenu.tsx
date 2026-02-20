@@ -8,6 +8,7 @@ import styles from './CircularMenu.module.sass';
 import BuildingImprovements from './CircularMenuHelpers/BuildingImprovements';
 import CancelConstruction from './CircularMenuHelpers/CancelConstruction';
 import RemoveFromQueue from './CircularMenuHelpers/RemoveFromQueue';
+import BuildingEnter from './CircularMenuHelpers/BuildingEnter/BuildingEnter';
 
 const CircularMenu = () => {
   const {
@@ -36,8 +37,6 @@ const CircularMenu = () => {
 
   if (!isCircularMenuOpen) return null;
 
-  console.log(CircularMenuContent?.isConstructing);
-
   return ReactDOM.createPortal(
     <section
       className={styles.CircularMenu}
@@ -51,7 +50,10 @@ const CircularMenu = () => {
         {CircularMenuType === 'building' && (
           <div className={styles.btns}>
             {CircularMenuContent && !CircularMenuContent.isConstructing && (
-              <button>Войти</button>
+              <BuildingEnter
+                CircularMenuContent={CircularMenuContent}
+                onClose={closeCircularMenu}
+              />
             )}
 
             {CircularMenuContent &&

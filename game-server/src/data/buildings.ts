@@ -4,6 +4,7 @@ import {
 	ExtractionBuilding,
 	MunicipalBuilding,
 	MainBuilding,
+	SpecialBuilding,
 } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
 
@@ -234,7 +235,7 @@ export const municipalBuildings: MunicipalBuilding[] = [
 				level: 1,
 				upgradeTimeSec: 30,
 				accommodatesPeople: 100,
-				populationGrowth: 5,
+				populationGrowth: 10,
 				constructionCost: {
 					[ResourceType.Gold]: 500,
 					[ResourceType.Wood]: 500,
@@ -246,12 +247,70 @@ export const municipalBuildings: MunicipalBuilding[] = [
 				level: 2,
 				upgradeTimeSec: 60,
 				accommodatesPeople: 200,
-				populationGrowth: 10,
+				populationGrowth: 20,
 				constructionCost: {
 					[ResourceType.Gold]: 1000,
 					[ResourceType.Wood]: 1000,
 					[ResourceType.Ore]: 1000,
 					population: 200,
+				},
+			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				accommodatesPeople: 300,
+				populationGrowth: 30,
+				constructionCost: {
+					[ResourceType.Gold]: 1400,
+					[ResourceType.Wood]: 1400,
+					[ResourceType.Ore]: 1400,
+					population: 200,
+				},
+			},
+		],
+	},
+];
+
+export const specialBuildings: SpecialBuilding[] = [
+	{
+		id: 6,
+		title: 'Исследовательский корпус',
+		imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
+		type: BuildingType.Special,
+		buildingLocation: BuildingLocation.Main,
+		maxLevel: 2,
+		levels: [
+			{
+				level: 1,
+				upgradeTimeSec: 30,
+				numberResearchers: 1,
+				constructionCost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 1000,
+					population: 100,
+				},
+			},
+			{
+				level: 2,
+				upgradeTimeSec: 60,
+				numberResearchers: 2,
+				constructionCost: {
+					[ResourceType.Gold]: 2000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 2000,
+					population: 200,
+				},
+			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				numberResearchers: 3,
+				constructionCost: {
+					[ResourceType.Gold]: 3000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 3000,
+					population: 300,
 				},
 			},
 		],

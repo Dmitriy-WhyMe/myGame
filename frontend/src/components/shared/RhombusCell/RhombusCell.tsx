@@ -47,7 +47,7 @@ const RhombusCell = ({
   const species = useSettingsStore((s) => s.species);
   const openModal = useModalStore((s) => s.openModal);
   const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
-  const { getBuildingFromCatalog } = useBuildings();
+  const { buildings, getBuildingFromCatalog } = useBuildings();
   const mainBuildingLevel = REQUIRED_MAIN_LEVEL_FOR_TOWNSHIP;
 
   const building = useMemo(() => {
@@ -56,6 +56,18 @@ const RhombusCell = ({
   }, [idBuilding, getBuildingFromCatalog]);
 
   const location = type === 'township' ? 'Township' : 'Main';
+  const playerBuildingId = useMemo(() => {
+    if (number == null) return null;
+    return (
+      buildings.find((b) => b.location === location && b.cellPosition === number)?.id ??
+      null
+    );
+  }, [buildings, location, number]);
+
+  const playerBuilding = useMemo(() => {
+    if (!playerBuildingId) return null;
+    return buildings.find((b) => b.id === playerBuildingId) ?? null;
+  }, [buildings, playerBuildingId]);
 
   const {
     currentQueueItem,
@@ -86,7 +98,8 @@ const RhombusCell = ({
         const position = getMenuPosition(event.currentTarget);
 
         openCircularMenu(
-          building.id,
+          playerBuildingId,
+          idBuilding,
           lvlBuilding,
           building.maxLevel,
           'building',
@@ -96,6 +109,11 @@ const RhombusCell = ({
           type === 'township' ? BuildingLocation.Township : BuildingLocation.Main,
           isConstructing,
           isQueued,
+
+          building.type,
+          building.imageUrl,
+          building.levels,
+          playerBuilding?.researchers,
         );
         return;
       }
@@ -121,6 +139,8 @@ const RhombusCell = ({
       type,
       isConstructing,
       isQueued,
+      playerBuildingId,
+      playerBuilding,
       mainBuildingLevel,
       openModal,
     ],

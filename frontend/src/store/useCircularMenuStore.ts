@@ -1,7 +1,13 @@
-import { BuildingLocation } from '@/types/GlobalTypes';
+import {
+  BuildingLevel,
+  BuildingLocation,
+  IResearcher,
+  TypeBuilding,
+} from '@/types/GlobalTypes';
 import { create } from 'zustand';
 
 export interface ICircularMenuContent {
+  idBuildingBackend: string | null;
   idBuilding: number;
   titleBuilding?: string;
   lvlBuilding: number;
@@ -10,6 +16,11 @@ export interface ICircularMenuContent {
   isQueued?: boolean;
   typeCell?: BuildingLocation;
   numberCell?: number;
+
+  typeBuilding?: TypeBuilding;
+  imageUrlBuilding?: string;
+  levelsBuilding?: Array<BuildingLevel>;
+  researchersBuilding?: IResearcher;
 }
 
 interface ICircularMenuStore {
@@ -18,6 +29,7 @@ interface ICircularMenuStore {
   CircularMenuType: 'building' | 'map' | null;
   CircularMenuContent: ICircularMenuContent | null;
   openCircularMenu: (
+    idBuildingBackend: string | null,
     idBuilding: number,
     lvlBuilding: number,
     maxLevelBuilding: number,
@@ -28,6 +40,10 @@ interface ICircularMenuStore {
     typeCell?: BuildingLocation,
     isConstructing?: boolean,
     isQueued?: boolean,
+    typeBuilding?: TypeBuilding,
+    imageUrlBuilding?: string,
+    levelsBuilding?: Array<BuildingLevel>,
+    researchersBuilding?: IResearcher,
   ) => void;
   closeCircularMenu: () => void;
 }
@@ -38,6 +54,7 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
   CircularMenuType: null,
   CircularMenuContent: null,
   openCircularMenu: (
+    idBuildingBackend: string | null,
     idBuilding: number,
     lvlBuilding: number,
     maxLevelBuilding: number,
@@ -48,12 +65,17 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     typeCell?: BuildingLocation,
     isConstructing?: boolean,
     isQueued?: boolean,
+    typeBuilding?: TypeBuilding,
+    imageUrlBuilding?: string,
+    levelsBuilding?: Array<BuildingLevel>,
+    researchersBuilding?: IResearcher,
   ) => {
     set({
       isCircularMenuOpen: true,
       CircularMenuType: type,
       menuPosition: position,
       CircularMenuContent: {
+        idBuildingBackend,
         idBuilding,
         lvlBuilding,
         maxLevelBuilding,
@@ -62,6 +84,10 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
         typeCell,
         isConstructing,
         isQueued,
+        typeBuilding,
+        imageUrlBuilding,
+        levelsBuilding,
+        researchersBuilding,
       },
     });
   },

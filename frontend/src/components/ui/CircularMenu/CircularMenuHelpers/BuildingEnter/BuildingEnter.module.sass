@@ -1,0 +1,77 @@
+@use '@/SASS/blocks/vars' as *
+
+.ModalEnterBuilding
+    & > h2
+        text-align: center
+        font-size: $text-2xl
+
+    &__img
+        width: 220px
+        height: 220px
+        object-fit: cover
+        margin: 0 auto
+        display: flex
+
+    &__cellsNumber
+        text-align: center
+        margin-bottom: $const-xs
+
+    &__btns
+        margin: 0 auto
+        margin-top: $const-xs
+        display: flex
+        justify-content: center
+
+    &__infoBlock
+        display: flex
+        flex-direction: column
+        gap: 4px
+
+.ResearcherBlock
+    display: flex
+    flex-direction: column
+    gap: $const-xs
+
+    &__section
+        display: flex
+        gap: $const-xs
+
+    &__info
+        display: flex
+        flex-direction: column
+        gap: 8px
+
+    &__order
+        display: flex
+        align-items: center
+        gap: 4px
+
+        & > input
+            height: 30px
+            border: 1px solid $accent-light
+            max-width: 80px
+            padding-left: 8px
+
+        & > button
+            min-width: 120px
+
+    &__img
+        width: 130px
+        height: 180px
+        object-fit: cover
+        position: relative
+        background: $accent-light
+
+        img
+            margin: auto
+            position: absolute
+            left: 0
+            right: 0
+            top: 0
+            bottom: 0
+
+        & > p
+            position: absolute
+            right: 6px
+            bottom: 6px
+            font-size: $text-xl

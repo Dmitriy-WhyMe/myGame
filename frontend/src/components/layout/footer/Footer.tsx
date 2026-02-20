@@ -1,4 +1,5 @@
 import { useAuthStore, useSettingsStore } from '@/store/stores';
+import { useMissions, useMissionsSync } from '@/store/useMissionsStore';
 import { Link, useNavigate } from 'react-router-dom';
 import styles from './Footer.module.sass';
 
@@ -7,7 +8,11 @@ type FooterProps = {
 };
 
 const Footer = ({ page }: FooterProps) => {
+  useMissionsSync();
+
   const { species, speciesChange } = useSettingsStore();
+  const { missions } = useMissions();
+  const activeMissionsCount = missions.length;
 
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
@@ -22,7 +27,7 @@ const Footer = ({ page }: FooterProps) => {
       <div className={styles.row}>
         <div className={styles.mainBtns}>
           <button>Сообщения</button>
-          <button>Миссии</button>
+          <button>Миссии {activeMissionsCount} / 10</button>
           <button>Наука</button>
           {page === 'Map' ? (
             <Link to="/game">Вернуться в замок</Link>
@@ -52,3 +57,4 @@ const Footer = ({ page }: FooterProps) => {
 };
 
 export default Footer;
+

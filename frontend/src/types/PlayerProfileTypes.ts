@@ -8,6 +8,7 @@ export interface PlayerProfile {
   rating: number;
   availableBuildings: Building[];
   possessions: Possession[];
+  exploredCells: string[];
 }
 
 export enum PlayerRace {

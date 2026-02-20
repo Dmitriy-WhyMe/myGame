@@ -58,14 +58,13 @@ interface SettlementMarker {
 	cellKey: string;
 }
 
-type EnrichedMapSubCell = MapSubCell & { settlements: SettlementMarker[] };
-type EnrichedMapBigCell = Omit<MapBigCell, 'subCells'> & {
-	subCells: EnrichedMapSubCell[];
+type PublicMapSubCell = Omit<MapSubCell, 'cellsCount'> & {
+	settlements: SettlementMarker[];
 };
-
-type EnrichedMapData = Omit<MapData, 'map'> & {
-	map: EnrichedMapBigCell[];
+type PublicMapBigCell = Omit<MapBigCell, 'subCells'> & {
+	subCells: PublicMapSubCell[];
 };
+type PublicMapData = Omit<MapData, 'map'> & { map: PublicMapBigCell[] };
 
 /**
  * ====== Safe loaders ======
@@ -119,7 +118,7 @@ function enrichMapWithSettlements(
 	mapData: MapData,
 	profiles: playerProfile[],
 	users: Array<{ id: number; login: string; race: PlayerRace }>
-): EnrichedMapData {
+): PublicMapData {
 	const userIndex = buildUserIndex(users);
 
 	const settlementsByCellKey = new Map<string, SettlementMarker[]>();
@@ -159,7 +158,8 @@ function enrichMapWithSettlements(
 			subCells: bigCell.subCells.map((subCell) => {
 				const fullCellKey = `${bigCell.key}-${subCell.innerIndex}`;
 				return {
-					...subCell,
+					innerIndex: subCell.innerIndex,
+					terrain: subCell.terrain,
 					settlements: settlementsByCellKey.get(fullCellKey) ?? [],
 				};
 			}),
