@@ -24,6 +24,12 @@ export interface playerMission {
   timeMultiplier: number;
   baseGetThereTimeSec: number;
   baseReturnTimeSec: number;
+  speedMode?: string;
+  deathChance?: number;
+  arrivalResolved?: boolean;
+  startedAt?: number;
+  arrivalAt?: number;
+  returnAt?: number;
   timeRemaining: string;
   getThereTime: string;
   returnTime: string;
@@ -128,6 +134,13 @@ const normalizeMission = (value: unknown): playerMission | null => {
     timeMultiplier: normalizeNumber(value.timeMultiplier),
     baseGetThereTimeSec: normalizeNumber(value.baseGetThereTimeSec),
     baseReturnTimeSec: normalizeNumber(value.baseReturnTimeSec),
+    speedMode: normalizeString(value.speedMode) || undefined,
+    deathChance: normalizeNumber(value.deathChance) || undefined,
+    arrivalResolved:
+      typeof value.arrivalResolved === 'boolean' ? value.arrivalResolved : undefined,
+    startedAt: normalizeNumber(value.startedAt) || undefined,
+    arrivalAt: normalizeNumber(value.arrivalAt) || undefined,
+    returnAt: normalizeNumber(value.returnAt) || undefined,
     timeRemaining: normalizeString(value.timeRemaining),
     getThereTime: normalizeString(value.getThereTime),
     returnTime: normalizeString(value.returnTime),

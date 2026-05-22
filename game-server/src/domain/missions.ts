@@ -100,6 +100,21 @@ function normalizeMissionTiming(mission: playerMission): playerMission {
 		timeMultiplier,
 		baseGetThereTimeSec: rawBaseGetThere,
 		baseReturnTimeSec: rawBaseReturn,
+		speedMode:
+			typeof (mission as any).speedMode === 'string'
+				? (mission as any).speedMode
+				: undefined,
+		deathChance:
+			typeof (mission as any).deathChance === 'number'
+				? (mission as any).deathChance
+				: undefined,
+		arrivalResolved:
+			typeof (mission as any).arrivalResolved === 'boolean'
+				? (mission as any).arrivalResolved
+				: undefined,
+		startedAt: toNonNegativeInt((mission as any).startedAt) ?? (mission as any).startedAt,
+		arrivalAt: toNonNegativeInt((mission as any).arrivalAt) ?? (mission as any).arrivalAt,
+		returnAt: toNonNegativeInt((mission as any).returnAt) ?? (mission as any).returnAt,
 		getThereTime: String(effectiveGetThere),
 		returnTime: String(effectiveReturn),
 		timeRemaining: String(effectiveRemaining),

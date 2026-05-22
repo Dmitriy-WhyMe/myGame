@@ -875,6 +875,84 @@
         }
       ],
       "exploredCells": []
+    },
+    {
+      "id": 19,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "tewtwe",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 43,
+          "mainBuildingLvl": 5,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "33-11-62",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779444641249
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779444641249
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779444641249
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779444641249
+            }
+          }
+        }
+      ],
+      "exploredCells": [
+        "33-11-61",
+        "33-11-53",
+        "33-11-63",
+        "33-11-60",
+        "33-11-52",
+        "33-11-54",
+        "33-11-44",
+        "33-11-51",
+        "33-11-43",
+        "33-11-45",
+        "33-11-36",
+        "33-11-34",
+        "33-11-26",
+        "33-11-27",
+        "33-11-35",
+        "33-11-42",
+        "33-11-33",
+        "33-11-24",
+        "33-11-59",
+        "33-11-50",
+        "33-11-41",
+        "33-11-49",
+        "33-11-32",
+        "33-11-23",
+        "33-11-31",
+        "33-11-22",
+        "33-11-57"
+      ]
     }
   ]
 }

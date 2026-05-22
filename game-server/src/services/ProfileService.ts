@@ -4,6 +4,7 @@ import {
 } from '../core/BuildingManager';
 import { PopulationManager } from '../core/PopulationManager';
 import { ResourceManager } from '../core/ResourceManager';
+import { ScienceManager } from '../core/ScienceManager';
 
 import {
 	BuildingLocation,
@@ -21,6 +22,7 @@ export interface PlayerGameContext {
 	profile: playerProfile;
 	buildingManager: BuildingManager;
 	resourceManager: ResourceManager;
+	scienceManager: ScienceManager;
 	populationManager: PopulationManager;
 	mainBuildingCapacityApplied: number;
 }
@@ -30,6 +32,7 @@ const MAIN_BUILDING_PLAYER_ID = 'main_building';
 
 export class ProfileService {
 	private profiles: Map<number, PlayerGameContext> = new Map();
+	private missionLastTickByProfileId: Map<number, number> = new Map();
 
 	private getConstructionConfig() {
 		return getConstruction();
@@ -41,6 +44,7 @@ export class ProfileService {
 		if (missionsChanged) upsertProfile(profile);
 
 		const resourceManager = new ResourceManager();
+		const scienceManager = new ScienceManager();
 		const populationManager = new PopulationManager();
 
 		const initialMainLevel =
@@ -88,6 +92,7 @@ export class ProfileService {
 		const ctx: PlayerGameContext = {
 			profile,
 			resourceManager,
+			scienceManager,
 			populationManager,
 			buildingManager,
 			mainBuildingCapacityApplied: 0,
@@ -95,6 +100,7 @@ export class ProfileService {
 
 		this.applyMainBuildingBonusesAbsolute(ctx, initialMainLevel);
 		this.profiles.set(profile.id, ctx);
+		this.missionLastTickByProfileId.set(profile.id, Date.now());
 
 		this.syncProductionWithBuildings(ctx);
 	}
@@ -105,6 +111,7 @@ export class ProfileService {
 
 	public removeProfile(profileId: number): void {
 		this.profiles.delete(profileId);
+		this.missionLastTickByProfileId.delete(profileId);
 	}
 
 	public getContext(profileId: number): PlayerGameContext {
@@ -139,15 +146,18 @@ export class ProfileService {
 		this.syncProductionWithBuildings(ctx);
 		ctx.resourceManager.getAllResources();
 		ctx.buildingManager.processQueue();
+		this.tickMissions(ctx);
 
 		const { constructionSpeedMultiplier, baseMaxParallelConstructions } =
 			this.getConstructionConfig();
 
 		return {
 			resources: ctx.resourceManager.getAllResources(),
+			science: ctx.scienceManager.getScience(),
 			people: ctx.populationManager.getPeople(),
 			buildings: ctx.buildingManager.getPlayerBuildings(),
 			missions: ctx.profile.missions,
+			exploredCells: ctx.profile.exploredCells,
 			mainBuildingLvl: currentMainLvl,
 			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
 			construction: {
@@ -188,6 +198,9 @@ export class ProfileService {
 	private syncProductionWithBuildings(ctx: PlayerGameContext): void {
 		const productions = ctx.buildingManager.calculateAllProductions();
 		ctx.resourceManager.setProductionRates(productions);
+		ctx.scienceManager.setProductionRate(
+			ctx.buildingManager.calculateScienceProduction()
+		);
 
 		ctx.populationManager.syncWithBuildings(
 			ctx.buildingManager.getPlayerBuildings(),
@@ -257,6 +270,80 @@ export class ProfileService {
 	}
 
 	// Нужны BuildingService / ResourceService:
+	private tickMissions(ctx: PlayerGameContext): void {
+		if (!Array.isArray(ctx.profile.missions) || ctx.profile.missions.length === 0) {
+			this.missionLastTickByProfileId.set(ctx.profile.id, Date.now());
+			return;
+		}
+
+		const now = Date.now();
+		const lastTick = this.missionLastTickByProfileId.get(ctx.profile.id) ?? now;
+		const elapsedSec = Math.floor((now - lastTick) / 1000);
+
+		if (elapsedSec <= 0) return;
+
+		let changed = false;
+
+		const activeMissions = ctx.profile.missions
+			.map((mission) => {
+				const remaining = Number(mission.timeRemaining);
+				const nextRemaining = Math.max(
+					0,
+					(Number.isFinite(remaining) ? remaining : 0) - elapsedSec
+				);
+				const returnTime = Number(mission.returnTime);
+				const hasArrived =
+					mission.target === 'CellResearch' &&
+					!mission.arrivalResolved &&
+					Number.isFinite(returnTime) &&
+					nextRemaining <= returnTime;
+
+				if (hasArrived) {
+					const deathChance = Number((mission as any).deathChance) || 0;
+					const died = Math.random() * 100 < deathChance;
+
+					if (died) {
+						ctx.buildingManager.killOneResearcher();
+						changed = true;
+						return null;
+					}
+
+					if (!Array.isArray(ctx.profile.exploredCells)) {
+						ctx.profile.exploredCells = [];
+					}
+
+					if (!ctx.profile.exploredCells.includes(mission.placeArrival.cellKeyPossession)) {
+						ctx.profile.exploredCells.push(mission.placeArrival.cellKeyPossession);
+					}
+
+					changed = true;
+					return {
+						...mission,
+						arrivalResolved: true,
+						timeRemaining: String(nextRemaining),
+					};
+				}
+
+				if (String(nextRemaining) !== mission.timeRemaining) changed = true;
+
+				return {
+					...mission,
+					timeRemaining: String(nextRemaining),
+				};
+			})
+			.filter((mission): mission is NonNullable<typeof mission> => Boolean(mission))
+			.filter((mission) => {
+				const isActive = Number(mission.timeRemaining) > 0;
+				if (!isActive) changed = true;
+				return isActive;
+			});
+
+		ctx.profile.missions = activeMissions;
+		this.missionLastTickByProfileId.set(ctx.profile.id, now);
+
+		if (changed) upsertProfile(ctx.profile);
+	}
+
 	public _internal = {
 		MAIN_BUILDING_TEMPLATE_ID,
 		MAIN_BUILDING_PLAYER_ID,

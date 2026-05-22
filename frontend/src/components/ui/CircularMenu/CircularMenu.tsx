@@ -9,6 +9,8 @@ import BuildingImprovements from './CircularMenuHelpers/BuildingImprovements';
 import CancelConstruction from './CircularMenuHelpers/CancelConstruction';
 import RemoveFromQueue from './CircularMenuHelpers/RemoveFromQueue';
 import BuildingEnter from './CircularMenuHelpers/BuildingEnter/BuildingEnter';
+import MissionFormation from '@/components/modals/MissionFormation/MissionFormation';
+import { useModalStore } from '@/store/stores';
 
 const CircularMenu = () => {
   const {
@@ -18,6 +20,7 @@ const CircularMenu = () => {
     CircularMenuType,
     CircularMenuContent,
   } = useCircularMenuStore();
+  const openModal = useModalStore((state) => state.openModal);
   const circularMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,6 +39,14 @@ const CircularMenu = () => {
   useOnClickOutside(circularMenuRef, closeCircularMenu);
 
   if (!isCircularMenuOpen) return null;
+
+  const openMissionFormation = () => {
+    const cellKey = CircularMenuContent?.mapCellKey;
+    if (!cellKey) return;
+
+    openModal(<MissionFormation cellKey={cellKey} />, 'default');
+    closeCircularMenu();
+  };
 
   return ReactDOM.createPortal(
     <section
@@ -87,6 +98,15 @@ const CircularMenu = () => {
                 CircularMenuContent={CircularMenuContent}
                 onClose={closeCircularMenu}
               />
+            )}
+          </div>
+        )}
+        {CircularMenuType === 'map' && (
+          <div className={styles.btns}>
+            {CircularMenuContent?.isEmptyMapCell ? (
+              <button onClick={openMissionFormation}>Исследовать</button>
+            ) : (
+              <p>пусто</p>
             )}
           </div>
         )}

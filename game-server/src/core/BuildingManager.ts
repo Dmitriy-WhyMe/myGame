@@ -46,7 +46,7 @@ type ResearchersMeta = {
 type ResearchersTrainingQueue = number[];
 
 const MAIN_BUILDING_ID = 0;
-const RESEARCHER_TRAINING_MS = 10 * 60 * 1000;
+const RESEARCHER_TRAINING_MS = 30 * 1000;
 
 export class BuildingManager {
 	private playerBuildings: PlayerBuilding[] = [];
@@ -673,6 +673,25 @@ export class BuildingManager {
 		return totalProduction;
 	}
 
+	public calculateScienceProduction(): number {
+		let totalProduction = 0;
+
+		for (const pb of this.playerBuildings) {
+			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
+			if (pb.type !== BuildingType.Extraction) continue;
+
+			const template = this.getBuildingTemplate(pb.buildingId);
+			if (!template || template.type !== BuildingType.Extraction) continue;
+
+			const levelData = template.levels.find((l) => l.level === pb.level);
+			if (levelData?.sciencePerHour) {
+				totalProduction += levelData.sciencePerHour;
+			}
+		}
+
+		return totalProduction;
+	}
+
 	public calculateAllProductions(): Record<ResourceType, number> {
 		const productions = {} as Record<ResourceType, number>;
 
@@ -839,6 +858,20 @@ export class BuildingManager {
 		this.enqueueResearchersTraining(pb, count);
 
 		return { success: true, building: this.toPublicBuilding(pb) };
+	}
+
+	public killOneResearcher(): boolean {
+		for (const pb of this.playerBuildings) {
+			if (!pb.researchers) continue;
+			this.applyResearchersTraining(pb);
+
+			if (pb.researchers.aliveResearchers <= 0) continue;
+
+			pb.researchers.aliveResearchers -= 1;
+			return true;
+		}
+
+		return false;
 	}
 
 	public getBuildingsByLocation(location: BuildingLocation): PlayerBuilding[] {

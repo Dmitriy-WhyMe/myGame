@@ -1,12 +1,50 @@
 // src/services/GameService.ts
+import fs from 'fs';
+import path from 'path';
 import { ProfileService } from './ProfileService';
 import { BuildingService } from './BuildingService';
 import { ResourceService } from './ResourceService';
-import { playerProfile } from '../types/playerProfile.types';
-import { BuildingLocation } from '../types/buildings.types';
+import type { playerProfile } from '../types/playerProfile.types';
+import { BuildingLocation, BuildingType } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
 import { BuildingManager } from '../core/BuildingManager';
 import { ResourceManager } from '../core/ResourceManager';
+import { getMaxPlayerMissions, getTargetMissionMultiplier } from '../domain/missions';
+import { loadProfilesSafe, upsertProfile } from '../storage/profiles.store';
+import type { playerMission } from '../types/missions.types';
+
+const MAP_FILE = path.resolve(__dirname, '..', 'data', 'map_70x20.json');
+const SUB_COLS = 9;
+const SUB_ROWS = 7;
+const SECONDS_PER_CELL_AT_FULL_SPEED = 60;
+
+const RESEARCH_SPEEDS: Record<
+	string,
+	{ speedMultiplier: number; deathChance: number }
+> = {
+	slow: { speedMultiplier: 0.25, deathChance: 2.5 },
+	normal: { speedMultiplier: 0.5, deathChance: 5 },
+	fast: { speedMultiplier: 0.75, deathChance: 7.5 },
+	veryFast: { speedMultiplier: 1, deathChance: 10 },
+};
+
+type MapSubCell = {
+	key?: string;
+	innerIndex: number;
+	terrain: string;
+	cellsCount?: number;
+};
+
+type MapBigCell = {
+	key: string;
+	x?: number;
+	y?: number;
+	subCells: MapSubCell[];
+};
+
+type MapData = {
+	map: MapBigCell[];
+};
 
 export class GameService {
 	private readonly profiles = new ProfileService();
@@ -65,6 +103,108 @@ export class GameService {
 		return this.buildings.orderResearchers(profileId, buildingId, count);
 	}
 
+	public startCellResearch(
+		profileId: number,
+		cellKey: string,
+		speedMode = 'fast'
+	): any {
+		if (typeof cellKey !== 'string' || cellKey.trim().length === 0) {
+			return { success: false, error: 'cellKey is required' };
+		}
+
+		const profile = this.profiles.getProfile(profileId);
+		if (!profile) return { success: false, error: 'Profile not found' };
+
+		if (!Array.isArray(profile.missions)) profile.missions = [];
+
+		const maxMissions = getMaxPlayerMissions();
+		if (profile.missions.length >= maxMissions) {
+			return { success: false, error: 'Достигнут лимит миссий' };
+		}
+
+		if (this.isCellOccupied(cellKey)) {
+			return { success: false, error: 'Клетка уже занята' };
+		}
+
+		if (this.getFreeResearchers(profileId) <= 0) {
+			return { success: false, error: 'Нет доступных исследователей' };
+		}
+
+		const targetCell = this.findMapSubCell(cellKey);
+		if (!targetCell) {
+			return { success: false, error: 'Клетка не найдена' };
+		}
+
+		if (
+			profile.missions.some(
+				(mission) => mission.placeArrival.cellKeyPossession === cellKey
+			)
+		) {
+			return { success: false, error: 'Эта клетка уже исследуется' };
+		}
+
+		const activePossession =
+			profile.possessions?.find((possession) => possession.active) ??
+			profile.possessions?.[0];
+
+		if (!activePossession) {
+			return { success: false, error: 'Активное владение не найдено' };
+		}
+
+		const speedConfig = RESEARCH_SPEEDS[speedMode] ?? RESEARCH_SPEEDS.fast;
+		const distanceCells = this.getCellDistance(activePossession.cellKey, cellKey);
+		const baseGetThereTime = Math.max(
+			60,
+			distanceCells * SECONDS_PER_CELL_AT_FULL_SPEED
+		);
+		const timeMultiplier = getTargetMissionMultiplier('CellResearch');
+		const getThereTime = Math.round(
+			(baseGetThereTime / speedConfig.speedMultiplier) * timeMultiplier
+		);
+		const returnTime = getThereTime;
+		const startedAt = Date.now();
+		const arrivalAt = startedAt + getThereTime * 1000;
+		const returnAt = startedAt + (getThereTime + returnTime) * 1000;
+
+		const mission: playerMission = {
+			target: 'CellResearch',
+			timeMultiplier,
+			baseGetThereTimeSec: baseGetThereTime,
+			baseReturnTimeSec: baseGetThereTime,
+			speedMode,
+			deathChance: speedConfig.deathChance,
+			arrivalResolved: false,
+			startedAt,
+			arrivalAt,
+			returnAt,
+			timeRemaining: String(getThereTime + returnTime),
+			getThereTime: String(getThereTime),
+			returnTime: String(returnTime),
+			exitLocation: {
+				idProfile: String(profile.id),
+				titlePossession: activePossession.title,
+				typePossession: activePossession.type,
+				cellKeyPossession: activePossession.cellKey,
+			},
+			placeArrival: {
+				idProfile: '',
+				titlePossession: 'Клетка',
+				typePossession: targetCell.terrain,
+				cellKeyPossession: cellKey,
+			},
+		};
+
+		profile.missions.push(mission);
+		upsertProfile(profile);
+
+		return {
+			success: true,
+			mission,
+			missions: profile.missions,
+			gameState: this.getGameState(profileId),
+		};
+	}
+
 	// ====== resources ======
 	public updateResource(
 		profileId: number,
@@ -81,5 +221,96 @@ export class GameService {
 	// ====== state ======
 	public getGameState(profileId: number): any {
 		return this.profiles.getGameState(profileId);
+	}
+
+	private loadMapData(): MapData | null {
+		try {
+			if (!fs.existsSync(MAP_FILE)) return null;
+			return JSON.parse(fs.readFileSync(MAP_FILE, 'utf-8')) as MapData;
+		} catch {
+			return null;
+		}
+	}
+
+	private findMapSubCell(cellKey: string): MapSubCell | null {
+		const mapData = this.loadMapData();
+		if (!mapData || !Array.isArray(mapData.map)) return null;
+
+		for (const bigCell of mapData.map) {
+			for (const subCell of bigCell.subCells ?? []) {
+				const fullKey = subCell.key ?? `${bigCell.key}-${subCell.innerIndex}`;
+				if (fullKey === cellKey) return subCell;
+			}
+		}
+
+		return null;
+	}
+
+	private isCellOccupied(cellKey: string): boolean {
+		const profiles = loadProfilesSafe().profiles;
+
+		for (const profile of profiles) {
+			if (
+				profile.possessions?.some((possession) => possession.cellKey === cellKey)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private getFreeResearchers(profileId: number): number {
+		const aliveResearchers = this.profiles
+			.getBuildingManager(profileId)
+			.getPlayerBuildings()
+			.filter((building) => building.type === BuildingType.Special)
+			.reduce(
+				(total, building) => total + (building.researchers?.aliveResearchers ?? 0),
+				0
+			);
+
+		const busyResearchers =
+			this.profiles
+				.getProfile(profileId)
+				?.missions.filter((mission) => mission.target === 'CellResearch').length ??
+			0;
+
+		return Math.max(0, aliveResearchers - busyResearchers);
+	}
+
+	private parseCellKey(cellKey: string):
+		| { bigX: number; bigY: number; innerIndex: number; col: number; row: number }
+		| null {
+		const [bigXRaw, bigYRaw, innerRaw] = cellKey.split('-').map(Number);
+		if (
+			!Number.isFinite(bigXRaw) ||
+			!Number.isFinite(bigYRaw) ||
+			!Number.isFinite(innerRaw)
+		) {
+			return null;
+		}
+
+		const innerIndex = Math.max(1, innerRaw);
+		return {
+			bigX: bigXRaw,
+			bigY: bigYRaw,
+			innerIndex,
+			col: (innerIndex - 1) % SUB_COLS,
+			row: Math.floor((innerIndex - 1) / SUB_COLS),
+		};
+	}
+
+	private getCellDistance(fromCellKey: string, toCellKey: string): number {
+		const from = this.parseCellKey(fromCellKey);
+		const to = this.parseCellKey(toCellKey);
+		if (!from || !to) return 1;
+
+		const fromX = (from.bigX - 1) * SUB_COLS + from.col;
+		const fromY = (from.bigY - 1) * SUB_ROWS + from.row;
+		const toX = (to.bigX - 1) * SUB_COLS + to.col;
+		const toY = (to.bigY - 1) * SUB_ROWS + to.row;
+
+		return Math.max(1, Math.abs(fromX - toX) + Math.abs(fromY - toY));
 	}
 }

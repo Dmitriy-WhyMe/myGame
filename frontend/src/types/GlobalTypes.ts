@@ -76,6 +76,7 @@ export interface BuildingLevel {
   level: number; // Уровень
   upgradeTimeSec: number; // Время улучшения/первого строительства для уровня в секундах
   extractionSpeedPerHour?: number; //Скорость добычи единиц в час
+  sciencePerHour?: number;
   numberOfWorkers?: number; // Требуемое количество рабочих
   constructionCost: IConstructionСost; // Цена строительства/улучшения
   capacity?: number; //Вместимость склада

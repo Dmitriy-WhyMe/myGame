@@ -59,6 +59,7 @@ interface SettlementMarker {
 }
 
 type PublicMapSubCell = Omit<MapSubCell, 'cellsCount'> & {
+	cellsCount?: number;
 	settlements: SettlementMarker[];
 };
 type PublicMapBigCell = Omit<MapBigCell, 'subCells'> & {
@@ -117,9 +118,12 @@ function buildUserIndex(
 function enrichMapWithSettlements(
 	mapData: MapData,
 	profiles: playerProfile[],
-	users: Array<{ id: number; login: string; race: PlayerRace }>
+	users: Array<{ id: number; login: string; race: PlayerRace }>,
+	viewerProfileId?: number
 ): PublicMapData {
 	const userIndex = buildUserIndex(users);
+	const viewer = profiles.find((profile) => profile.id === viewerProfileId);
+	const exploredCells = new Set(viewer?.exploredCells ?? []);
 
 	const settlementsByCellKey = new Map<string, SettlementMarker[]>();
 
@@ -157,10 +161,16 @@ function enrichMapWithSettlements(
 			...bigCell,
 			subCells: bigCell.subCells.map((subCell) => {
 				const fullCellKey = `${bigCell.key}-${subCell.innerIndex}`;
+				const settlements = settlementsByCellKey.get(fullCellKey) ?? [];
+				const canSeeCellsCount =
+					exploredCells.has(fullCellKey) ||
+					settlements.some((settlement) => settlement.profileId === viewerProfileId);
+
 				return {
 					innerIndex: subCell.innerIndex,
 					terrain: subCell.terrain,
-					settlements: settlementsByCellKey.get(fullCellKey) ?? [],
+					...(canSeeCellsCount ? { cellsCount: subCell.cellsCount } : {}),
+					settlements,
 				};
 			}),
 		})),
@@ -171,7 +181,7 @@ function enrichMapWithSettlements(
  * ====== Route registration ======
  */
 export function registerMapRoutes(app: express.Application) {
-	app.get('/api/map', (_req, res) => {
+	app.get('/api/map', (req, res) => {
 		const mapData = loadMap();
 
 		if (!mapData) {
@@ -185,7 +195,9 @@ export function registerMapRoutes(app: express.Application) {
 		const profiles = loadProfiles();
 		const users = loadUsers();
 
-		const enriched = enrichMapWithSettlements(mapData, profiles, users);
+		const profileId =
+			typeof req.query.profileId === 'string' ? Number(req.query.profileId) : undefined;
+		const enriched = enrichMapWithSettlements(mapData, profiles, users, profileId);
 
 		return res.json(enriched);
 	});

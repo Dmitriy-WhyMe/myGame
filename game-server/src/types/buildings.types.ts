@@ -36,6 +36,7 @@ export interface BaseBuildingLevel {
 // Уровни добывающих зданий
 export interface ExtractionBuildingLevel extends BaseBuildingLevel {
 	extractionSpeedPerHour?: number; // единиц/час
+	sciencePerHour?: number;
 	numberOfWorkers?: number;
 }
 
@@ -68,7 +69,7 @@ export interface Building<
 // Конкретные типы зданий
 export type ExtractionBuilding = Building<ExtractionBuildingLevel> & {
 	type: BuildingType.Extraction;
-	resource: ResourceType;
+	resource?: ResourceType;
 };
 
 export type MunicipalBuilding = Building<CapacityBuildingLevel> & {

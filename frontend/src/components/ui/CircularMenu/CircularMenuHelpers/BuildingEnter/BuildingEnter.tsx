@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuthStore, useModalStore } from '@/store/stores';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import styles from './BuildingEnter.module.sass';
 import { Button } from '@/components/ui/button/Button';
 import { TypeBuilding } from '@/types/GlobalTypes';
 import { PlayerProfile } from '@/types/PlayerProfileTypes';
+import { wsService } from '@/services/wsService';
 
 interface BuildingEnterProps {
   CircularMenuContent: ICircularMenuContent;
@@ -193,11 +194,57 @@ const ResearcherOrder = ({
   trainingResearchers,
   trainingResearchersTime,
 }: ResearcherOrderProps) => {
-  const [count, setCount] = useState('');
+  const [count, setCount] = useState('1');
+  const [currentAliveResearchers, setCurrentAliveResearchers] = useState(aliveResearchers);
+  const [currentTrainingResearchers, setCurrentTrainingResearchers] =
+    useState(trainingResearchers);
+  const [currentTrainingResearchersTime, setCurrentTrainingResearchersTime] =
+    useState(trainingResearchersTime);
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState('');
 
-  const freeSlots = Math.max(0, maxResearchers - aliveResearchers);
+  useEffect(() => {
+    setCurrentAliveResearchers(aliveResearchers);
+    setCurrentTrainingResearchers(trainingResearchers);
+    setCurrentTrainingResearchersTime(trainingResearchersTime);
+  }, [aliveResearchers, trainingResearchers, trainingResearchersTime]);
+
+  useEffect(() => {
+    if (!buildingId) return;
+
+    const unsubscribe = wsService.on('game-update', (data: unknown) => {
+      if (!data || typeof data !== 'object' || !('buildings' in data)) return;
+
+      const buildings = (data as { buildings?: unknown }).buildings;
+      if (!Array.isArray(buildings)) return;
+
+      const updatedBuilding = buildings.find(
+        (building): building is {
+          id: string;
+          researchers?: {
+            aliveResearchers?: number;
+            trainingInProgress?: number;
+            nextReadyAt?: number;
+          };
+        } =>
+          Boolean(building) &&
+          typeof building === 'object' &&
+          'id' in building &&
+          (building as { id?: unknown }).id === buildingId,
+      );
+
+      const researchers = updatedBuilding?.researchers;
+      if (!researchers) return;
+
+      setCurrentAliveResearchers(researchers.aliveResearchers ?? 0);
+      setCurrentTrainingResearchers(researchers.trainingInProgress ?? 0);
+      setCurrentTrainingResearchersTime(researchers.nextReadyAt ?? 0);
+    });
+
+    return unsubscribe;
+  }, [buildingId]);
+
+  const freeSlots = Math.max(0, maxResearchers - currentAliveResearchers);
 
   const parsedCount = useMemo(() => {
     const n = Number(count);
@@ -238,7 +285,16 @@ const ResearcherOrder = ({
         throw new Error(text || `Ошибка запроса: ${res.status}`);
       }
 
-      setCount('');
+      const payload = await res.json().catch(() => null);
+      const nextResearchers = payload?.data?.building?.researchers;
+
+      setCount('1');
+
+      if (nextResearchers) {
+        setCurrentAliveResearchers(nextResearchers.aliveResearchers ?? 0);
+        setCurrentTrainingResearchers(nextResearchers.trainingInProgress ?? 0);
+        setCurrentTrainingResearchersTime(nextResearchers.nextReadyAt ?? 0);
+      }
     } catch (e) {
       setErrorText(e instanceof Error ? e.message : 'Неизвестная ошибка');
     } finally {
@@ -255,7 +311,7 @@ const ResearcherOrder = ({
           {imageUrlBuilding && <img src={imageUrlBuilding} alt="" loading="lazy" />}
           <span>Исследователь</span>
           <p>
-            {aliveResearchers}/{maxResearchers}
+            {currentAliveResearchers}/{maxResearchers}
           </p>
         </div>
 
@@ -281,13 +337,13 @@ const ResearcherOrder = ({
             </Button>
           </div>
           <div>Стоимость: 1000 золота и 100 свободных людей</div>
-          <div>Время тренировки: 10 минут</div>
+          <div>Время тренировки: 30 секунд</div>
         </div>
       </div>
       <div className={styles.ResearcherBlock__training}>
-        <p>Заказано: {trainingResearchers}</p>
-        {trainingResearchersTime ? (
-          <p>Будет готов: {new Date(trainingResearchersTime).toLocaleString()}</p>
+        <p>Заказано: {currentTrainingResearchers}</p>
+        {currentTrainingResearchersTime ? (
+          <p>Будет готов: {new Date(currentTrainingResearchersTime).toLocaleString()}</p>
         ) : (
           <></>
         )}

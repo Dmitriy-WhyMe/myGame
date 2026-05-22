@@ -2,7 +2,7 @@ import { useMapStore, Terrain, BigCell, SubCell } from '@/store/useMapStore';
 import { useEffect, useRef } from 'react';
 import CellWithSettlement from './CellWithSettlement/CellWithSettlement';
 import MainLayout from '@/components/layout/MainLayout';
-import { useAuthStore } from '@/store/stores';
+import { useAuthStore, useCircularMenuStore } from '@/store/stores';
 
 import styles from './globalMap.module.sass';
 
@@ -12,6 +12,14 @@ const SUB_COLS = 9;
 const MINI_CELL_PX = 14;
 
 type XY = { x: number; y: number };
+
+function getMenuPosition(el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  return {
+    top: `${rect.top + window.scrollY - 36}px`,
+    left: `${rect.left + window.scrollX - 36}px`,
+  };
+}
 
 function parseBigCoordsFromCellKey(cellKey: string | undefined): XY | null {
   if (!cellKey) return null;
@@ -29,14 +37,15 @@ function parseBigCoordsFromCellKey(cellKey: string | undefined): XY | null {
 const GlobalMap = () => {
   const { map, meta, selected, isLoading, error, fetchMap, setSelected } = useMapStore();
   const profile = useAuthStore((s) => s.profile);
+  const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
 
   console.log(profile);
 
   const didAutoSelectRef = useRef(false);
 
   useEffect(() => {
-    fetchMap();
-  }, [fetchMap]);
+    fetchMap(profile?.id);
+  }, [fetchMap, profile?.id]);
 
   useEffect(() => {
     if (didAutoSelectRef.current) return;
@@ -138,8 +147,30 @@ const GlobalMap = () => {
                   return (
                     <div
                       key={sc.key}
+                      onClick={(event) => {
+                        openCircularMenu(
+                          null,
+                          0,
+                          0,
+                          0,
+                          'map',
+                          getMenuPosition(event.currentTarget),
+                          sc.innerIndex,
+                          undefined,
+                          undefined,
+                          undefined,
+                          undefined,
+                          undefined,
+                          undefined,
+                          undefined,
+                          undefined,
+                          !hasS,
+                          sc.key,
+                        );
+                      }}
                       style={{
                         background: terrainColor(sc.terrain),
+                        cursor: 'pointer',
                       }}
                       className={styles.globalMap__Cell}
                     >
@@ -148,7 +179,9 @@ const GlobalMap = () => {
                       </div>
 
                       <div className={styles.globalMap__Cell__Count}>
-                        {sc.cellsCount} ячеек
+                        {typeof sc.cellsCount === 'number'
+                          ? `${sc.cellsCount} ячеек`
+                          : ''}
                       </div>
 
                       {hasS && <CellWithSettlement sc={sc} />}

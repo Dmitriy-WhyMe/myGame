@@ -154,6 +154,28 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		],
 	},
 	{
+		id: 7,
+		title: '\u041b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u0438\u044f',
+		imageUrl: '/assets/buildings/Municipal/РЎРєР»Р°Рґ-1-Р Р°СЃР°.png',
+		type: BuildingType.Extraction,
+		buildingLocation: BuildingLocation.All,
+		maxLevel: 1,
+		levels: [
+			{
+				level: 1,
+				upgradeTimeSec: 30,
+				sciencePerHour: 20,
+				numberOfWorkers: 10,
+				constructionCost: {
+					[ResourceType.Gold]: 500,
+					[ResourceType.Wood]: 500,
+					[ResourceType.Ore]: 300,
+					population: 100,
+				},
+			},
+		],
+	},
+	{
 		id: 3,
 		title: 'Торговая лавка',
 		imageUrl: '/assets/buildings/Extraction/Золотая лавка-1-Раса.png',
@@ -229,7 +251,7 @@ export const municipalBuildings: MunicipalBuilding[] = [
 		imageUrl: '/assets/buildings/Municipal/Жилище-1-Раса.png',
 		type: BuildingType.Municipal,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 2,
+		maxLevel: 3,
 		levels: [
 			{
 				level: 1,

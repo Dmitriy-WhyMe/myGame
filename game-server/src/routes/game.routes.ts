@@ -22,5 +22,9 @@ export function registerGameRoutes(
 		'/api/game/buildings/researchers/order',
 		gameController.orderResearchers
 	);
+	app.post(
+		'/api/game/researchers/cell-research',
+		gameController.startCellResearch
+	);
 	app.post('/api/game/resources/update', gameController.updateResources);
 }

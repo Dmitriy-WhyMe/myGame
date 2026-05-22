@@ -20,6 +20,12 @@ export interface playerMission {
 	timeMultiplier: number;
 	baseGetThereTimeSec: number;
 	baseReturnTimeSec: number;
+	speedMode?: string;
+	deathChance?: number;
+	arrivalResolved?: boolean;
+	startedAt?: number;
+	arrivalAt?: number;
+	returnAt?: number;
 	timeRemaining: string;
 	getThereTime: string;
 	returnTime: string;

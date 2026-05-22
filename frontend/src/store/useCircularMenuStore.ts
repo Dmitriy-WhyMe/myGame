@@ -21,6 +21,8 @@ export interface ICircularMenuContent {
   imageUrlBuilding?: string;
   levelsBuilding?: Array<BuildingLevel>;
   researchersBuilding?: IResearcher;
+  isEmptyMapCell?: boolean;
+  mapCellKey?: string;
 }
 
 interface ICircularMenuStore {
@@ -44,6 +46,8 @@ interface ICircularMenuStore {
     imageUrlBuilding?: string,
     levelsBuilding?: Array<BuildingLevel>,
     researchersBuilding?: IResearcher,
+    isEmptyMapCell?: boolean,
+    mapCellKey?: string,
   ) => void;
   closeCircularMenu: () => void;
 }
@@ -69,6 +73,8 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     imageUrlBuilding?: string,
     levelsBuilding?: Array<BuildingLevel>,
     researchersBuilding?: IResearcher,
+    isEmptyMapCell?: boolean,
+    mapCellKey?: string,
   ) => {
     set({
       isCircularMenuOpen: true,
@@ -88,6 +94,8 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
         imageUrlBuilding,
         levelsBuilding,
         researchersBuilding,
+        isEmptyMapCell,
+        mapCellKey,
       },
     });
   },

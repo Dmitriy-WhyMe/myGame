@@ -1,0 +1,128 @@
+@use '@/SASS/blocks/vars' as *
+
+.MissionFormation
+    width: min(820px, calc(100vw - 48px))
+    min-height: 520px
+    display: flex
+    flex-direction: column
+    gap: $const-base
+    color: white
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+    background: rgba(12, 12, 8, 0.82)
+    border: 1px solid #d7c879
+    padding: $const-base
+
+    h2
+        text-align: center
+        color: #b8ccff
+        font-size: $text-xl
+
+    &__grid
+        display: grid
+        grid-template-columns: 230px 1fr
+        align-items: center
+        gap: 22px $const-base
+
+        >p
+            font-weight: 700
+
+    &__target
+        display: flex
+        gap: $const-base
+        align-items: center
+
+    &__speed
+        display: flex
+        flex-direction: column
+        gap: $const-xs
+
+    &__speedLabels
+        display: grid
+        grid-template-columns: repeat(4, 1fr)
+        text-align: center
+
+        button
+            color: white
+            background: transparent
+            text-shadow: inherit
+
+            &.activeSpeed
+                color: #f6df45
+
+    &__speedTrack
+        position: relative
+        height: 8px
+        background: #d8d48d
+        border-top: 2px solid #f7f3b6
+        border-bottom: 2px solid #797531
+
+        span
+            position: absolute
+            top: -8px
+            width: 22px
+            height: 22px
+            margin-left: -11px
+            transform: rotate(45deg)
+            background: #b80013
+            border: 2px solid #f6df45
+
+    &__timeRow
+        display: flex
+        align-items: center
+        gap: $const-xs
+        flex-wrap: wrap
+
+        strong
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            min-width: 86px
+            min-height: 34px
+            border: 3px solid #f12222
+            background: rgba(0, 0, 0, 0.35)
+            font-size: $text-base
+
+    &__performer
+        min-height: 122px
+        display: flex
+        align-items: center
+
+    &__portrait
+        width: 104px
+        height: 122px
+        position: relative
+        display: flex
+        align-items: center
+        justify-content: center
+        background: linear-gradient(135deg, #263c64, #0e1529)
+        border: 1px solid #526ca4
+
+        span
+            width: 54px
+            height: 74px
+            border-radius: 45% 45% 18% 18%
+            background: linear-gradient(#e64b35 0 18%, #d9d9d9 18% 34%, #1d2230 34%)
+            box-shadow: 0 0 0 3px #111
+
+        strong
+            position: absolute
+            right: 8px
+            bottom: 4px
+            font-size: $text-xl
+
+    &__actions
+        margin-top: auto
+        display: flex
+        flex-direction: column
+        align-items: center
+        justify-content: center
+        gap: $const-xs
+
+        button
+            max-width: 180px
+
+    &__error
+        color: #ffdf6b
+        font-weight: 700
+        text-align: center
+        text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000

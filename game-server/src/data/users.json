@@ -107,6 +107,12 @@
       "login": "test12",
       "password": "test12",
       "race": "Knights"
+    },
+    {
+      "id": 19,
+      "login": "test",
+      "password": "test1",
+      "race": "Knights"
     }
   ]
 }

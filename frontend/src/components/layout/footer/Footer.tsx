@@ -1,5 +1,6 @@
-import { useAuthStore, useSettingsStore } from '@/store/stores';
+import { useAuthStore, useModalStore, useSettingsStore } from '@/store/stores';
 import { useMissions, useMissionsSync } from '@/store/useMissionsStore';
+import Missions from '@/components/modals/Missions/Missions';
 import { Link, useNavigate } from 'react-router-dom';
 import styles from './Footer.module.sass';
 
@@ -12,6 +13,7 @@ const Footer = ({ page }: FooterProps) => {
 
   const { species, speciesChange } = useSettingsStore();
   const { missions } = useMissions();
+  const openModal = useModalStore((state) => state.openModal);
   const activeMissionsCount = missions.length;
 
   const navigate = useNavigate();
@@ -27,7 +29,9 @@ const Footer = ({ page }: FooterProps) => {
       <div className={styles.row}>
         <div className={styles.mainBtns}>
           <button>Сообщения</button>
-          <button>Миссии {activeMissionsCount} / 10</button>
+          <button onClick={() => openModal(<Missions />, 'default')}>
+            Миссии {activeMissionsCount} / 10
+          </button>
           <button>Наука</button>
           {page === 'Map' ? (
             <Link to="/game">Вернуться в замок</Link>

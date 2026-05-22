@@ -22,7 +22,7 @@ export type SubCell = {
   bigY: number;
   innerIndex: number;
   terrain: Terrain;
-  cellsCount: number;
+  cellsCount?: number;
 
   settlements: SettlementMarker[]; // ✅ новое
 };
@@ -45,7 +45,7 @@ type MapMeta = {
 type RawSubCell = {
   innerIndex: number;
   terrain: Terrain;
-  cellsCount: number;
+  cellsCount?: number;
   settlements?: SettlementMarker[];
 };
 
@@ -68,7 +68,7 @@ interface MapState {
   isLoading: boolean;
   error: string | null;
 
-  fetchMap: () => Promise<void>;
+  fetchMap: (profileId?: number) => Promise<void>;
   setSelected: (coords: { x: number; y: number }) => void;
   getSelectedCell: () => BigCell | undefined;
 }
@@ -113,10 +113,12 @@ export const useMapStore = create<MapState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  fetchMap: async () => {
+  fetchMap: async (profileId?: number) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('/api/map');
+      const response = await fetch(
+        profileId ? `/api/map?profileId=${profileId}` : '/api/map',
+      );
 
       if (!response.ok) {
         throw new Error(`Ошибка загрузки карты: ${response.statusText}`);

@@ -1,9 +1,11 @@
 import { useResources, useResourcesSync } from '@/store/useResourcesStore';
+import { useScience, useScienceSync } from '@/store/useScienceStore';
 import styles from './Header.module.sass';
 import { usePeople, usePeopleSync } from '@/store/usePeopleStore';
 
 const Header = () => {
   useResourcesSync();
+  useScienceSync();
   usePeopleSync();
 
   const {
@@ -18,6 +20,8 @@ const Header = () => {
     oreMax,
     warehouseCapacity,
   } = useResources();
+
+  const { science, sciencePerHour, scienceMax } = useScience();
 
   const { total, free, workers, perHour, max } = usePeople();
 
@@ -60,13 +64,28 @@ const Header = () => {
             <span
               className={[
                 styles.value,
-                ore === woodMax && styles.danger,
+                ore === oreMax && styles.danger,
                 ore > oreMax && styles.error,
               ]
                 .filter(Boolean)
                 .join(' ')}
             >
               {ore} {orePerHour > 0 ? `(+${orePerHour}/ч)` : ''}
+            </span>
+          </div>
+
+          <div className={`${styles.item} ${science > 0 ? styles.hasData : ''}`}>
+            <span className={styles.label}>Наука: </span>
+            <span
+              className={[
+                styles.value,
+                science === scienceMax && styles.danger,
+                science > scienceMax && styles.error,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {science} {sciencePerHour > 0 ? `(+${sciencePerHour}/час)` : ''}
             </span>
           </div>
 

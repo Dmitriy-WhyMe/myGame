@@ -136,6 +136,32 @@ export function createWsProtocol(deps: Deps) {
 						break;
 					}
 
+					case 'start-cell-research': {
+						const { cellKey, speedMode } = parsed.data;
+						const result = gameService.startCellResearch(
+							profileId,
+							cellKey,
+							speedMode
+						);
+						if (!result.success)
+							return sendError(result.error || 'Ошибка исследования клетки');
+						broadcastGameUpdate(profileId);
+						break;
+					}
+
+					case 'order-researchers': {
+						const { buildingId, count } = parsed.data;
+						const result = gameService.orderResearchers(
+							profileId,
+							buildingId,
+							count
+						);
+						if (!result.success)
+							return sendError(result.error || 'Ошибка заказа исследователей');
+						broadcastGameUpdate(profileId);
+						break;
+					}
+
 					case 'get-game-state':
 						sendGameUpdate();
 						break;

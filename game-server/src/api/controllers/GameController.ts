@@ -391,4 +391,58 @@ export class GameController {
 			return null;
 		}
 	};
+
+	public startCellResearch = (req: Request, res: Response): any => {
+		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
+			const { cellKey, speedMode } = req.body;
+
+			if (typeof cellKey !== 'string' || cellKey.length === 0) {
+				if (!res.headersSent) {
+					res.status(400).json({
+						success: false,
+						error: 'cellKey is required',
+					});
+				}
+				return;
+			}
+
+			const result = this.gameService.startCellResearch(
+				profileId,
+				cellKey,
+				speedMode
+			);
+
+			if (!result.success) {
+				if (!res.headersSent) {
+					res.status(400).json(result);
+				}
+				return;
+			}
+
+			if (req.headers['ws-request']) {
+				return result;
+			}
+
+			res.json({
+				success: true,
+				data: result,
+			});
+
+			return result;
+		} catch (error) {
+			console.error('Ошибка при запуске исследования клетки:', error);
+
+			if (!res.headersSent) {
+				res.status(500).json({
+					success: false,
+					error: 'Ошибка при запуске исследования клетки',
+				});
+			}
+
+			return null;
+		}
+	};
 }
