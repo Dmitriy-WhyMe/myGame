@@ -1021,7 +1021,7 @@
           "startedAt": 1779564500007,
           "arrivalAt": 1779564620007,
           "returnAt": 1779564740007,
-          "timeRemaining": "170",
+          "timeRemaining": "167",
           "getThereTime": "120",
           "returnTime": "120",
           "exitLocation": {
@@ -1048,7 +1048,7 @@
           "startedAt": 1779564502738,
           "arrivalAt": 1779564682738,
           "returnAt": 1779564862738,
-          "timeRemaining": "293",
+          "timeRemaining": "290",
           "getThereTime": "180",
           "returnTime": "180",
           "exitLocation": {
@@ -1075,7 +1075,7 @@
           "startedAt": 1779564505591,
           "arrivalAt": 1779564685591,
           "returnAt": 1779564865591,
-          "timeRemaining": "295",
+          "timeRemaining": "292",
           "getThereTime": "180",
           "returnTime": "180",
           "exitLocation": {
@@ -1102,7 +1102,7 @@
           "startedAt": 1779564508177,
           "arrivalAt": 1779564748177,
           "returnAt": 1779564988177,
-          "timeRemaining": "418",
+          "timeRemaining": "415",
           "getThereTime": "240",
           "returnTime": "240",
           "exitLocation": {
