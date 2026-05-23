@@ -23,6 +23,7 @@ interface GameStateData {
   availableBuildings?: unknown;
   buildingsCatalog?: unknown;
   catalog?: unknown;
+  construction?: unknown;
 
   timestamp?: number;
   [key: string]: unknown;
@@ -240,6 +241,10 @@ type BuildingsStoreAPI = {
     syncCellsWithBackend?: (buildings: PlayerBuilding[]) => void;
     setCatalog?: (catalog: unknown) => void;
     setMainBuildingLvl?: (lvl: number) => void;
+    setConstructionConfig?: (cfg: {
+      speedMultiplier?: number;
+      maxParallel?: number;
+    }) => void;
   };
 };
 
@@ -255,6 +260,7 @@ const applyBuildingsToBuildingsStore = async (game: GameStateData) => {
     !game.availableBuildings &&
     !game.buildingsCatalog &&
     !game.catalog &&
+    !game.construction &&
     typeof game.mainBuildingLvl !== 'number'
   )
     return;
@@ -274,6 +280,17 @@ const applyBuildingsToBuildingsStore = async (game: GameStateData) => {
 
     if (typeof game.mainBuildingLvl === 'number') {
       store.setMainBuildingLvl?.(game.mainBuildingLvl);
+    }
+
+    if (isObject(game.construction)) {
+      store.setConstructionConfig?.({
+        speedMultiplier: isNumber(game.construction.speedMultiplier)
+          ? game.construction.speedMultiplier
+          : undefined,
+        maxParallel: isNumber(game.construction.maxParallel)
+          ? game.construction.maxParallel
+          : undefined,
+      });
     }
 
     const rawCatalog =

@@ -1,6 +1,8 @@
 import { useAuthStore, useModalStore, useSettingsStore } from '@/store/stores';
 import { useMissions, useMissionsSync } from '@/store/useMissionsStore';
+import { useScienceSync } from '@/store/useScienceStore';
 import Missions from '@/components/modals/Missions/Missions';
+import ScienceTree from '@/components/modals/ScienceTree/ScienceTree';
 import { Link, useNavigate } from 'react-router-dom';
 import styles from './Footer.module.sass';
 
@@ -10,6 +12,7 @@ type FooterProps = {
 
 const Footer = ({ page }: FooterProps) => {
   useMissionsSync();
+  useScienceSync();
 
   const { species, speciesChange } = useSettingsStore();
   const { missions } = useMissions();
@@ -32,7 +35,7 @@ const Footer = ({ page }: FooterProps) => {
           <button onClick={() => openModal(<Missions />, 'default')}>
             Миссии {activeMissionsCount} / 10
           </button>
-          <button>Наука</button>
+          <button onClick={() => openModal(<ScienceTree />, 'default')}>Наука</button>
           {page === 'Map' ? (
             <Link to="/game">Вернуться в замок</Link>
           ) : (

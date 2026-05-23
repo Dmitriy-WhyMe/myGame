@@ -18,15 +18,71 @@
         height: fit-content
         z-index: 100
         padding: 12px
+        overflow: hidden
 
         &.infoModal
             max-width: 800px
 
         .modalClose
             position: absolute
-            right: 0
-            top: -30px
-            width: 30px
-            height: 30px
+            right: 16px
+            top: 20px
+            width: 36px
+            height: 36px
             font-size: 30px
             background: gray
+
+        .ModalDecor
+            img
+                position: absolute
+
+            .decor2
+                top: 0
+                height: 20px
+                left: 0
+                width: 100%
+
+            .decor3
+                height: 20px
+                width: 100%
+                left: 0
+                bottom: 0
+                transform: rotate(180deg)
+
+            .decor4
+                height: 20px
+                width: 100%
+                left: calc( -50% + 5px )
+                top: 50%
+                transform: rotate(90deg)
+
+            .decor5
+                height: 20px
+                width: 100%
+                right: calc( -50% + 5px )
+                top: 50%
+                transform: rotate(-90deg)
+
+            .decor6
+                height: 20px
+                z-index: 2
+                top: 0
+                left: 0
+
+            .decor7
+                height: 20px
+                z-index: 2
+                top: 0
+                right: 0
+
+            .decor8
+                height: 20px
+                z-index: 2
+                bottom: 0
+                left: 0
+
+            .decor9
+                height: 20px
+                z-index: 2
+                bottom: 0
+                right: 0

@@ -1,11 +1,22 @@
 import { useResources, useResourcesSync } from '@/store/useResourcesStore';
-import { useScience, useScienceSync } from '@/store/useScienceStore';
-import styles from './Header.module.sass';
 import { usePeople, usePeopleSync } from '@/store/usePeopleStore';
+
+import styles from './Header.module.sass';
+
+import GoldIcon from '@/assets/decor/gold.png';
+import WoddIcon from '@/assets/decor/wood.png';
+import OreIcon from '@/assets/decor/ore.png';
+import StorageIcon from '@/assets/decor/storage.png';
+
+import Decor1 from '@/assets/header/decor-1.png';
+import Decor2 from '@/assets/header/decor-2.png';
+import Decor3 from '@/assets/header/decor-3.png';
+import Decor4 from '@/assets/header/decor-5.png';
+import Decor5 from '@/assets/header/decor-6.png';
+import Decor6 from '@/assets/header/decor-7.png';
 
 const Header = () => {
   useResourcesSync();
-  useScienceSync();
   usePeopleSync();
 
   const {
@@ -21,98 +32,103 @@ const Header = () => {
     warehouseCapacity,
   } = useResources();
 
-  const { science, sciencePerHour, scienceMax } = useScience();
-
   const { total, free, workers, perHour, max } = usePeople();
 
+  const getValueClassName = (value: number, maxValue: number) =>
+    [styles.value, value === maxValue && styles.danger, value > maxValue && styles.error]
+      .filter(Boolean)
+      .join(' ');
+
   return (
-    <div className={styles.header}>
-      <div className={styles.row}>
-        <div className={styles.resources}>
-          <div className={`${styles.item} ${gold > 0 ? styles.hasData : ''}`}>
-            <span className={styles.label}>Золото: </span>
-            <span
-              className={[
-                styles.value,
-                gold === goldMax && styles.danger,
-                gold > goldMax && styles.error,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {gold} {goldPerHour > 0 ? `(+${goldPerHour}/ч)` : ''}
-            </span>
+    <header className={styles.header}>
+      <img src={Decor5} className={styles.decor11} alt="" />
+      <div className={styles.overflow}>
+        <img src={Decor1} className={styles.decor1} alt="" />
+        <div className={styles.panel}>
+          <img src={Decor2} className={styles.decor2} alt="" />
+          <img src={Decor2} className={styles.decor3} alt="" />
+          <img src={Decor2} className={styles.decor4} alt="" />
+          <img src={Decor2} className={styles.decor5} alt="" />
+
+          <img src={Decor3} className={styles.decor6} alt="" />
+          <img src={Decor3} className={styles.decor7} alt="" />
+          <img src={Decor3} className={styles.decor8} alt="" />
+          <img src={Decor3} className={styles.decor9} alt="" />
+
+          <div className={styles.leftCol}>
+            <div className={styles.emblem}>
+              <div className={styles.emblemInner}>♛</div>
+            </div>
+
+            <div className={styles.resources}>
+              <div className={styles.item}>
+                <img src={Decor4} className={styles.decor10} alt="" />
+                <img src={GoldIcon} className={styles.icon} alt="" />
+                <div className={styles.text}>
+                  <span className={getValueClassName(gold, goldMax)}>{gold}</span>
+                  {goldPerHour > 0 && (
+                    <span className={styles.income}>+{goldPerHour}/ч</span>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.item}>
+                <img src={Decor4} className={styles.decor10} alt="" />
+                <img src={WoddIcon} className={styles.icon} alt="" />
+                <div className={styles.text}>
+                  <span className={getValueClassName(wood, woodMax)}>{wood}</span>
+                  {woodPerHour > 0 && (
+                    <span className={styles.income}>+{woodPerHour}/ч</span>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.item}>
+                <img src={Decor4} className={styles.decor10} alt="" />
+                <img src={OreIcon} className={styles.icon} alt="" />
+                <div className={styles.text}>
+                  <span className={getValueClassName(ore, oreMax)}>{ore}</span>
+                  {orePerHour > 0 && (
+                    <span className={styles.income}>+{orePerHour}/ч</span>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.item}>
+                <img src={Decor4} className={styles.decor10} alt="" />
+                <img src={StorageIcon} className={styles.icon} alt="" />
+                <div className={styles.text}>
+                  <span className={styles.value}>{warehouseCapacity}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className={`${styles.item} ${wood > 0 ? styles.hasData : ''}`}>
-            <span className={styles.label}>Дерево: </span>
-            <span
-              className={[
-                styles.value,
-                wood === woodMax && styles.danger,
-                wood > woodMax && styles.error,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {wood} {woodPerHour > 0 ? `(+${woodPerHour}/ч)` : ''}
-            </span>
-          </div>
+          <div className={styles.people}>
+            <img src={Decor6} className={styles.decor12} alt="" />
+            <div className={styles.population}>
+              <span className={styles.label}>Население</span>
+              <span className={styles.peopleValue}>
+                {total} / {max}
+              </span>
+              {perHour > 0 && <span className={styles.income}>+{perHour}/ч</span>}
+            </div>
 
-          <div className={`${styles.item} ${ore > 0 ? styles.hasData : ''}`}>
-            <span className={styles.label}>Камень: </span>
-            <span
-              className={[
-                styles.value,
-                ore === oreMax && styles.danger,
-                ore > oreMax && styles.error,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {ore} {orePerHour > 0 ? `(+${orePerHour}/ч)` : ''}
-            </span>
-          </div>
+            <div className={styles.workers}>
+              <div className={styles.peopleLine}>
+                <span className={styles.label}>Свободно</span>
+                <span className={styles.peopleValue}>{free}</span>
+              </div>
 
-          <div className={`${styles.item} ${science > 0 ? styles.hasData : ''}`}>
-            <span className={styles.label}>Наука: </span>
-            <span
-              className={[
-                styles.value,
-                science === scienceMax && styles.danger,
-                science > scienceMax && styles.error,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {science} {sciencePerHour > 0 ? `(+${sciencePerHour}/час)` : ''}
-            </span>
+              <div className={styles.peopleLine}>
+                <span className={styles.label}>Рабочие</span>
+                <span className={styles.peopleValue}>{workers}</span>
+              </div>
+            </div>
           </div>
-
-          <div
-            className={`${styles.item} ${warehouseCapacity > 0 ? styles.hasData : ''}`}
-          >
-            <span className={styles.label}>Склад: </span>
-            <span className={styles.value}>{warehouseCapacity}</span>
-          </div>
-        </div>
-
-        <div className={styles.people}>
-          <p>
-            Всего населения:{' '}
-            <span>
-              {total} / {max} {perHour > 0 ? `(+${perHour}/ч)` : ''}
-            </span>
-          </p>
-          <p>
-            Свободное население: <span>{free}</span>
-          </p>
-          <p>
-            Занято рабочими: <span>{workers}</span>
-          </p>
         </div>
       </div>
-    </div>
+    </header>
   );
 };
 

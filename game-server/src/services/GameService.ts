@@ -218,6 +218,10 @@ export class GameService {
 		return this.resources.getResourceManager(profileId);
 	}
 
+	public selectScience(profileId: number, scienceId: string): any {
+		return this.profiles.selectScience(profileId, scienceId);
+	}
+
 	// ====== state ======
 	public getGameState(profileId: number): any {
 		return this.profiles.getGameState(profileId);

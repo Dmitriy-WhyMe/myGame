@@ -1,5 +1,5 @@
 {
 	"version": 1,
-	"baseMaxParallelConstructions": 4,
+	"baseMaxParallelConstructions": 1,
 	"constructionSpeedMultiplier": 1
 }

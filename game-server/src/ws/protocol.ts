@@ -162,6 +162,15 @@ export function createWsProtocol(deps: Deps) {
 						break;
 					}
 
+					case 'select-science': {
+						const { scienceId } = parsed.data;
+						const result = gameService.selectScience(profileId, scienceId);
+						if (!result.success)
+							return sendError(result.error || 'РћС€РёР±РєР° РІС‹Р±РѕСЂР° РЅР°СѓРєРё');
+						broadcastGameUpdate(profileId);
+						break;
+					}
+
 					case 'get-game-state':
 						sendGameUpdate();
 						break;

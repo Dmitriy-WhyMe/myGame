@@ -33,7 +33,6 @@ const BuildingEnter = ({ CircularMenuContent, onClose }: BuildingEnterProps) => 
     [levelsBuilding, lvlBuilding],
   );
 
-  console.log(researchersBuilding?.trainingInProgress);
   const EnterToBuilding = useCallback(() => {
     const modalContent = (
       <div className={styles.ModalEnterBuilding}>
@@ -195,11 +194,13 @@ const ResearcherOrder = ({
   trainingResearchersTime,
 }: ResearcherOrderProps) => {
   const [count, setCount] = useState('1');
-  const [currentAliveResearchers, setCurrentAliveResearchers] = useState(aliveResearchers);
+  const [currentAliveResearchers, setCurrentAliveResearchers] =
+    useState(aliveResearchers);
   const [currentTrainingResearchers, setCurrentTrainingResearchers] =
     useState(trainingResearchers);
-  const [currentTrainingResearchersTime, setCurrentTrainingResearchersTime] =
-    useState(trainingResearchersTime);
+  const [currentTrainingResearchersTime, setCurrentTrainingResearchersTime] = useState(
+    trainingResearchersTime,
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState('');
 
@@ -219,7 +220,9 @@ const ResearcherOrder = ({
       if (!Array.isArray(buildings)) return;
 
       const updatedBuilding = buildings.find(
-        (building): building is {
+        (
+          building,
+        ): building is {
           id: string;
           researchers?: {
             aliveResearchers?: number;

@@ -22,6 +22,7 @@ type BuildingsStateData = {
   availableBuildings?: unknown;
   buildingsCatalog?: unknown;
   catalog?: unknown;
+  construction?: unknown;
   mainBuildingLvl?: number;
   timestamp?: number;
 };
@@ -185,6 +186,17 @@ const normalizeCost = (raw: unknown): ConstructionCost => {
   if (isNumber(pop)) out.population = pop;
 
   return out;
+};
+
+const normalizeConstructionConfig = (
+  raw: unknown,
+): { speedMultiplier?: number; maxParallel?: number } | null => {
+  if (!isObject(raw)) return null;
+
+  return {
+    speedMultiplier: isNumber(raw.speedMultiplier) ? raw.speedMultiplier : undefined,
+    maxParallel: isNumber(raw.maxParallel) ? raw.maxParallel : undefined,
+  };
 };
 
 const createInitialCells = (len: number): ICellData[] =>
@@ -514,8 +526,14 @@ const useBuildingsStore = create<BuildingsStoreState>((set, get) => ({
 }));
 
 export const useBuildingsSync = () => {
-  const { setBuildings, setCatalog, setLoading, setLastUpdate, setMainBuildingLvl } =
-    useBuildingsStore();
+  const {
+    setBuildings,
+    setCatalog,
+    setConstructionConfig,
+    setLoading,
+    setLastUpdate,
+    setMainBuildingLvl,
+  } = useBuildingsStore();
 
   useEffect(() => {
     if (wsService.getConnectionState() === 'disconnected') {
@@ -539,6 +557,11 @@ export const useBuildingsSync = () => {
 
       if (typeof gameData.mainBuildingLvl === 'number') {
         setMainBuildingLvl(gameData.mainBuildingLvl);
+      }
+
+      const constructionConfig = normalizeConstructionConfig(gameData.construction);
+      if (constructionConfig) {
+        setConstructionConfig(constructionConfig);
       }
 
       const rawCatalog =
@@ -570,7 +593,14 @@ export const useBuildingsSync = () => {
       unsubscribeGameUpdate();
       unsubscribeConnection();
     };
-  }, [setBuildings, setCatalog, setLoading, setLastUpdate, setMainBuildingLvl]);
+  }, [
+    setBuildings,
+    setCatalog,
+    setConstructionConfig,
+    setLoading,
+    setLastUpdate,
+    setMainBuildingLvl,
+  ]);
 };
 
 export const useBuildings = () => {

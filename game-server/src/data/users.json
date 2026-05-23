@@ -113,6 +113,18 @@
       "login": "test",
       "password": "test1",
       "race": "Knights"
+    },
+    {
+      "id": 20,
+      "login": "еуце",
+      "password": "цуецуе",
+      "race": "Knights"
+    },
+    {
+      "id": 21,
+      "login": "еуцкецу",
+      "password": "цуецуе",
+      "race": "Knights"
     }
   ]
 }

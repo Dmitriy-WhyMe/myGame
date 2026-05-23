@@ -168,7 +168,7 @@ const useQueueConstructionImprovementsStore = create<QueueState>((set, get) => {
   };
 
   return {
-    maxParallel: 4,
+    maxParallel: 1,
     queue: [],
     timers: {},
 

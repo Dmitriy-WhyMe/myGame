@@ -953,6 +953,218 @@
         "33-11-22",
         "33-11-57"
       ]
+    },
+    {
+      "id": 20,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "цуцуецуе",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 28,
+          "mainBuildingLvl": 5,
+          "teraine": "Desert",
+          "buildings": [],
+          "cellKey": "33-11-42",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779540966651
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779540966651
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779540966651
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779540966651
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 21,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [
+        {
+          "target": "CellResearch",
+          "timeMultiplier": 1,
+          "baseGetThereTimeSec": 120,
+          "baseReturnTimeSec": 120,
+          "speedMode": "veryFast",
+          "deathChance": 10,
+          "arrivalResolved": false,
+          "startedAt": 1779564500007,
+          "arrivalAt": 1779564620007,
+          "returnAt": 1779564740007,
+          "timeRemaining": "198",
+          "getThereTime": "120",
+          "returnTime": "120",
+          "exitLocation": {
+            "idProfile": "21",
+            "titlePossession": "цуецуе",
+            "typePossession": "Ownership",
+            "cellKeyPossession": "33-11-58"
+          },
+          "placeArrival": {
+            "idProfile": "",
+            "titlePossession": "Клетка",
+            "typePossession": "Mountains",
+            "cellKeyPossession": "33-11-48"
+          }
+        },
+        {
+          "target": "CellResearch",
+          "timeMultiplier": 1,
+          "baseGetThereTimeSec": 180,
+          "baseReturnTimeSec": 180,
+          "speedMode": "veryFast",
+          "deathChance": 10,
+          "arrivalResolved": false,
+          "startedAt": 1779564502738,
+          "arrivalAt": 1779564682738,
+          "returnAt": 1779564862738,
+          "timeRemaining": "321",
+          "getThereTime": "180",
+          "returnTime": "180",
+          "exitLocation": {
+            "idProfile": "21",
+            "titlePossession": "цуецуе",
+            "typePossession": "Ownership",
+            "cellKeyPossession": "33-11-58"
+          },
+          "placeArrival": {
+            "idProfile": "",
+            "titlePossession": "Клетка",
+            "typePossession": "Desert",
+            "cellKeyPossession": "33-11-47"
+          }
+        },
+        {
+          "target": "CellResearch",
+          "timeMultiplier": 1,
+          "baseGetThereTimeSec": 180,
+          "baseReturnTimeSec": 180,
+          "speedMode": "veryFast",
+          "deathChance": 10,
+          "arrivalResolved": false,
+          "startedAt": 1779564505591,
+          "arrivalAt": 1779564685591,
+          "returnAt": 1779564865591,
+          "timeRemaining": "323",
+          "getThereTime": "180",
+          "returnTime": "180",
+          "exitLocation": {
+            "idProfile": "21",
+            "titlePossession": "цуецуе",
+            "typePossession": "Ownership",
+            "cellKeyPossession": "33-11-58"
+          },
+          "placeArrival": {
+            "idProfile": "",
+            "titlePossession": "Клетка",
+            "typePossession": "Desert",
+            "cellKeyPossession": "33-11-55"
+          }
+        },
+        {
+          "target": "CellResearch",
+          "timeMultiplier": 1,
+          "baseGetThereTimeSec": 240,
+          "baseReturnTimeSec": 240,
+          "speedMode": "veryFast",
+          "deathChance": 10,
+          "arrivalResolved": false,
+          "startedAt": 1779564508177,
+          "arrivalAt": 1779564748177,
+          "returnAt": 1779564988177,
+          "timeRemaining": "446",
+          "getThereTime": "240",
+          "returnTime": "240",
+          "exitLocation": {
+            "idProfile": "21",
+            "titlePossession": "цуецуе",
+            "typePossession": "Ownership",
+            "cellKeyPossession": "33-11-58"
+          },
+          "placeArrival": {
+            "idProfile": "",
+            "titlePossession": "Клетка",
+            "typePossession": "Desert",
+            "cellKeyPossession": "33-11-46"
+          }
+        }
+      ],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "цуецуе",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 36,
+          "mainBuildingLvl": 5,
+          "teraine": "Desert",
+          "buildings": [],
+          "cellKey": "33-11-58",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779541922436
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779541922436
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779541922436
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779541922436
+            }
+          }
+        }
+      ],
+      "exploredCells": [
+        "33-11-57",
+        "33-11-56"
+      ]
     }
   ]
 }

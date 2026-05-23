@@ -85,6 +85,28 @@ export const mainBuilding: MainBuilding = {
 export const extractionBuildings: ExtractionBuilding[] = [
 	{
 		id: 1,
+		title: 'Лаборатория',
+		imageUrl: '/assets/buildings/Extraction/Лаборатория-1-Раса.png',
+		type: BuildingType.Extraction,
+		buildingLocation: BuildingLocation.All,
+		maxLevel: 1,
+		levels: [
+			{
+				level: 1,
+				upgradeTimeSec: 30,
+				sciencePerHour: 500,
+				numberOfWorkers: 10,
+				constructionCost: {
+					[ResourceType.Gold]: 500,
+					[ResourceType.Wood]: 500,
+					[ResourceType.Ore]: 300,
+					population: 100,
+				},
+			},
+		],
+	},
+	{
+		id: 2,
 		title: 'Лесопилка',
 		imageUrl: '/assets/buildings/Extraction/Лесопилка-1-Раса.png',
 		type: BuildingType.Extraction,
@@ -119,7 +141,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		],
 	},
 	{
-		id: 2,
+		id: 3,
 		title: 'Рудник',
 		imageUrl: '/assets/buildings/Extraction/Каменоломня-1-Раса.png',
 		type: BuildingType.Extraction,
@@ -154,29 +176,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		],
 	},
 	{
-		id: 7,
-		title: '\u041b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u0438\u044f',
-		imageUrl: '/assets/buildings/Municipal/РЎРєР»Р°Рґ-1-Р Р°СЃР°.png',
-		type: BuildingType.Extraction,
-		buildingLocation: BuildingLocation.All,
-		maxLevel: 1,
-		levels: [
-			{
-				level: 1,
-				upgradeTimeSec: 30,
-				sciencePerHour: 20,
-				numberOfWorkers: 10,
-				constructionCost: {
-					[ResourceType.Gold]: 500,
-					[ResourceType.Wood]: 500,
-					[ResourceType.Ore]: 300,
-					population: 100,
-				},
-			},
-		],
-	},
-	{
-		id: 3,
+		id: 4,
 		title: 'Торговая лавка',
 		imageUrl: '/assets/buildings/Extraction/Золотая лавка-1-Раса.png',
 		type: BuildingType.Extraction,
@@ -214,7 +214,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 
 export const municipalBuildings: MunicipalBuilding[] = [
 	{
-		id: 4,
+		id: 5,
 		title: 'Склад',
 		imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
 		type: BuildingType.Municipal,
@@ -246,7 +246,7 @@ export const municipalBuildings: MunicipalBuilding[] = [
 		],
 	},
 	{
-		id: 5,
+		id: 6,
 		title: 'Жилище',
 		imageUrl: '/assets/buildings/Municipal/Жилище-1-Раса.png',
 		type: BuildingType.Municipal,
@@ -295,9 +295,9 @@ export const municipalBuildings: MunicipalBuilding[] = [
 
 export const specialBuildings: SpecialBuilding[] = [
 	{
-		id: 6,
+		id: 7,
 		title: 'Исследовательский корпус',
-		imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
+		imageUrl: '/assets/buildings/Special/Исследователи-1-Раса.png',
 		type: BuildingType.Special,
 		buildingLocation: BuildingLocation.Main,
 		maxLevel: 2,

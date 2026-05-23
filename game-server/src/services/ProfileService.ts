@@ -15,6 +15,10 @@ import { playerProfile } from '../types/playerProfile.types';
 
 import { mainBuilding } from '../data/buildings';
 import { getConstruction } from '../config/construction/loader';
+import {
+	getCityBuildingQueueAdditionalSlots,
+	getCityConstructionSpeedMultiplier,
+} from '../config/science';
 import { normalizeProfileMissions } from '../domain/missions';
 import { upsertProfile } from '../storage/profiles.store';
 
@@ -87,6 +91,16 @@ export class ProfileService {
 				if (assignedBuilders > 0)
 					populationManager.reserveBuilders(assignedBuilders);
 			},
+
+			getConstructionSpeedMultiplier: () =>
+				getCityConstructionSpeedMultiplier(
+					scienceManager.getCompletedScienceLevels()
+				),
+
+			getAdditionalParallelConstructions: () =>
+				getCityBuildingQueueAdditionalSlots(
+					scienceManager.getCompletedScienceLevels()
+				),
 		});
 
 		const ctx: PlayerGameContext = {
@@ -128,6 +142,19 @@ export class ProfileService {
 		return this.getContext(profileId).buildingManager;
 	}
 
+	public selectScience(
+		profileId: number,
+		scienceId: string
+	): { success: boolean; error?: string } {
+		const ctx = this.getContext(profileId);
+		const result = ctx.scienceManager.selectScience(scienceId);
+		if (result.success) {
+			this.syncProductionWithBuildings(ctx);
+			ctx.buildingManager.processQueue();
+		}
+		return result;
+	}
+
 	public flushReadyConstructions(profileId: number): void {
 		const ctx = this.getContext(profileId);
 		this.flushReadyConstructionsCtx(ctx);
@@ -148,12 +175,15 @@ export class ProfileService {
 		ctx.buildingManager.processQueue();
 		this.tickMissions(ctx);
 
-		const { constructionSpeedMultiplier, baseMaxParallelConstructions } =
-			this.getConstructionConfig();
+		const baseMaxParallelConstructions =
+			this.getEffectiveMaxParallelConstructions(ctx);
+		const constructionSpeedMultiplier =
+			this.getEffectiveConstructionSpeedMultiplier(ctx);
 
 		return {
 			resources: ctx.resourceManager.getAllResources(),
 			science: ctx.scienceManager.getScience(),
+			scienceTree: ctx.scienceManager.getScienceTree(),
 			people: ctx.populationManager.getPeople(),
 			buildings: ctx.buildingManager.getPlayerBuildings(),
 			missions: ctx.profile.missions,
@@ -172,6 +202,26 @@ export class ProfileService {
 
 	private getMainLevelData(level: number) {
 		return mainBuilding.levels.find((l) => l.level === level);
+	}
+
+	private getEffectiveConstructionSpeedMultiplier(
+		ctx: PlayerGameContext
+	): number {
+		const { constructionSpeedMultiplier } = this.getConstructionConfig();
+		const scienceMultiplier = getCityConstructionSpeedMultiplier(
+			ctx.scienceManager.getCompletedScienceLevels()
+		);
+
+		return constructionSpeedMultiplier * scienceMultiplier;
+	}
+
+	private getEffectiveMaxParallelConstructions(ctx: PlayerGameContext): number {
+		const { baseMaxParallelConstructions } = this.getConstructionConfig();
+		const additionalSlots = getCityBuildingQueueAdditionalSlots(
+			ctx.scienceManager.getCompletedScienceLevels()
+		);
+
+		return baseMaxParallelConstructions + additionalSlots;
 	}
 
 	private applyMainBuildingBonusesAbsolute(

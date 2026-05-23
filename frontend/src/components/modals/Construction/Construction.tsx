@@ -196,7 +196,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
   ]);
 
   return (
-    <>
+    <div className={styles.modalConstruction}>
       <div className={styles.tabs}>
         <Button onClick={() => setActiveTab(TypeBuilding.Extraction)}>
           {TypeBuilding.Extraction}
@@ -246,7 +246,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
           </Button>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

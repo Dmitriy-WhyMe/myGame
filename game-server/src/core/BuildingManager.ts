@@ -82,6 +82,9 @@ export class BuildingManager {
 		releasedBuilders: number
 	) => void;
 
+	private getConstructionSpeedMultiplier?: () => number;
+	private getAdditionalParallelConstructions?: () => number;
+
 	constructor(
 		initialBuildings?: PlayerBuilding[],
 		options?: {
@@ -102,6 +105,8 @@ export class BuildingManager {
 				buildingId: string,
 				releasedBuilders: number
 			) => void;
+			getConstructionSpeedMultiplier?: () => number;
+			getAdditionalParallelConstructions?: () => number;
 		}
 	) {
 		this.playerBuildings = initialBuildings || [];
@@ -113,13 +118,33 @@ export class BuildingManager {
 		this.canStartConstruction = options?.canStartConstruction;
 		this.onConstructionStart = options?.onConstructionStart;
 		this.onConstructionEnd = options?.onConstructionEnd;
+		this.getConstructionSpeedMultiplier =
+			options?.getConstructionSpeedMultiplier;
+		this.getAdditionalParallelConstructions =
+			options?.getAdditionalParallelConstructions;
 
 		this.rebuildQueueFromState();
 		this.tryStartConstructions();
 	}
 
 	private getConstructionConfig() {
-		return getConstruction();
+		const construction = getConstruction();
+		const scienceMultiplier = Math.max(
+			1,
+			this.getConstructionSpeedMultiplier?.() ?? 1
+		);
+
+		return {
+			...construction,
+			baseMaxParallelConstructions:
+				construction.baseMaxParallelConstructions +
+				Math.max(
+					0,
+					Math.floor(this.getAdditionalParallelConstructions?.() ?? 0)
+				),
+			constructionSpeedMultiplier:
+				construction.constructionSpeedMultiplier * scienceMultiplier,
+		};
 	}
 
 	private getResearchersCfg() {

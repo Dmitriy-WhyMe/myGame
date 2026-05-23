@@ -6,6 +6,9 @@ import classNames from 'classnames';
 
 import styles from './Modal.module.sass';
 
+import Decor1 from '@/assets/header/decor-2.png';
+import Decor2 from '@/assets/header/decor-3.png';
+
 const Modal = () => {
   const { isModalOpen, modalContent, closeModal, modalType } = useModalStore();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -42,6 +45,18 @@ const Modal = () => {
         onClick={(e) => e.stopPropagation()}
         ref={modalRef}
       >
+        <div className={styles.ModalDecor}>
+          <img src={Decor1} className={styles.decor2} alt="" />
+          <img src={Decor1} className={styles.decor3} alt="" />
+          <img src={Decor1} className={styles.decor4} alt="" />
+          <img src={Decor1} className={styles.decor5} alt="" />
+
+          <img src={Decor2} className={styles.decor6} alt="" />
+          <img src={Decor2} className={styles.decor7} alt="" />
+          <img src={Decor2} className={styles.decor8} alt="" />
+          <img src={Decor2} className={styles.decor9} alt="" />
+        </div>
+
         <button className={styles.modalClose} onClick={closeModal}>
           &times;
         </button>

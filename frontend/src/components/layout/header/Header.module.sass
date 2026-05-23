@@ -1,31 +1,304 @@
 @use '@/SASS/blocks/vars' as *
 
 .header
-    height: $headerHeight
-    border-bottom: 1px solid black
-    max-width: 100%
     width: 100%
+    height: $headerHeight
     position: relative
+    z-index: 20
+    display: flex
+    align-items: center
+    justify-content: center
 
-    .row
-        max-width: calc( 100vw - 30% )
+    .overflow
+        position: relative
+        overflow: hidden
         width: 100%
-        background: $gray
-        margin: 0 auto
-        height: 100%
         display: flex
         align-items: center
-        justify-content: space-between
-        padding: 0 $const-xs
+        justify-content: center
 
-    .resources
+    .decor1
+        position: absolute
+        top: -2px
+        height: 80px
+        width: 100%
+
+    .decor2, .decor3
+        position: absolute
+        bottom: -5px
+        height: 20px
+        width: 100%
+        object-fit: fill
+        z-index: 2
+
+    .decor3
+        bottom: inherit
+        top: -5px
+        transform: rotate(180deg)
+
+    .decor4
+        left: calc(-50% + 5px)
+        top: 0
+        z-index: 3
+        transform: rotate(90deg)
+        position: absolute
+        height: 20px
+        width: 100%
+
+    .decor5
+        right: calc(-50% + 5px)
+        top: 0
+        z-index: 3
+        transform: rotate(-90deg)
+        position: absolute
+        height: 20px
+        width: 100%
+
+    .decor6
+        top: 0
+        right: -5px
+        z-index: 4
+        position: absolute
+        height: 20px
+
+    .decor7
+        top: 0
+        left: -5px
+        z-index: 4
+        position: absolute
+        height: 20px
+
+    .decor8
+        bottom: 0px
+        right: -5px
+        z-index: 4
+        position: absolute
+        height: 20px
+
+    .decor9
+        bottom: 0px
+        left: -5px
+        z-index: 4
+        position: absolute
+        height: 20px
+
+    .decor10
+        position: absolute
+        height: 100%
+        width: 100%
+        object-fit: fill
+
+    .decor11
+        width: 120px
+        position: absolute
+        top: -1px
+        left: 15.8%
+        z-index: 3
+        height: 110px
+
+.panel
+    position: relative
+    width: 100%
+    max-width: calc(100vw - 30%)
+    height: 80px
+    display: flex
+    justify-content: space-between
+    padding-top: 15px
+    padding-bottom: 12px
+
+    .leftCol
         display: flex
-        align-items: center
-        gap: 20px
+
+.emblem
+    width: 180px
+    z-index: 3
+    display: flex
+    align-items: center
+    justify-content: center
+
+.emblemInner
+    font-size: 40px
+    margin-left: 6px
+    color: white
+
+.resources
+    display: flex
+    width: 100%
+
+.item
+    position: relative
+    display: flex
+    align-items: center
+    justify-content: center
+    gap: 4px
+    width: 100%
+    min-width: 150px
+    max-width: 150px
+
+.icon
+    width: 38px
+    max-height: 38px
+    object-fit: contain
+    filter: drop-shadow(0 2px 1px rgba(0,0,0,.35))
+
+.text
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    justify-content: center
+    line-height: 1.05
+    z-index: 1
+
+.value
+    color: #3c3015
+    font-size: 20px
+    font-weight: 900
+    letter-spacing: .3px
+    text-shadow: 0 1px 0 rgba(255,255,255,.4)
+
+    &.danger
+        color: #6b2621
+
+    &.error
+        color: #b62b22
+
+.income
+    display: none
+    margin-top: 4px
+    color: #188121
+    font-size: 17px
+    font-weight: 900
+    text-shadow: 0 1px 0 rgba(255,255,255,.35)
+
+.people
+    display: flex
+    align-items: center
+    flex-direction: column
+    gap: 12px
+    position: relative
+    width: 280px
+    margin-right: 12px
+
+    .decor12
+        position: absolute
+        z-index: 4
+        height: 68px
+        width: 266px
+        object-fit: fill
+        right: 6px
+        top: -10px
+
+.population
+    display: flex
+    gap: 6px
+    align-items: center
+    justify-content: center
+    flex-wrap: wrap
+    position: absolute
+    left: 0
+    top: 2px
+    right: 0
+    z-index: 4
+    margin: auto
+
+.workers
+    display: flex
+    position: absolute
+    z-index: 5
+    bottom: 6px
+    left: 0
+    right: 0
+    margin: auto
+    gap: 5px
+    justify-content: center
+
+.peopleLine
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 6px
+
+.label
+    color: #3c3015
+    font-size: 16px
+    font-weight: 500
+
+.peopleValue
+    color: #3c3015
+    font-size: 18px
+    font-weight: 900
+
+@media (max-width: 1350px)
+    .panel
+        grid-template-columns: 76px 1fr minmax(360px, 470px) 56px
+        height: 60px
+
+    .item
+        gap: 8px
+        padding: 0 10px
+
+    .icon
+        width: 34px
+        max-height: 34px
 
     .value
-        &.danger
-            color: $primary
+        font-size: 18px
 
-        &.error
-            color: $warning
+    .income
+        font-size: 14px
+
+    .label
+        font-size: 15px
+
+    .peopleValue
+        font-size: 17px
+
+@media (max-width: 1050px)
+    .header
+        height: auto
+        min-height: $headerHeight
+        padding: 6px
+
+    .panel
+        width: 100%
+        height: auto
+        grid-template-columns: 70px 1fr 54px
+        grid-template-areas: "emblem resources settings" "people people people"
+
+    .emblem
+        grid-area: emblem
+        min-height: 58px
+
+    .resources
+        grid-area: resources
+        grid-template-columns: repeat(2, minmax(130px, 1fr))
+
+    .people
+        grid-area: people
+        min-height: 58px
+        border-top: 3px solid #2b2118
+        border-left: 0
+        border-right: 0
+
+@media (max-width: 620px)
+    .panel
+        grid-template-columns: 1fr
+        grid-template-areas: "resources" "people"
+        border-width: 2px
+
+    .resources
+        grid-template-columns: 1fr 1fr
+
+    .item
+        min-height: 56px
+
+    .people
+        grid-template-columns: 1fr
+        gap: 8px
+        padding: 12px
+
+    .separator
+        display: none
+
+    .workers
+        width: 100%

@@ -27,6 +27,8 @@ const BUILDING_CLASS_BY_TITLE: Record<string, string> = {
   Лесопилка: styles.sawmillBuilding,
   Склад: styles.storageBuilding,
   Жилище: styles.home,
+  Лаборатория: styles.lab,
+  'Исследовательский корпус': styles.researchers,
 };
 
 function getMenuPosition(el: HTMLElement) {
@@ -88,7 +90,7 @@ const RhombusCell = ({
   const showTitle = species === 'cells' && Boolean(idBuilding && building);
 
   const buildingClass = building?.title
-    ? BUILDING_CLASS_BY_TITLE[building.title] ?? ''
+    ? (BUILDING_CLASS_BY_TITLE[building.title] ?? '')
     : '';
 
   const handleClick = useCallback(

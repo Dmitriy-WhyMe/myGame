@@ -1,5 +1,8 @@
 @use '@/SASS/blocks/vars' as *
 
+.modalConstruction
+    padding: 8px 0
+
 .tabs
     min-width: 600px
     display: flex
@@ -17,24 +20,29 @@
         font-size: $text-xl
 
 .tabContet
+    padding: 0 10px
     min-width: 600px
     width: 100%
     display: flex
-    gap: $const-base
+    gap: $const-xs
     margin-bottom: $const-base
+    flex-wrap: wrap
+    max-width: 640px
 
     >button
-        width: 100px
+        width: calc( (100% / 5) - 10px )
         height: 80px
         display: flex
         align-items: center
         justify-content: center
         background: $gray
+        padding: 6px
 
         &.blocked
             background: $warning
 
 .info
+    padding: 0 10px
     min-width: 600px
     width: 100%
 
