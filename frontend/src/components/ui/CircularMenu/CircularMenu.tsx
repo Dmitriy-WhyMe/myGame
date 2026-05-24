@@ -10,6 +10,7 @@ import CancelConstruction from './CircularMenuHelpers/CancelConstruction';
 import RemoveFromQueue from './CircularMenuHelpers/RemoveFromQueue';
 import BuildingEnter from './CircularMenuHelpers/BuildingEnter/BuildingEnter';
 import MissionFormation from '@/components/modals/MissionFormation/MissionFormation';
+import SpyMissionFormation from '@/components/modals/SpyMissionFormation/SpyMissionFormation';
 import { useModalStore } from '@/store/stores';
 
 const CircularMenu = () => {
@@ -45,6 +46,13 @@ const CircularMenu = () => {
     if (!cellKey) return;
 
     openModal(<MissionFormation cellKey={cellKey} />, 'default');
+    closeCircularMenu();
+  };
+
+  const openSpyAction = () => {
+    if (!CircularMenuContent) return;
+
+    openModal(<SpyMissionFormation target={CircularMenuContent} />, 'default');
     closeCircularMenu();
   };
 
@@ -105,6 +113,8 @@ const CircularMenu = () => {
           <div className={styles.btns}>
             {CircularMenuContent?.isEmptyMapCell ? (
               <button onClick={openMissionFormation}>Исследовать</button>
+            ) : CircularMenuContent?.isEnemyMapCell ? (
+              <button onClick={openSpyAction}>Шпионить</button>
             ) : (
               <p>пусто</p>
             )}

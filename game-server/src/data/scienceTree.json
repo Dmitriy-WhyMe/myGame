@@ -1,216 +1,401 @@
 [
-  {
-    "id": "city",
-    "title": "Городская",
-    "description": "Развитие поселения, управления, строительства и городской инфраструктуры.",
-    "sciences": [
-      {
-        "id": "city-construction-speed",
-        "title": "Улучшение строительства",
-        "description": "Повышает скорость строительства зданий в городе.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 100,
-            "requires": [],
-            "effects": ["Время строительства зданий -5%"]
-          },
-          {
-            "level": 2,
-            "cost": 220,
-            "requires": [
-              { "scienceId": "city-construction-speed", "level": 1 }
-            ],
-            "effects": ["Время строительства зданий -10%"]
-          }
-        ]
-      },
-      {
-        "id": "city-building-queue",
-        "title": "Очередь строительства",
-        "description": "Увеличивает количество зданий, которые можно строить одновременно.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 150,
-            "requires": [],
-            "effects": ["Очередь строительства +1"]
-          },
-          {
-            "level": 2,
-            "cost": 300,
-            "requires": [
-              { "scienceId": "city-building-queue", "level": 1 }
-            ],
-            "effects": ["Очередь строительства +2"]
-          }
-          ,
-          {
-            "level": 3,
-            "cost": 500,
-            "requires": [
-              { "scienceId": "city-building-queue", "level": 2 }
-            ],
-            "effects": ["Очередь строительства +3"]
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "economic",
-    "title": "Экономическая",
-    "description": "Добыча ресурсов, производство, торговля и эффективность рабочих.",
-    "sciences": [
-      {
-        "id": "economic-merchantship",
-        "title": "Купечество",
-        "description": "Повышает доходность зданий, производящих золото.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 500,
-            "requires": [],
-            "effects": ["Производство золота в зданиях +3%"]
-          },
-          {
-            "level": 2,
-            "cost": 500,
-            "requires": [
-              { "scienceId": "economic-merchantship", "level": 1 }
-            ],
-            "effects": ["Производство золота в зданиях +6%"]
-          }
-        ]
-      },
-      {
-        "id": "economic-woodworking",
-        "title": "Деревообработка",
-        "description": "Повышает эффективность лесопилок.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 100,
-            "requires": [],
-            "effects": ["Производство дерева в лесопилках +3%"]
-          },
-          {
-            "level": 2,
-            "cost": 220,
-            "requires": [
-              { "scienceId": "economic-woodworking", "level": 1 }
-            ],
-            "effects": ["Производство дерева в лесопилках +6%"]
-          }
-        ]
-      },
-      {
-        "id": "economic-ore-sorting",
-        "title": "Сортировка руды",
-        "description": "Снижает потери при добыче камня и руды.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 120,
-            "requires": [],
-            "effects": ["Производство камня в шахтах +3%"]
-          },
-          {
-            "level": 2,
-            "cost": 260,
-            "requires": [
-              { "scienceId": "economic-ore-sorting", "level": 1 }
-            ],
-            "effects": ["Производство камня в шахтах +6%"]
-          }
-        ]
-      },
-      {
-        "id": "economic-warehouse-logistics",
-        "title": "Складская логистика",
-        "description": "Улучшает организацию складов и хранение материалов.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 180,
-            "requires": [],
-            "effects": ["Вместимость складов +5%"]
-          },
-          {
-            "level": 2,
-            "cost": 320,
-            "requires": [
-              { "scienceId": "economic-warehouse-logistics", "level": 1 }
-            ],
-            "effects": ["Вместимость складов +10%"]
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "combat",
-    "title": "Боевая",
-    "description": "Армия, защита владений, походы и боевые улучшения.",
-    "sciences": [
-      {
-        "id": "militia-training",
-        "title": "Подготовка ополчения",
-        "description": "Базовая военная подготовка жителей.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 100,
-            "requires": [],
-            "effects": ["Базовая защита поселения +2%"]
-          }
-        ]
-      },
-      {
-        "id": "march-discipline",
-        "title": "Маршевая дисциплина",
-        "description": "Улучшает организацию отрядов в походах.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 140,
-            "requires": [{ "scienceId": "militia-training", "level": 1 }],
-            "effects": ["Скорость походов +2%"]
-          },
-          {
-            "level": 2,
-            "cost": 300,
-            "requires": [{ "scienceId": "march-discipline", "level": 1 }],
-            "effects": ["Скорость походов +4%"]
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "special",
-    "title": "Специальная",
-    "description": "Исследователи, разведка клеток, особые здания и редкие возможности.",
-    "sciences": [
-      {
-        "id": "field-research",
-        "title": "Полевые исследования",
-        "description": "Улучшает подготовку исследователей к выходам за пределы поселения.",
-        "levels": [
-          {
-            "level": 1,
-            "cost": 100,
-            "requires": [],
-            "effects": ["Риск гибели исследователей -1%"]
-          },
-          {
-            "level": 2,
-            "cost": 230,
-            "requires": [{ "scienceId": "field-research", "level": 1 }],
-            "effects": ["Риск гибели исследователей -2%"]
-          }
-        ]
-      }
-    ]
-  }
+	{
+		"id": "city",
+		"title": "Городская",
+		"description": "Развитие поселения, управления, строительства и городской инфраструктуры.",
+		"sciences": [
+			{
+				"id": "city-construction-speed",
+				"title": "Улучшение строительства",
+				"description": "Повышает скорость строительства зданий в городе.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 100,
+						"requires": [],
+						"effects": ["Время строительства зданий -5%"]
+					},
+					{
+						"level": 2,
+						"cost": 220,
+						"requires": [
+							{
+								"scienceId": "city-construction-speed",
+								"level": 1
+							}
+						],
+						"effects": ["Время строительства зданий -10%"]
+					},
+					{
+						"level": 3,
+						"cost": 400,
+						"requires": [
+							{
+								"scienceId": "city-construction-speed",
+								"level": 2
+							}
+						],
+						"effects": ["Время строительства зданий -15%"]
+					},
+					{
+						"level": 4,
+						"cost": 700,
+						"requires": [
+							{
+								"scienceId": "city-construction-speed",
+								"level": 3
+							}
+						],
+						"effects": ["Время строительства зданий -20%"]
+					},
+					{
+						"level": 5,
+						"cost": 1100,
+						"requires": [
+							{
+								"scienceId": "city-construction-speed",
+								"level": 4
+							}
+						],
+						"effects": ["Время строительства зданий -25%"]
+					}
+				]
+			},
+			{
+				"id": "city-building-queue",
+				"title": "Очередь строительства",
+				"description": "Увеличивает количество зданий, которые можно строить одновременно.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 150,
+						"requires": [],
+						"effects": ["Очередь строительства +1"]
+					},
+					{
+						"level": 2,
+						"cost": 300,
+						"requires": [
+							{
+								"scienceId": "city-building-queue",
+								"level": 1
+							}
+						],
+						"effects": ["Очередь строительства +2"]
+					},
+					{
+						"level": 3,
+						"cost": 500,
+						"requires": [
+							{
+								"scienceId": "city-building-queue",
+								"level": 2
+							}
+						],
+						"effects": ["Очередь строительства +3"]
+					}
+				]
+			},
+			{
+				"id": "city-settlement-construction",
+				"title": "Освоение посёлков",
+				"description": "Открывает возможность строить здания в посёлках.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 250,
+						"requires": [],
+						"effects": ["Можно строить здания в посёлках"]
+					}
+				]
+			}
+		]
+	},
+	{
+		"id": "economic",
+		"title": "Экономическая",
+		"description": "Добыча ресурсов, производство, торговля и эффективность рабочих.",
+		"sciences": [
+			{
+				"id": "economic-merchantship",
+				"title": "Добыча золота",
+				"description": "Повышает доходность зданий, производящих золото.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 500,
+						"requires": [],
+						"effects": ["Производство золота в торговой лавке +3%"]
+					},
+					{
+						"level": 2,
+						"cost": 500,
+						"requires": [
+							{
+								"scienceId": "economic-merchantship",
+								"level": 1
+							}
+						],
+						"effects": ["Производство золота в торговой лавке +6%"]
+					}
+				]
+			},
+			{
+				"id": "economic-woodworking",
+				"title": "Добыча дерева",
+				"description": "Повышает эффективность лесопилок.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 100,
+						"requires": [],
+						"effects": ["Производство дерева в лесопилках +3%"]
+					},
+					{
+						"level": 2,
+						"cost": 220,
+						"requires": [
+							{
+								"scienceId": "economic-woodworking",
+								"level": 1
+							}
+						],
+						"effects": ["Производство дерева в лесопилках +6%"]
+					}
+				]
+			},
+			{
+				"id": "economic-ore-sorting",
+				"title": "Добыча руды",
+				"description": "Повышает эффективность рудников.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 120,
+						"requires": [],
+						"effects": ["Производство камня в рудниках +3%"]
+					},
+					{
+						"level": 2,
+						"cost": 260,
+						"requires": [
+							{
+								"scienceId": "economic-ore-sorting",
+								"level": 1
+							}
+						],
+						"effects": ["Производство камня в рудниках +6%"]
+					}
+				]
+			},
+			{
+				"id": "economic-warehouse-logistics",
+				"title": "Складская логистика",
+				"description": "Улучшает организацию складов и хранение материалов.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 180,
+						"requires": [],
+						"effects": ["Вместимость складов +5%"]
+					},
+					{
+						"level": 2,
+						"cost": 320,
+						"requires": [
+							{
+								"scienceId": "economic-warehouse-logistics",
+								"level": 1
+							}
+						],
+						"effects": ["Вместимость складов +10%"]
+					},
+					{
+						"level": 3,
+						"cost": 520,
+						"requires": [
+							{
+								"scienceId": "economic-warehouse-logistics",
+								"level": 2
+							}
+						],
+						"effects": ["Вместимость складов +15%"]
+					},
+					{
+						"level": 4,
+						"cost": 820,
+						"requires": [
+							{
+								"scienceId": "economic-warehouse-logistics",
+								"level": 3
+							}
+						],
+						"effects": ["Вместимость складов +20%"]
+					},
+					{
+						"level": 5,
+						"cost": 1250,
+						"requires": [
+							{
+								"scienceId": "economic-warehouse-logistics",
+								"level": 4
+							}
+						],
+						"effects": ["Вместимость складов +25%"]
+					}
+				]
+			}
+		]
+	},
+	{
+		"id": "combat",
+		"title": "Боевая",
+		"description": "Армия, защита владений, походы и боевые улучшения.",
+		"sciences": [
+			{
+				"id": "militia-training",
+				"title": "Подготовка ополчения",
+				"description": "Базовая военная подготовка жителей.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 100,
+						"requires": [],
+						"effects": ["Базовая защита поселения +2%"]
+					}
+				]
+			},
+			{
+				"id": "march-discipline",
+				"title": "Маршевая дисциплина",
+				"description": "Улучшает организацию отрядов в походах.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 140,
+						"requires": [
+							{
+								"scienceId": "militia-training",
+								"level": 1
+							}
+						],
+						"effects": ["Скорость походов +2%"]
+					},
+					{
+						"level": 2,
+						"cost": 300,
+						"requires": [
+							{
+								"scienceId": "march-discipline",
+								"level": 1
+							}
+						],
+						"effects": ["Скорость походов +4%"]
+					}
+				]
+			}
+		]
+	},
+	{
+		"id": "special",
+		"title": "Специальная",
+		"description": "Исследователи, разведка клеток, особые здания и редкие возможности.",
+		"sciences": [
+			{
+				"id": "special-research-construction",
+				"title": "Первые исследователи",
+				"description": "Открывает возможность строить корпус исследователей",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 100,
+						"requires": [],
+						"effects": ["Можно строить корпус исследователей"]
+					}
+				]
+			},
+			{
+				"id": "special-field-research",
+				"title": "Полевые исследования",
+				"description": "Улучшает подготовку исследователей к выходам за пределы поселения.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 100,
+						"requires": [
+							{
+								"scienceId": "special-research-construction",
+								"level": 1
+							}
+						],
+						"effects": ["Риск гибели исследователей -1%"]
+					},
+					{
+						"level": 2,
+						"cost": 230,
+						"requires": [
+							{
+								"scienceId": "special-field-research",
+								"level": 1
+							}
+						],
+						"effects": ["Риск гибели исследователей -2%"]
+					}
+				]
+			},
+			{
+				"id": "special-spy-guild",
+				"title": "Шпионская гильдия",
+				"description": "Развивает сеть шпионов и увеличивает дальность шпионажа.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 120,
+						"requires": [],
+						"effects": [
+							"Можно строить шпионскую гильдию",
+							"Дальность шпионажа +1"
+						]
+					},
+					{
+						"level": 2,
+						"cost": 260,
+						"requires": [{ "scienceId": "special-spy-guild", "level": 1 }],
+						"effects": ["Дальность шпионажа +2"]
+					},
+					{
+						"level": 3,
+						"cost": 480,
+						"requires": [{ "scienceId": "special-spy-guild", "level": 2 }],
+						"effects": ["Дальность шпионажа +3"]
+					},
+					{
+						"level": 4,
+						"cost": 780,
+						"requires": [{ "scienceId": "special-spy-guild", "level": 3 }],
+						"effects": ["Дальность шпионажа +4"]
+					},
+					{
+						"level": 5,
+						"cost": 1200,
+						"requires": [{ "scienceId": "special-spy-guild", "level": 4 }],
+						"effects": ["Дальность шпионажа +5"]
+					}
+				]
+			},
+			{
+				"id": "special-shadow-guard",
+				"title": "Теневая стража",
+				"description": "Создаёт сеть антишпионов и усиливает защиту от вражеской разведки.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 120,
+						"requires": [],
+						"effects": ["Можно строить штаб Теневой стражи"]
+					}
+				]
+			}
+		]
+	}
 ]

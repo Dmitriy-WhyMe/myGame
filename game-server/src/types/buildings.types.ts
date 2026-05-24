@@ -48,7 +48,9 @@ export interface CapacityBuildingLevel extends BaseBuildingLevel {
 }
 
 export interface SpecialBuildingLevel extends BaseBuildingLevel {
-	numberResearchers: number;
+	numberResearchers?: number;
+	numberSpies?: number;
+	numberShadowGuards?: number;
 }
 
 // Общая модель здания (generic по уровню)
@@ -135,6 +137,18 @@ export interface PlayerBuilding {
 	researchers?: {
 		totalResearchers: number;
 		aliveResearchers: number;
+		trainingInProgress: number;
+		nextReadyAt?: number;
+	};
+	spies?: {
+		totalSpies: number;
+		aliveSpies: number;
+		trainingInProgress: number;
+		nextReadyAt?: number;
+	};
+	shadowGuards?: {
+		totalShadowGuards: number;
+		aliveShadowGuards: number;
 		trainingInProgress: number;
 		nextReadyAt?: number;
 	};

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { wsService } from '@/services/wsService';
 import { useEffect } from 'react';
+import useSpyViewStore from './useSpyViewStore';
 
 export type PeoplePayload =
   | number
@@ -220,6 +221,8 @@ export const usePeopleSync = () => {
     }
 
     const handleGameUpdate = (data: unknown) => {
+      if (useSpyViewStore.getState().isViewing) return;
+
       const err = extractError(data);
       if (err) {
         console.error('WS error:', err);

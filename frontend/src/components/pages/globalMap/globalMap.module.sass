@@ -23,13 +23,27 @@
         flex-wrap: wrap
 
     &__Grid
-        margin-top: 40px
+        margin-top: $const-xl
+
+        &__Block
+            display: grid
+            grid-template-columns: repeat(9, minmax(120px, 1fr))
+            align-items: stretch
+
+            @media (max-width: 1440px)
+                grid-template-columns: repeat(9, minmax(100px, 1fr))
+
     &__Cell
-        background: red
         border-bottom: 1px solid rgba(255,255,255,0.1)
         border-right: 1px solid rgba(255,255,255,0.1)
         position: relative
-        height: 90px
+        height: 84px
+
+        @media (max-width: 1440px)
+            height: 68px
+
+        @media (max-height: $media-1024)
+            height: 68px
 
         &__Number
             font-size: 30px

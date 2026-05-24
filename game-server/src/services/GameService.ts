@@ -12,11 +12,15 @@ import { ResourceManager } from '../core/ResourceManager';
 import { getMaxPlayerMissions, getTargetMissionMultiplier } from '../domain/missions';
 import { loadProfilesSafe, upsertProfile } from '../storage/profiles.store';
 import type { playerMission } from '../types/missions.types';
+import { getSpecialFieldResearchDeathChanceReduction } from '../config/science';
 
 const MAP_FILE = path.resolve(__dirname, '..', 'data', 'map_70x20.json');
 const SUB_COLS = 9;
 const SUB_ROWS = 7;
 const SECONDS_PER_CELL_AT_FULL_SPEED = 60;
+const SHADOW_GUARD_SPY_POWER = 3;
+const SHADOW_GUARD_COUNTER_SPY_POWER = 2;
+const SPY_SUCCESS_GUARD_DESTROY_RATIO = 0.9;
 
 const RESEARCH_SPEEDS: Record<
 	string,
@@ -103,6 +107,141 @@ export class GameService {
 		return this.buildings.orderResearchers(profileId, buildingId, count);
 	}
 
+	public orderSpies(
+		profileId: number,
+		buildingId: string,
+		count: number
+	): any {
+		return this.buildings.orderSpies(profileId, buildingId, count);
+	}
+
+	public orderShadowGuards(
+		profileId: number,
+		buildingId: string,
+		count: number
+	): any {
+		return this.buildings.orderShadowGuards(profileId, buildingId, count);
+	}
+
+	public spyPossession(
+		profileId: number,
+		targetProfileId: number,
+		targetPossessionId: number,
+		spiesCount?: number
+	): any {
+		if (!Number.isInteger(targetProfileId) || targetProfileId <= 0) {
+			return { success: false, error: 'targetProfileId is required' };
+		}
+
+		if (!Number.isInteger(targetPossessionId) || targetPossessionId <= 0) {
+			return { success: false, error: 'targetPossessionId is required' };
+		}
+
+		if (profileId === targetProfileId) {
+			return { success: false, error: 'Нельзя шпионить за своим владением' };
+		}
+
+		const attacker = this.profiles.getProfile(profileId);
+		if (!attacker) return { success: false, error: 'Profile not found' };
+
+		let defender = this.profiles.getProfile(targetProfileId);
+		if (!defender) {
+			const storedDefender = loadProfilesSafe().profiles.find(
+				(profile) => profile.id === targetProfileId
+			);
+			if (!storedDefender) {
+				return { success: false, error: 'Цель не найдена' };
+			}
+
+			this.profiles.createProfile(storedDefender);
+			defender = this.profiles.getProfile(targetProfileId);
+		}
+
+		const targetPossession = defender?.possessions?.find(
+			(possession) => possession.id === targetPossessionId
+		);
+		if (!targetPossession) {
+			return { success: false, error: 'Владение не найдено' };
+		}
+
+		const availableSpies = this.profiles
+			.getBuildingManager(profileId)
+			.getPlayerBuildings()
+			.reduce((total, building) => total + (building.spies?.aliveSpies ?? 0), 0);
+
+		const selectedSpies =
+			typeof spiesCount === 'number' ? Math.floor(spiesCount) : availableSpies;
+		if (!Number.isInteger(selectedSpies) || selectedSpies <= 0) {
+			return { success: false, error: 'Не выбраны шпионы' };
+		}
+
+		if (selectedSpies > availableSpies) {
+			return {
+				success: false,
+				error: `Недостаточно шпионов. Доступно: ${availableSpies}`,
+			};
+		}
+
+		const defenderShadowGuards = this.profiles
+			.getBuildingManager(targetProfileId)
+			.getPlayerBuildings()
+			.reduce(
+				(total, building) =>
+					total + (building.shadowGuards?.aliveShadowGuards ?? 0),
+				0
+			);
+
+		const requiredSpies =
+			defenderShadowGuards <= 0
+				? 0
+				: Math.ceil(
+						defenderShadowGuards *
+							SHADOW_GUARD_SPY_POWER *
+							SPY_SUCCESS_GUARD_DESTROY_RATIO
+					);
+		const shadowGuardsKilledPotential = Math.floor(
+			selectedSpies / SHADOW_GUARD_SPY_POWER
+		);
+		const shadowGuardsLost = Math.min(
+			defenderShadowGuards,
+			shadowGuardsKilledPotential
+		);
+		const spiesLost = Math.min(
+			selectedSpies,
+			defenderShadowGuards * SHADOW_GUARD_COUNTER_SPY_POWER
+		);
+		const spySuccess = defenderShadowGuards === 0 || selectedSpies >= requiredSpies;
+
+		this.profiles.getBuildingManager(profileId).killAliveSpies(spiesLost);
+		this.profiles
+			.getBuildingManager(targetProfileId)
+			.killAliveShadowGuards(shadowGuardsLost);
+
+		return {
+			success: true,
+			spySuccess,
+			availableSpies,
+			selectedSpies,
+			defenderShadowGuards,
+			requiredSpies,
+			report: {
+				targetTitle: targetPossession.title,
+				targetCellKey: targetPossession.cellKey,
+				spiesBefore: selectedSpies,
+				spiesLost,
+				spiesAfter: Math.max(0, selectedSpies - spiesLost),
+				shadowGuardsBefore: defenderShadowGuards,
+				shadowGuardsLost,
+				shadowGuardsAfter: Math.max(0, defenderShadowGuards - shadowGuardsLost),
+			},
+			buildings: this.profiles.getBuildingManager(profileId).getPlayerBuildings(),
+			targetSnapshot: spySuccess
+				? this.profiles.getSpySnapshot(targetProfileId, targetPossessionId)
+				: undefined,
+			targetPossession,
+		};
+	}
+
 	public startCellResearch(
 		profileId: number,
 		cellKey: string,
@@ -152,6 +291,11 @@ export class GameService {
 		}
 
 		const speedConfig = RESEARCH_SPEEDS[speedMode] ?? RESEARCH_SPEEDS.fast;
+		const deathChanceReduction = getSpecialFieldResearchDeathChanceReduction(
+			this.profiles
+				.getContext(profileId)
+				.scienceManager.getCompletedScienceLevels()
+		);
 		const distanceCells = this.getCellDistance(activePossession.cellKey, cellKey);
 		const baseGetThereTime = Math.max(
 			60,
@@ -172,7 +316,7 @@ export class GameService {
 			baseGetThereTimeSec: baseGetThereTime,
 			baseReturnTimeSec: baseGetThereTime,
 			speedMode,
-			deathChance: speedConfig.deathChance,
+			deathChance: Math.max(0, speedConfig.deathChance - deathChanceReduction),
 			arrivalResolved: false,
 			startedAt,
 			arrivalAt,

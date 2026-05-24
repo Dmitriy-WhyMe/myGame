@@ -265,12 +265,14 @@ export class ScienceManager {
 	public getScienceTree(): ScienceBranch[] {
 		return this.scienceTree.map((branch) => ({
 			...branch,
-			sciences: branch.sciences.map((science) => ({
+			sciences: (branch.sciences ?? []).map((science) => ({
 				...science,
-				levels: science.levels.map((level) => ({
+				levels: (science.levels ?? []).map((level) => ({
 					...level,
-					requires: level.requires.map((requirement) => ({ ...requirement })),
-					effects: [...level.effects],
+					requires: (level.requires ?? []).map((requirement) => ({
+						...requirement,
+					})),
+					effects: [...(level.effects ?? [])],
 				})),
 			})),
 		}));

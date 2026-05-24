@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { wsService } from '@/services/wsService';
+import useSpyViewStore from './useSpyViewStore';
 import {
   Building,
   ICellData,
@@ -542,6 +543,8 @@ export const useBuildingsSync = () => {
     }
 
     const handleGameUpdate = (data: unknown) => {
+      if (useSpyViewStore.getState().isViewing) return;
+
       const err = extractError(data);
       if (err) {
         console.error('WS error:', err);

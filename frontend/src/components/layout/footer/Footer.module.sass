@@ -5,19 +5,40 @@
     border-top: 1px solid black
     max-width: 100%
     width: 100%
+    position: relative
+    overflow: hidden
+
+    .decor1
+        position: absolute
+        height: $footerHeight
+        width: 100%
+        z-index: -1
 
     .row
         max-width: calc( 100vw - 30% )
         width: 100%
-        background: $gray
         margin: 0 auto
         height: 100%
         display: flex
         align-items: center
         justify-content: space-between
         padding: 0 $const-xs
+        color: white
+
+        @media (max-width: $media-1440)
+            max-width: calc( 100vw - 10% )
+
+        @media (max-width: $lg)
+            max-width: calc( 100vw - 1% )
 
         .mainBtns, .settingsBtns
             display: flex
             align-items: center
             gap: 20px
+
+            button, a
+                color: white
+
+            button:disabled
+                opacity: .45
+                cursor: not-allowed

@@ -72,6 +72,20 @@ export interface IResearcher {
   nextReadyAt?: number;
 }
 
+export interface ISpy {
+  aliveSpies: number;
+  totalSpies: number;
+  trainingInProgress: number;
+  nextReadyAt?: number;
+}
+
+export interface IShadowGuard {
+  aliveShadowGuards: number;
+  totalShadowGuards: number;
+  trainingInProgress: number;
+  nextReadyAt?: number;
+}
+
 export interface BuildingLevel {
   level: number; // Уровень
   upgradeTimeSec: number; // Время улучшения/первого строительства для уровня в секундах
@@ -83,6 +97,8 @@ export interface BuildingLevel {
   accommodatesPeople?: number; //Вместимость жилища
   populationGrowth?: number; // Прирост жителей в час
   numberResearchers?: number;
+  numberSpies?: number;
+  numberShadowGuards?: number;
 }
 
 export interface Building {
@@ -96,6 +112,8 @@ export interface Building {
   maxLevel: number; // Максимальный уровень
   levels: Array<BuildingLevel>;
   researchers?: IResearcher;
+  spies?: ISpy;
+  shadowGuards?: IShadowGuard;
 }
 
 export interface PlayerBuilding {
@@ -103,6 +121,8 @@ export interface PlayerBuilding {
   buildingId: number; // ссылка на building.id
   level: number;
   researchers?: IResearcher;
+  spies?: ISpy;
+  shadowGuards?: IShadowGuard;
 
   targetLevel?: number;
 

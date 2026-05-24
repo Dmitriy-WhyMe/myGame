@@ -373,6 +373,46 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         </div>
       )}
 
+      {title === 'Шпионская гильдия' && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <div className={styles.infoUpdage}>
+              <p>{'Количество шпионов: ' + prevLevelData?.numberSpies}</p>
+            </div>
+          </div>
+
+          {canShowNext && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <div className={styles.infoUpdage}>
+                <p>{'Количество шпионов: ' + nextLevelData?.numberSpies}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {title === 'Штаб Теневой стражи' && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <div className={styles.infoUpdage}>
+              <p>{'Количество антишпионов: ' + prevLevelData?.numberShadowGuards}</p>
+            </div>
+          </div>
+
+          {canShowNext && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <div className={styles.infoUpdage}>
+                <p>{'Количество антишпионов: ' + nextLevelData?.numberShadowGuards}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {renderCost}
       {buildersInfo}
 

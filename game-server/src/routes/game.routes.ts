@@ -22,6 +22,12 @@ export function registerGameRoutes(
 		'/api/game/buildings/researchers/order',
 		gameController.orderResearchers
 	);
+	app.post('/api/game/buildings/spies/order', gameController.orderSpies);
+	app.post(
+		'/api/game/buildings/shadow-guards/order',
+		gameController.orderShadowGuards
+	);
+	app.post('/api/game/spies/spy', gameController.spyPossession);
 	app.post(
 		'/api/game/researchers/cell-research',
 		gameController.startCellResearch

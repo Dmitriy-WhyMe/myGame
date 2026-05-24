@@ -162,6 +162,42 @@ export function createWsProtocol(deps: Deps) {
 						break;
 					}
 
+					case 'order-spies': {
+						const { buildingId, count } = parsed.data;
+						const result = gameService.orderSpies(profileId, buildingId, count);
+						if (!result.success)
+							return sendError(result.error || 'Ошибка заказа шпионов');
+						broadcastGameUpdate(profileId);
+						break;
+					}
+
+					case 'order-shadow-guards': {
+						const { buildingId, count } = parsed.data;
+						const result = gameService.orderShadowGuards(
+							profileId,
+							buildingId,
+							count
+						);
+						if (!result.success)
+							return sendError(result.error || 'Ошибка заказа теневых стражей');
+						broadcastGameUpdate(profileId);
+						break;
+					}
+
+					case 'spy-possession': {
+						const { targetProfileId, targetPossessionId, count } = parsed.data;
+						const result = gameService.spyPossession(
+							profileId,
+							targetProfileId,
+							targetPossessionId,
+							count
+						);
+						if (!result.success)
+							return sendError(result.error || 'Ошибка шпионажа');
+						broadcastGameUpdate(profileId);
+						break;
+					}
+
 					case 'select-science': {
 						const { scienceId } = parsed.data;
 						const result = gameService.selectScience(profileId, scienceId);

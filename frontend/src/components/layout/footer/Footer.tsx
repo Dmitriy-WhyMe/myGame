@@ -1,10 +1,15 @@
 import { useAuthStore, useModalStore, useSettingsStore } from '@/store/stores';
 import { useMissions, useMissionsSync } from '@/store/useMissionsStore';
 import { useScienceSync } from '@/store/useScienceStore';
+import useSpyViewStore from '@/store/useSpyViewStore';
+import useResourcesStore from '@/store/useResourcesStore';
 import Missions from '@/components/modals/Missions/Missions';
 import ScienceTree from '@/components/modals/ScienceTree/ScienceTree';
 import { Link, useNavigate } from 'react-router-dom';
+
 import styles from './Footer.module.sass';
+
+import Decor1 from '@/assets/header/decor-1.png';
 
 type FooterProps = {
   page?: 'Map';
@@ -17,26 +22,41 @@ const Footer = ({ page }: FooterProps) => {
   const { species, speciesChange } = useSettingsStore();
   const { missions } = useMissions();
   const openModal = useModalStore((state) => state.openModal);
+  const isSpyView = useSpyViewStore((state) => state.isViewing);
+  const leaveSpyView = useSpyViewStore((state) => state.leaveSpyView);
+  const getGameState = useResourcesStore((state) => state.getGameState);
   const activeMissionsCount = missions.length;
 
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
 
   const onSignOut = () => {
+    leaveSpyView();
     logout();
     navigate('/', { replace: true });
   };
 
+  const returnToOwnCastle = async () => {
+    leaveSpyView();
+    navigate('/game');
+    await getGameState();
+  };
+
   return (
     <div className={styles.footer}>
+      <img src={Decor1} className={styles.decor1} alt="" />
       <div className={styles.row}>
         <div className={styles.mainBtns}>
-          <button>Сообщения</button>
-          <button onClick={() => openModal(<Missions />, 'default')}>
+          <button disabled={isSpyView}>Сообщения</button>
+          <button disabled={isSpyView} onClick={() => openModal(<Missions />, 'default')}>
             Миссии {activeMissionsCount} / 10
           </button>
-          <button onClick={() => openModal(<ScienceTree />, 'default')}>Наука</button>
-          {page === 'Map' ? (
+          <button disabled={isSpyView} onClick={() => openModal(<ScienceTree />, 'default')}>
+            Наука
+          </button>
+          {isSpyView ? (
+            <button onClick={returnToOwnCastle}>Вернуться в свой замок</button>
+          ) : page === 'Map' ? (
             <Link to="/game">Вернуться в замок</Link>
           ) : (
             <Link to="/globalMap">Глобальная карта</Link>
@@ -45,17 +65,21 @@ const Footer = ({ page }: FooterProps) => {
 
         <div className={styles.settingsBtns}>
           {species === 'cells' && (
-            <button onClick={() => speciesChange('buildingLevels')}>
+            <button disabled={isSpyView} onClick={() => speciesChange('buildingLevels')}>
               Смена вида на Уровень зданий
             </button>
           )}
           {species === 'buildingLevels' && (
-            <button onClick={() => speciesChange('grid')}>Смена вида на сетку</button>
+            <button disabled={isSpyView} onClick={() => speciesChange('grid')}>
+              Смена вида на сетку
+            </button>
           )}
           {species === 'grid' && (
-            <button onClick={() => speciesChange('cells')}>Смена вида на ячейки</button>
+            <button disabled={isSpyView} onClick={() => speciesChange('cells')}>
+              Смена вида на ячейки
+            </button>
           )}
-          <button>Настройки</button>
+          <button disabled={isSpyView}>Настройки</button>
           <button onClick={onSignOut}>Sign out</button>
         </div>
       </div>
@@ -64,4 +88,3 @@ const Footer = ({ page }: FooterProps) => {
 };
 
 export default Footer;
-

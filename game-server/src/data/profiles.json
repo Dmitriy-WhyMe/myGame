@@ -1009,116 +1009,7 @@
       "race": "Knights",
       "rating": 0,
       "availableBuildings": [],
-      "missions": [
-        {
-          "target": "CellResearch",
-          "timeMultiplier": 1,
-          "baseGetThereTimeSec": 120,
-          "baseReturnTimeSec": 120,
-          "speedMode": "veryFast",
-          "deathChance": 10,
-          "arrivalResolved": false,
-          "startedAt": 1779564500007,
-          "arrivalAt": 1779564620007,
-          "returnAt": 1779564740007,
-          "timeRemaining": "167",
-          "getThereTime": "120",
-          "returnTime": "120",
-          "exitLocation": {
-            "idProfile": "21",
-            "titlePossession": "цуецуе",
-            "typePossession": "Ownership",
-            "cellKeyPossession": "33-11-58"
-          },
-          "placeArrival": {
-            "idProfile": "",
-            "titlePossession": "Клетка",
-            "typePossession": "Mountains",
-            "cellKeyPossession": "33-11-48"
-          }
-        },
-        {
-          "target": "CellResearch",
-          "timeMultiplier": 1,
-          "baseGetThereTimeSec": 180,
-          "baseReturnTimeSec": 180,
-          "speedMode": "veryFast",
-          "deathChance": 10,
-          "arrivalResolved": false,
-          "startedAt": 1779564502738,
-          "arrivalAt": 1779564682738,
-          "returnAt": 1779564862738,
-          "timeRemaining": "290",
-          "getThereTime": "180",
-          "returnTime": "180",
-          "exitLocation": {
-            "idProfile": "21",
-            "titlePossession": "цуецуе",
-            "typePossession": "Ownership",
-            "cellKeyPossession": "33-11-58"
-          },
-          "placeArrival": {
-            "idProfile": "",
-            "titlePossession": "Клетка",
-            "typePossession": "Desert",
-            "cellKeyPossession": "33-11-47"
-          }
-        },
-        {
-          "target": "CellResearch",
-          "timeMultiplier": 1,
-          "baseGetThereTimeSec": 180,
-          "baseReturnTimeSec": 180,
-          "speedMode": "veryFast",
-          "deathChance": 10,
-          "arrivalResolved": false,
-          "startedAt": 1779564505591,
-          "arrivalAt": 1779564685591,
-          "returnAt": 1779564865591,
-          "timeRemaining": "292",
-          "getThereTime": "180",
-          "returnTime": "180",
-          "exitLocation": {
-            "idProfile": "21",
-            "titlePossession": "цуецуе",
-            "typePossession": "Ownership",
-            "cellKeyPossession": "33-11-58"
-          },
-          "placeArrival": {
-            "idProfile": "",
-            "titlePossession": "Клетка",
-            "typePossession": "Desert",
-            "cellKeyPossession": "33-11-55"
-          }
-        },
-        {
-          "target": "CellResearch",
-          "timeMultiplier": 1,
-          "baseGetThereTimeSec": 240,
-          "baseReturnTimeSec": 240,
-          "speedMode": "veryFast",
-          "deathChance": 10,
-          "arrivalResolved": false,
-          "startedAt": 1779564508177,
-          "arrivalAt": 1779564748177,
-          "returnAt": 1779564988177,
-          "timeRemaining": "415",
-          "getThereTime": "240",
-          "returnTime": "240",
-          "exitLocation": {
-            "idProfile": "21",
-            "titlePossession": "цуецуе",
-            "typePossession": "Ownership",
-            "cellKeyPossession": "33-11-58"
-          },
-          "placeArrival": {
-            "idProfile": "",
-            "titlePossession": "Клетка",
-            "typePossession": "Desert",
-            "cellKeyPossession": "33-11-46"
-          }
-        }
-      ],
+      "missions": [],
       "possessions": [
         {
           "id": 1,
@@ -1163,8 +1054,276 @@
       ],
       "exploredCells": [
         "33-11-57",
+        "33-11-56",
+        "33-11-48",
+        "33-11-46",
+        "33-11-47",
+        "33-11-38"
+      ]
+    },
+    {
+      "id": 22,
+      "race": "Orc",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "23423",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 42,
+          "mainBuildingLvl": 1,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "33-11-1",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779614387422
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614387422
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614387422
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614387422
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 23,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "432432423",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 25,
+          "mainBuildingLvl": 1,
+          "teraine": "Desert",
+          "buildings": [],
+          "cellKey": "33-11-20",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779614438709
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614438709
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614438709
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614438709
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 24,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "3121233213",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 32,
+          "mainBuildingLvl": 5,
+          "teraine": "Mountains",
+          "buildings": [],
+          "cellKey": "33-11-44",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779614584747
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614584747
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614584747
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779614584747
+            }
+          }
+        }
+      ],
+      "exploredCells": [
+        "33-11-43",
+        "33-11-52",
+        "33-11-50",
+        "33-11-61",
+        "33-11-51",
+        "33-11-41",
+        "33-11-60",
+        "33-11-59",
+        "33-11-39",
+        "33-11-48",
+        "33-11-57",
+        "33-11-47",
         "33-11-56"
       ]
+    },
+    {
+      "id": 25,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "dom1",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 40,
+          "mainBuildingLvl": 5,
+          "teraine": "Dead Land",
+          "buildings": [],
+          "cellKey": "34-12-22",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779643433396
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779643433396
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779643433396
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779643433396
+            }
+          }
+        }
+      ],
+      "exploredCells": []
+    },
+    {
+      "id": 26,
+      "race": "Knights",
+      "rating": 0,
+      "availableBuildings": [],
+      "missions": [],
+      "possessions": [
+        {
+          "id": 1,
+          "title": "dom2",
+          "active": true,
+          "type": "Ownership",
+          "numberOfCells": 23,
+          "mainBuildingLvl": 5,
+          "teraine": "Dead Land",
+          "buildings": [],
+          "cellKey": "34-12-4",
+          "people": {
+            "count": 1500,
+            "totalCount": 1500,
+            "workersOccupied": 0,
+            "buildersOccupied": 0,
+            "productionPerHour": 500,
+            "maxCapacity": 0,
+            "lastUpdated": 1779643474924
+          },
+          "resources": {
+            "ore": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779643474924
+            },
+            "gold": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779643474924
+            },
+            "wood": {
+              "count": 100000,
+              "productionPerHour": 50000,
+              "maxCapacity": 0,
+              "lastUpdated": 1779643474924
+            }
+          }
+        }
+      ],
+      "exploredCells": []
     }
   ]
 }

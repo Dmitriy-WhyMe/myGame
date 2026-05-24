@@ -1,11 +1,23 @@
 import { BuildingLocation, BuildingType } from '../types/buildings.types';
 import { getResearchersConfig } from '../config/researchers/loader';
+import {
+	hasCitySettlementConstruction,
+	hasSpecialResearchConstruction,
+	hasSpecialShadowGuardConstruction,
+	hasSpecialSpyGuildConstruction,
+} from '../config/science';
 import { ResourceType } from '../types/resources.types';
 import { ProfileService } from './ProfileService';
 
 export class BuildingService {
 	private static readonly RESEARCHER_GOLD_COST = 1000;
 	private static readonly RESEARCHER_PEOPLE_COST = 100;
+	private static readonly SPY_GOLD_COST = 1000;
+	private static readonly SPY_PEOPLE_COST = 100;
+	private static readonly SHADOW_GUARD_GOLD_COST = 1000;
+	private static readonly SHADOW_GUARD_PEOPLE_COST = 100;
+	private static readonly SPY_GUILD_BUILDING_ID = 8;
+	private static readonly SHADOW_GUARD_BUILDING_ID = 9;
 
 	constructor(private readonly profiles: ProfileService) {}
 
@@ -22,12 +34,65 @@ export class BuildingService {
 			return { success: false, error: 'Центральное здание нельзя строить' };
 		}
 
+		if (
+			location === BuildingLocation.Township &&
+			!hasCitySettlementConstruction(
+				ctx.scienceManager.getCompletedScienceLevels()
+			)
+		) {
+			return {
+				success: false,
+				error: 'Строительство в посёлках доступно после изучения науки "Освоение посёлков"',
+			};
+		}
+
 		this.profiles._internal.flushReadyConstructionsCtx(ctx);
 
 		const constructionCost =
 			ctx.buildingManager.getConstructionCost(buildingId);
 		if (!constructionCost)
 			return { success: false, error: 'Здание не найдено' };
+
+		const buildingTemplate = ctx.buildingManager.getBuildingTemplate(buildingId);
+		if (
+			buildingTemplate?.type === BuildingType.Special &&
+			buildingTemplate.id === BuildingService.SPY_GUILD_BUILDING_ID &&
+			!hasSpecialSpyGuildConstruction(
+				ctx.scienceManager.getCompletedScienceLevels()
+			)
+		) {
+			return {
+				success: false,
+				error: 'Строительство шпионской гильдии доступно после изучения науки "Шпионская гильдия"',
+			};
+		}
+
+		if (
+			buildingTemplate?.type === BuildingType.Special &&
+			buildingTemplate.id === BuildingService.SHADOW_GUARD_BUILDING_ID &&
+			!hasSpecialShadowGuardConstruction(
+				ctx.scienceManager.getCompletedScienceLevels()
+			)
+		) {
+			return {
+				success: false,
+				error: 'Строительство штаба Теневой стражи доступно после изучения науки "Теневая стража"',
+			};
+		}
+
+		if (
+			buildingTemplate?.type === BuildingType.Special &&
+			buildingTemplate.id !== BuildingService.SPY_GUILD_BUILDING_ID &&
+			buildingTemplate.id !== BuildingService.SHADOW_GUARD_BUILDING_ID &&
+			!hasSpecialResearchConstruction(
+				ctx.scienceManager.getCompletedScienceLevels()
+			)
+		) {
+			return {
+				success: false,
+				error: 'Строительство исследовательского корпуса доступно после изучения науки "Первые исследователи"',
+			};
+		}
 
 		const newBuilding = ctx.buildingManager.enqueueBuilding(
 			buildingId,
@@ -193,7 +258,11 @@ export class BuildingService {
 		}
 
 		const template = ctx.buildingManager.getBuildingTemplate(playerBuilding.buildingId);
-		if (!template || template.type !== BuildingType.Special) {
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some((level) => typeof level.numberResearchers === 'number')
+		) {
 			return {
 				success: false,
 				error: 'Заказ исследователей доступен только в исследовательском корпусе',
@@ -235,6 +304,147 @@ export class BuildingService {
 			timeMultiplier: cfg.timeMultiplier,
 			deathMultiplier: cfg.deathMultiplier,
 		});
+
+		if (!result.success) {
+			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+			ctx.populationManager.updatePeople(peopleCost);
+			return result;
+		}
+
+		return {
+			success: true,
+			building: result.building,
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
+		};
+	}
+
+	public orderSpies(profileId: number, buildingId: string, count: number): any {
+		const ctx = this.profiles.getContext(profileId);
+
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: 'Количество шпионов должно быть > 0' };
+		}
+
+		const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+		if (!playerBuilding) {
+			return { success: false, error: 'Здание не найдено' };
+		}
+
+		const template = ctx.buildingManager.getBuildingTemplate(
+			playerBuilding.buildingId
+		);
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			template.id !== BuildingService.SPY_GUILD_BUILDING_ID
+		) {
+			return {
+				success: false,
+				error: 'Заказ шпионов доступен только в шпионской гильдии',
+			};
+		}
+
+		const goldCost = count * BuildingService.SPY_GOLD_COST;
+		const peopleCost = count * BuildingService.SPY_PEOPLE_COST;
+		const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+		const freePeople = ctx.populationManager.getFreePeople();
+
+		if (currentGold < goldCost) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+
+		if (freePeople < peopleCost) {
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+
+		const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+		if (!tookGold) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+
+		const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+		if (!tookPeople) {
+			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+
+		const result = ctx.buildingManager.addSpiesToBuilding(buildingId, count);
+
+		if (!result.success) {
+			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+			ctx.populationManager.updatePeople(peopleCost);
+			return result;
+		}
+
+		return {
+			success: true,
+			building: result.building,
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
+		};
+	}
+
+	public orderShadowGuards(
+		profileId: number,
+		buildingId: string,
+		count: number
+	): any {
+		const ctx = this.profiles.getContext(profileId);
+
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: 'Количество теневых стражей должно быть > 0' };
+		}
+
+		const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+		if (!playerBuilding) {
+			return { success: false, error: 'Здание не найдено' };
+		}
+
+		const template = ctx.buildingManager.getBuildingTemplate(
+			playerBuilding.buildingId
+		);
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			template.id !== BuildingService.SHADOW_GUARD_BUILDING_ID
+		) {
+			return {
+				success: false,
+				error: 'Заказ теневых стражей доступен только в штабе Теневой стражи',
+			};
+		}
+
+		const goldCost = count * BuildingService.SHADOW_GUARD_GOLD_COST;
+		const peopleCost = count * BuildingService.SHADOW_GUARD_PEOPLE_COST;
+		const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+		const freePeople = ctx.populationManager.getFreePeople();
+
+		if (currentGold < goldCost) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+
+		if (freePeople < peopleCost) {
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+
+		const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+		if (!tookGold) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+
+		const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+		if (!tookPeople) {
+			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+
+		const result = ctx.buildingManager.addShadowGuardsToBuilding(
+			buildingId,
+			count
+		);
 
 		if (!result.success) {
 			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);

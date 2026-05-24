@@ -2,8 +2,11 @@ import {
   BuildingLevel,
   BuildingLocation,
   IResearcher,
+  IShadowGuard,
+  ISpy,
   TypeBuilding,
 } from '@/types/GlobalTypes';
+import { ResourceType } from '@/types/ResourceTypes';
 import { create } from 'zustand';
 
 export interface ICircularMenuContent {
@@ -18,10 +21,18 @@ export interface ICircularMenuContent {
   numberCell?: number;
 
   typeBuilding?: TypeBuilding;
+  resourceBuilding?: ResourceType;
   imageUrlBuilding?: string;
   levelsBuilding?: Array<BuildingLevel>;
   researchersBuilding?: IResearcher;
+  spiesBuilding?: ISpy;
+  shadowGuardsBuilding?: IShadowGuard;
   isEmptyMapCell?: boolean;
+  isEnemyMapCell?: boolean;
+  targetProfileId?: number;
+  targetPossessionId?: number;
+  targetPossessionTitle?: string;
+  targetOwnerLogin?: string;
   mapCellKey?: string;
 }
 
@@ -43,10 +54,18 @@ interface ICircularMenuStore {
     isConstructing?: boolean,
     isQueued?: boolean,
     typeBuilding?: TypeBuilding,
+    resourceBuilding?: ResourceType,
     imageUrlBuilding?: string,
     levelsBuilding?: Array<BuildingLevel>,
     researchersBuilding?: IResearcher,
+    spiesBuilding?: ISpy,
+    shadowGuardsBuilding?: IShadowGuard,
     isEmptyMapCell?: boolean,
+    isEnemyMapCell?: boolean,
+    targetProfileId?: number,
+    targetPossessionId?: number,
+    targetPossessionTitle?: string,
+    targetOwnerLogin?: string,
     mapCellKey?: string,
   ) => void;
   closeCircularMenu: () => void;
@@ -70,10 +89,18 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     isConstructing?: boolean,
     isQueued?: boolean,
     typeBuilding?: TypeBuilding,
+    resourceBuilding?: ResourceType,
     imageUrlBuilding?: string,
     levelsBuilding?: Array<BuildingLevel>,
     researchersBuilding?: IResearcher,
+    spiesBuilding?: ISpy,
+    shadowGuardsBuilding?: IShadowGuard,
     isEmptyMapCell?: boolean,
+    isEnemyMapCell?: boolean,
+    targetProfileId?: number,
+    targetPossessionId?: number,
+    targetPossessionTitle?: string,
+    targetOwnerLogin?: string,
     mapCellKey?: string,
   ) => {
     set({
@@ -91,10 +118,18 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
         isConstructing,
         isQueued,
         typeBuilding,
+        resourceBuilding,
         imageUrlBuilding,
         levelsBuilding,
         researchersBuilding,
+        spiesBuilding,
+        shadowGuardsBuilding,
         isEmptyMapCell,
+        isEnemyMapCell,
+        targetProfileId,
+        targetPossessionId,
+        targetPossessionTitle,
+        targetOwnerLogin,
         mapCellKey,
       },
     });

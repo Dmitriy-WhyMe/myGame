@@ -8,6 +8,7 @@ import useBuildingsStore from './useBuildingsStore';
 import usePeopleStore from './usePeopleStore';
 import useMissionsStore from './useMissionsStore';
 import useScienceStore from './useScienceStore';
+import useSpyViewStore from './useSpyViewStore';
 import { useMapStore } from './useMapStore';
 
 export {
@@ -21,5 +22,6 @@ export {
   usePeopleStore,
   useMissionsStore,
   useScienceStore,
+  useSpyViewStore,
   useMapStore,
 };

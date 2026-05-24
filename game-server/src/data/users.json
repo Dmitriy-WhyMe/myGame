@@ -125,6 +125,36 @@
       "login": "еуцкецу",
       "password": "цуецуе",
       "race": "Knights"
+    },
+    {
+      "id": 22,
+      "login": "test1322",
+      "password": "tewtwetwe",
+      "race": "Orc"
+    },
+    {
+      "id": 23,
+      "login": "324234",
+      "password": "23423423",
+      "race": "Knights"
+    },
+    {
+      "id": 24,
+      "login": "12312",
+      "password": "123123",
+      "race": "Knights"
+    },
+    {
+      "id": 25,
+      "login": "dom1",
+      "password": "dom1",
+      "race": "Knights"
+    },
+    {
+      "id": 26,
+      "login": "dom2",
+      "password": "dom2",
+      "race": "Knights"
     }
   ]
 }

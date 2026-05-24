@@ -3,6 +3,7 @@ import React, { useCallback, useMemo } from 'react';
 import useSettingsStore from '@/store/useSettingsStore';
 import useCircularMenuStore from '@/store/useCircularMenuStore';
 import { useBuildings } from '@/store/useBuildingsStore';
+import useSpyViewStore from '@/store/useSpyViewStore';
 
 import classNames from 'classnames';
 
@@ -33,6 +34,7 @@ const LEVEL_CLASS: Record<number, string> = {
 const CentralBuilding = () => {
   const species = useSettingsStore((s) => s.species);
   const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
+  const isSpyView = useSpyViewStore((s) => s.isViewing);
   const { mainBuildingLvl } = useBuildings();
 
   const {
@@ -46,6 +48,7 @@ const CentralBuilding = () => {
   } = useConstructionQueueStatus({
     mode: 'byBuildingId',
     buildingId: CENTRAL_BUILDING_TEMPLATE_ID,
+    enabled: !isSpyView,
     species,
   });
 
@@ -53,6 +56,8 @@ const CentralBuilding = () => {
 
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (isSpyView) return;
+
       const position = getMenuPosition(event.currentTarget);
 
       openCircularMenu(
@@ -69,7 +74,7 @@ const CentralBuilding = () => {
         isQueued,
       );
     },
-    [openCircularMenu, mainBuildingLvl, isConstructing, isQueued],
+    [openCircularMenu, mainBuildingLvl, isConstructing, isQueued, isSpyView],
   );
 
   const imageSrc = useMemo(() => {

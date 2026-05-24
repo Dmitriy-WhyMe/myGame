@@ -94,13 +94,25 @@ export const extractionBuildings: ExtractionBuilding[] = [
 			{
 				level: 1,
 				upgradeTimeSec: 30,
-				sciencePerHour: 500,
+				sciencePerHour: 2000,
 				numberOfWorkers: 10,
 				constructionCost: {
 					[ResourceType.Gold]: 500,
 					[ResourceType.Wood]: 500,
 					[ResourceType.Ore]: 300,
 					population: 100,
+				},
+			},
+			{
+				level: 2,
+				upgradeTimeSec: 60,
+				sciencePerHour: 4000,
+				numberOfWorkers: 20,
+				constructionCost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 1000,
+					[ResourceType.Ore]: 600,
+					population: 200,
 				},
 			},
 		],
@@ -300,7 +312,7 @@ export const specialBuildings: SpecialBuilding[] = [
 		imageUrl: '/assets/buildings/Special/Исследователи-1-Раса.png',
 		type: BuildingType.Special,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 2,
+		maxLevel: 3,
 		levels: [
 			{
 				level: 1,
@@ -328,6 +340,92 @@ export const specialBuildings: SpecialBuilding[] = [
 				level: 3,
 				upgradeTimeSec: 90,
 				numberResearchers: 3,
+				constructionCost: {
+					[ResourceType.Gold]: 3000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 3000,
+					population: 300,
+				},
+			},
+		],
+	},
+	{
+		id: 8,
+		title: 'Шпионская гильдия',
+		imageUrl: '/assets/buildings/Special/Шпионы-1-Раса.png',
+		type: BuildingType.Special,
+		buildingLocation: BuildingLocation.Main,
+		maxLevel: 3,
+		levels: [
+			{
+				level: 1,
+				upgradeTimeSec: 30,
+				numberSpies: 5,
+				constructionCost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 1000,
+					population: 100,
+				},
+			},
+			{
+				level: 2,
+				upgradeTimeSec: 60,
+				numberSpies: 10,
+				constructionCost: {
+					[ResourceType.Gold]: 2000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 2000,
+					population: 200,
+				},
+			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				numberSpies: 15,
+				constructionCost: {
+					[ResourceType.Gold]: 3000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 3000,
+					population: 300,
+				},
+			},
+		],
+	},
+	{
+		id: 9,
+		title: 'Штаб Теневой стражи',
+		imageUrl: '/assets/buildings/Special/Шпионы-1-Раса.png',
+		type: BuildingType.Special,
+		buildingLocation: BuildingLocation.Main,
+		maxLevel: 3,
+		levels: [
+			{
+				level: 1,
+				upgradeTimeSec: 30,
+				numberShadowGuards: 5,
+				constructionCost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 1000,
+					population: 100,
+				},
+			},
+			{
+				level: 2,
+				upgradeTimeSec: 60,
+				numberShadowGuards: 10,
+				constructionCost: {
+					[ResourceType.Gold]: 2000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 2000,
+					population: 200,
+				},
+			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				numberShadowGuards: 15,
 				constructionCost: {
 					[ResourceType.Gold]: 3000,
 					[ResourceType.Wood]: 0,

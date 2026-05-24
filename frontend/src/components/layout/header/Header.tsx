@@ -14,6 +14,7 @@ import Decor3 from '@/assets/header/decor-3.png';
 import Decor4 from '@/assets/header/decor-5.png';
 import Decor5 from '@/assets/header/decor-6.png';
 import Decor6 from '@/assets/header/decor-7.png';
+import Tooltip from '@/components/ui/Tooltip/Tooltip';
 
 const Header = () => {
   useResourcesSync();
@@ -61,71 +62,98 @@ const Header = () => {
             </div>
 
             <div className={styles.resources}>
-              <div className={styles.item}>
-                <img src={Decor4} className={styles.decor10} alt="" />
-                <img src={GoldIcon} className={styles.icon} alt="" />
-                <div className={styles.text}>
-                  <span className={getValueClassName(gold, goldMax)}>{gold}</span>
-                  {goldPerHour > 0 && (
-                    <span className={styles.income}>+{goldPerHour}/ч</span>
-                  )}
+              <Tooltip
+                content={
+                  <>
+                    <p>
+                      <b>Золото</b>
+                    </p>
+                    {goldPerHour > 0 && <p>Добывается: +{goldPerHour}/ч</p>}
+                    <p>Вместимость склада: {Math.round(warehouseCapacity / 3)}</p>
+                  </>
+                }
+              >
+                <div className={styles.item}>
+                  <img src={Decor4} className={styles.decor10} alt="" />
+                  <img src={GoldIcon} className={styles.icon} alt="" />
+                  <div className={styles.text}>
+                    <span className={getValueClassName(gold, goldMax)}>{gold}</span>
+                  </div>
                 </div>
-              </div>
-
-              <div className={styles.item}>
-                <img src={Decor4} className={styles.decor10} alt="" />
-                <img src={WoddIcon} className={styles.icon} alt="" />
-                <div className={styles.text}>
-                  <span className={getValueClassName(wood, woodMax)}>{wood}</span>
-                  {woodPerHour > 0 && (
-                    <span className={styles.income}>+{woodPerHour}/ч</span>
-                  )}
+              </Tooltip>
+              <Tooltip
+                content={
+                  <>
+                    <p>
+                      <b>Дерево</b>
+                    </p>
+                    {woodPerHour > 0 && <p>Добывается: +{woodPerHour}/ч</p>}
+                    <p>Вместимость склада: {Math.round(warehouseCapacity / 3)}</p>
+                  </>
+                }
+              >
+                <div className={styles.item}>
+                  <img src={Decor4} className={styles.decor10} alt="" />
+                  <img src={WoddIcon} className={styles.icon} alt="" />
+                  <div className={styles.text}>
+                    <span className={getValueClassName(wood, woodMax)}>{wood}</span>
+                  </div>
                 </div>
-              </div>
-
-              <div className={styles.item}>
-                <img src={Decor4} className={styles.decor10} alt="" />
-                <img src={OreIcon} className={styles.icon} alt="" />
-                <div className={styles.text}>
-                  <span className={getValueClassName(ore, oreMax)}>{ore}</span>
-                  {orePerHour > 0 && (
-                    <span className={styles.income}>+{orePerHour}/ч</span>
-                  )}
+              </Tooltip>
+              <Tooltip
+                content={
+                  <>
+                    <p>
+                      <b>Камень</b>
+                    </p>
+                    {orePerHour > 0 && <p>Добывается: +{orePerHour}/ч</p>}
+                    <p>Вместимость склада: {Math.round(warehouseCapacity / 3)}</p>
+                  </>
+                }
+              >
+                <div className={styles.item}>
+                  <img src={Decor4} className={styles.decor10} alt="" />
+                  <img src={OreIcon} className={styles.icon} alt="" />
+                  <div className={styles.text}>
+                    <span className={getValueClassName(ore, oreMax)}>{ore}</span>
+                  </div>
                 </div>
-              </div>
-
-              <div className={styles.item}>
-                <img src={Decor4} className={styles.decor10} alt="" />
-                <img src={StorageIcon} className={styles.icon} alt="" />
-                <div className={styles.text}>
-                  <span className={styles.value}>{warehouseCapacity}</span>
-                </div>
-              </div>
+              </Tooltip>
             </div>
           </div>
 
-          <div className={styles.people}>
-            <img src={Decor6} className={styles.decor12} alt="" />
-            <div className={styles.population}>
-              <span className={styles.label}>Население</span>
-              <span className={styles.peopleValue}>
-                {total} / {max}
-              </span>
-              {perHour > 0 && <span className={styles.income}>+{perHour}/ч</span>}
-            </div>
-
-            <div className={styles.workers}>
-              <div className={styles.peopleLine}>
-                <span className={styles.label}>Свободно</span>
-                <span className={styles.peopleValue}>{free}</span>
+          <Tooltip
+            content={
+              <>
+                <p>
+                  <b>Население</b>
+                </p>
+                {perHour > 0 && <p>Прирост: +{perHour}/ч</p>}
+              </>
+            }
+          >
+            <div className={styles.people}>
+              <img src={Decor6} className={styles.decor12} alt="" />
+              <div className={styles.population}>
+                <span className={styles.label}>Население</span>
+                <span className={styles.peopleValue}>
+                  {total} / {max}
+                </span>
               </div>
 
-              <div className={styles.peopleLine}>
-                <span className={styles.label}>Рабочие</span>
-                <span className={styles.peopleValue}>{workers}</span>
+              <div className={styles.workers}>
+                <div className={styles.peopleLine}>
+                  <span className={styles.label}>Свободно</span>
+                  <span className={styles.peopleValue}>{free}</span>
+                </div>
+
+                <div className={styles.peopleLine}>
+                  <span className={styles.label}>Рабочие</span>
+                  <span className={styles.peopleValue}>{workers}</span>
+                </div>
               </div>
             </div>
-          </div>
+          </Tooltip>
         </div>
       </div>
     </header>

@@ -8,8 +8,7 @@ import styles from './globalMap.module.sass';
 
 const FALLBACK_BIG_W = 70;
 const FALLBACK_BIG_H = 20;
-const SUB_COLS = 9;
-const MINI_CELL_PX = 14;
+const MINI_CELL_PX = 10;
 
 type XY = { x: number; y: number };
 
@@ -134,15 +133,13 @@ const GlobalMap = () => {
             className={styles.globalMap__Grid}
           >
             {selectedCell ? (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: `repeat(${SUB_COLS}, minmax(120px, 1fr))`,
-                  alignItems: 'stretch',
-                }}
-              >
+              <div className={styles.globalMap__Grid__Block}>
                 {selectedCell.subCells.map((sc) => {
                   const hasS = subCellHasSettlements(sc);
+                  const enemySettlement = sc.settlements.find(
+                    (settlement) => settlement.profileId !== profile?.id,
+                  );
+                  const hasEnemySettlement = Boolean(enemySettlement);
 
                   return (
                     <div
@@ -164,7 +161,15 @@ const GlobalMap = () => {
                           undefined,
                           undefined,
                           undefined,
+                          undefined,
+                          undefined,
+                          undefined,
                           !hasS,
+                          hasEnemySettlement,
+                          enemySettlement?.profileId,
+                          enemySettlement?.possessionId,
+                          enemySettlement?.title,
+                          enemySettlement?.login,
                           sc.key,
                         );
                       }}
@@ -248,8 +253,8 @@ const GlobalMap = () => {
                       border: isSelected
                         ? '2px solid #1976d2'
                         : hasS
-                        ? '1px solid #f57f17'
-                        : '1px solid rgba(0,0,0,0.15)',
+                          ? '1px solid #f57f17'
+                          : '1px solid rgba(0,0,0,0.15)',
                       boxShadow: hasS
                         ? 'inset 0 0 0 1px rgba(255,255,255,0.35)'
                         : undefined,

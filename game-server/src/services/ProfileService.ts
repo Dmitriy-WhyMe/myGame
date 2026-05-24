@@ -101,6 +101,9 @@ export class ProfileService {
 				getCityBuildingQueueAdditionalSlots(
 					scienceManager.getCompletedScienceLevels()
 				),
+
+			getCompletedScienceLevels: () =>
+				scienceManager.getCompletedScienceLevels(),
 		});
 
 		const ctx: PlayerGameContext = {
@@ -198,6 +201,28 @@ export class ProfileService {
 		};
 	}
 
+	public getSpySnapshot(profileId: number, possessionId?: number) {
+		const ctx = this.getContext(profileId);
+		const possession =
+			ctx.profile.possessions?.find((item) => item.id === possessionId) ??
+			ctx.profile.possessions?.find((item) => item.active) ??
+			ctx.profile.possessions?.[0] ??
+			null;
+		const currentMainLvl = possession?.mainBuildingLvl ?? 1;
+
+		return {
+			resources: ctx.resourceManager.getAllResources(),
+			people: ctx.populationManager.getPeople(),
+			buildings: ctx.buildingManager.getPlayerBuildings(),
+			mainBuildingLvl: currentMainLvl,
+			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
+			possession,
+			profileId: ctx.profile.id,
+			timestamp: Date.now(),
+			readOnly: true,
+		};
+	}
+
 	// ===== internal helpers (раньше были private в GameService) =====
 
 	private getMainLevelData(level: number) {
@@ -251,6 +276,13 @@ export class ProfileService {
 		ctx.scienceManager.setProductionRate(
 			ctx.buildingManager.calculateScienceProduction()
 		);
+
+		const currentMainLvl = ctx.profile.possessions?.[0]?.mainBuildingLvl ?? 1;
+		const mainCapacity =
+			this.getMainLevelData(currentMainLvl)?.capacity ?? 0;
+		const warehouseCapacity = ctx.buildingManager.calculateWarehouseCapacity();
+		ctx.resourceManager.reloadCapacityFromConfig();
+		ctx.resourceManager.addCapacityAll(mainCapacity + warehouseCapacity);
 
 		ctx.populationManager.syncWithBuildings(
 			ctx.buildingManager.getPlayerBuildings(),

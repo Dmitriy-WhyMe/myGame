@@ -1,6 +1,10 @@
 import { getConstruction } from '../config/construction/loader';
 import { getResearchersConfig } from '../config/researchers/loader';
 import {
+	getEconomicResourceProductionMultiplier,
+	getEconomicWarehouseCapacityMultiplier,
+} from '../config/science';
+import {
 	extractionBuildings,
 	municipalBuildings,
 	mainBuilding,
@@ -44,9 +48,13 @@ type ResearchersMeta = {
 };
 
 type ResearchersTrainingQueue = number[];
+type SpiesTrainingQueue = number[];
+type ShadowGuardsTrainingQueue = number[];
 
 const MAIN_BUILDING_ID = 0;
 const RESEARCHER_TRAINING_MS = 30 * 1000;
+const SPY_TRAINING_MS = 30 * 1000;
+const SHADOW_GUARD_TRAINING_MS = 30 * 1000;
 
 export class BuildingManager {
 	private playerBuildings: PlayerBuilding[] = [];
@@ -54,6 +62,11 @@ export class BuildingManager {
 	private researchersMetaByBuildingId: Map<string, ResearchersMeta> = new Map();
 	private researchersTrainingByBuildingId: Map<string, ResearchersTrainingQueue> =
 		new Map();
+	private spiesTrainingByBuildingId: Map<string, SpiesTrainingQueue> = new Map();
+	private shadowGuardsTrainingByBuildingId: Map<
+		string,
+		ShadowGuardsTrainingQueue
+	> = new Map();
 
 	// сколько свободных жителей доступно под строителей
 	private getFreeBuilders?: () => number;
@@ -84,6 +97,7 @@ export class BuildingManager {
 
 	private getConstructionSpeedMultiplier?: () => number;
 	private getAdditionalParallelConstructions?: () => number;
+	private getCompletedScienceLevels?: () => Record<string, number>;
 
 	constructor(
 		initialBuildings?: PlayerBuilding[],
@@ -107,6 +121,7 @@ export class BuildingManager {
 			) => void;
 			getConstructionSpeedMultiplier?: () => number;
 			getAdditionalParallelConstructions?: () => number;
+			getCompletedScienceLevels?: () => Record<string, number>;
 		}
 	) {
 		this.playerBuildings = initialBuildings || [];
@@ -122,6 +137,7 @@ export class BuildingManager {
 			options?.getConstructionSpeedMultiplier;
 		this.getAdditionalParallelConstructions =
 			options?.getAdditionalParallelConstructions;
+		this.getCompletedScienceLevels = options?.getCompletedScienceLevels;
 
 		this.rebuildQueueFromState();
 		this.tryStartConstructions();
@@ -156,7 +172,13 @@ export class BuildingManager {
 		cityIdOverride?: number
 	): void {
 		const template = this.getBuildingTemplate(pb.buildingId);
-		if (!template || template.type !== BuildingType.Special) return;
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some((level) => typeof level.numberResearchers === 'number')
+		) {
+			return;
+		}
 
 		const cfg = this.getResearchersCfg();
 		const cityId =
@@ -219,9 +241,135 @@ export class BuildingManager {
 		this.applyResearchersTraining(pb, now);
 	}
 
+	private ensureSpyGuildSpies(pb: PlayerBuilding): void {
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some((level) => typeof level.numberSpies === 'number')
+		) {
+			return;
+		}
+
+		if (!pb.spies) {
+			pb.spies = {
+				totalSpies: 0,
+				aliveSpies: 0,
+				trainingInProgress: 0,
+			};
+		}
+
+		if (!this.spiesTrainingByBuildingId.has(pb.id)) {
+			this.spiesTrainingByBuildingId.set(pb.id, []);
+		}
+	}
+
+	private applySpiesTraining(pb: PlayerBuilding, now = Date.now()): void {
+		if (!pb.spies) return;
+
+		const queue = this.spiesTrainingByBuildingId.get(pb.id) ?? [];
+		let completed = 0;
+
+		while (queue.length > 0 && queue[0] <= now) {
+			queue.shift();
+			completed += 1;
+		}
+
+		if (completed > 0) {
+			pb.spies.totalSpies += completed;
+			pb.spies.aliveSpies += completed;
+		}
+
+		pb.spies.trainingInProgress = queue.length;
+		pb.spies.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+
+		this.spiesTrainingByBuildingId.set(pb.id, queue);
+	}
+
+	private enqueueSpiesTraining(pb: PlayerBuilding, count: number): void {
+		const queue = this.spiesTrainingByBuildingId.get(pb.id) ?? [];
+		const now = Date.now();
+		const lastFinishAt = queue.length > 0 ? queue[queue.length - 1] : now;
+
+		for (let i = 0; i < count; i += 1) {
+			const nextFinishAt = lastFinishAt + SPY_TRAINING_MS * (i + 1);
+			queue.push(nextFinishAt);
+		}
+
+		this.spiesTrainingByBuildingId.set(pb.id, queue);
+		this.applySpiesTraining(pb, now);
+	}
+
+	private ensureShadowGuardBuildingGuards(pb: PlayerBuilding): void {
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some(
+				(level) => typeof level.numberShadowGuards === 'number'
+			)
+		) {
+			return;
+		}
+
+		if (!pb.shadowGuards) {
+			pb.shadowGuards = {
+				totalShadowGuards: 0,
+				aliveShadowGuards: 0,
+				trainingInProgress: 0,
+			};
+		}
+
+		if (!this.shadowGuardsTrainingByBuildingId.has(pb.id)) {
+			this.shadowGuardsTrainingByBuildingId.set(pb.id, []);
+		}
+	}
+
+	private applyShadowGuardsTraining(
+		pb: PlayerBuilding,
+		now = Date.now()
+	): void {
+		if (!pb.shadowGuards) return;
+
+		const queue = this.shadowGuardsTrainingByBuildingId.get(pb.id) ?? [];
+		let completed = 0;
+
+		while (queue.length > 0 && queue[0] <= now) {
+			queue.shift();
+			completed += 1;
+		}
+
+		if (completed > 0) {
+			pb.shadowGuards.totalShadowGuards += completed;
+			pb.shadowGuards.aliveShadowGuards += completed;
+		}
+
+		pb.shadowGuards.trainingInProgress = queue.length;
+		pb.shadowGuards.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+
+		this.shadowGuardsTrainingByBuildingId.set(pb.id, queue);
+	}
+
+	private enqueueShadowGuardsTraining(pb: PlayerBuilding, count: number): void {
+		const queue = this.shadowGuardsTrainingByBuildingId.get(pb.id) ?? [];
+		const now = Date.now();
+		const lastFinishAt = queue.length > 0 ? queue[queue.length - 1] : now;
+
+		for (let i = 0; i < count; i += 1) {
+			const nextFinishAt =
+				lastFinishAt + SHADOW_GUARD_TRAINING_MS * (i + 1);
+			queue.push(nextFinishAt);
+		}
+
+		this.shadowGuardsTrainingByBuildingId.set(pb.id, queue);
+		this.applyShadowGuardsTraining(pb, now);
+	}
+
 	private cleanupResearchersState(buildingId: string): void {
 		this.researchersMetaByBuildingId.delete(buildingId);
 		this.researchersTrainingByBuildingId.delete(buildingId);
+		this.spiesTrainingByBuildingId.delete(buildingId);
+		this.shadowGuardsTrainingByBuildingId.delete(buildingId);
 	}
 
 	private rebuildQueueFromState() {
@@ -682,6 +830,11 @@ export class BuildingManager {
 
 	public calculateProductionForResource(resourceType: ResourceType): number {
 		let totalProduction = 0;
+		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
+		const productionMultiplier = getEconomicResourceProductionMultiplier(
+			completedScienceLevels,
+			resourceType
+		);
 
 		const extraction = this.getExtractionBuildingsForResource(resourceType);
 
@@ -691,11 +844,35 @@ export class BuildingManager {
 
 			const levelData = template.levels.find((l) => l.level === pb.level);
 			if (levelData?.extractionSpeedPerHour) {
-				totalProduction += levelData.extractionSpeedPerHour;
+				totalProduction +=
+					levelData.extractionSpeedPerHour * productionMultiplier;
 			}
 		}
 
 		return totalProduction;
+	}
+
+	public calculateWarehouseCapacity(): number {
+		let totalCapacity = 0;
+		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
+		const warehouseMultiplier = getEconomicWarehouseCapacityMultiplier(
+			completedScienceLevels
+		);
+
+		for (const pb of this.playerBuildings) {
+			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
+			if (pb.type !== BuildingType.Municipal) continue;
+
+			const template = this.getBuildingTemplate(pb.buildingId);
+			if (!template || template.type !== BuildingType.Municipal) continue;
+
+			const levelData = template.levels.find((l) => l.level === pb.level);
+			if (typeof levelData?.capacity !== 'number') continue;
+
+			totalCapacity += levelData.capacity * warehouseMultiplier;
+		}
+
+		return totalCapacity;
 	}
 
 	public calculateScienceProduction(): number {
@@ -817,6 +994,24 @@ export class BuildingManager {
 			};
 		}
 
+		if (pb.spies) {
+			publicBuilding.spies = {
+				totalSpies: pb.spies.totalSpies,
+				aliveSpies: pb.spies.aliveSpies,
+				trainingInProgress: pb.spies.trainingInProgress,
+				nextReadyAt: pb.spies.nextReadyAt,
+			};
+		}
+
+		if (pb.shadowGuards) {
+			publicBuilding.shadowGuards = {
+				totalShadowGuards: pb.shadowGuards.totalShadowGuards,
+				aliveShadowGuards: pb.shadowGuards.aliveShadowGuards,
+				trainingInProgress: pb.shadowGuards.trainingInProgress,
+				nextReadyAt: pb.shadowGuards.nextReadyAt,
+			};
+		}
+
 		return publicBuilding;
 	}
 
@@ -824,6 +1019,10 @@ export class BuildingManager {
 		for (const pb of this.playerBuildings) {
 			this.ensureSpecialBuildingResearchers(pb);
 			this.applyResearchersTraining(pb);
+			this.ensureSpyGuildSpies(pb);
+			this.applySpiesTraining(pb);
+			this.ensureShadowGuardBuildingGuards(pb);
+			this.applyShadowGuardsTraining(pb);
 		}
 		return this.playerBuildings.map((pb) => this.toPublicBuilding(pb));
 	}
@@ -848,7 +1047,11 @@ export class BuildingManager {
 		}
 
 		const template = this.getBuildingTemplate(pb.buildingId);
-		if (!template || template.type !== BuildingType.Special) {
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some((level) => typeof level.numberResearchers === 'number')
+		) {
 			return {
 				success: false,
 				error: 'Исследователей можно заказать только в специальном здании',
@@ -880,7 +1083,139 @@ export class BuildingManager {
 					: currentMeta.deathMultiplier,
 		});
 
+		this.applyResearchersTraining(pb);
+
+		const maxResearchers =
+			template.levels.find((level) => level.level === pb.level)?.numberResearchers ??
+			0;
+		const occupiedResearchers =
+			pb.researchers.aliveResearchers + pb.researchers.trainingInProgress;
+		const freeSlots = Math.max(0, maxResearchers - occupiedResearchers);
+
+		if (count > freeSlots) {
+			return {
+				success: false,
+				error: `Недостаточно мест для исследователей. Доступно: ${freeSlots}`,
+			};
+		}
+
 		this.enqueueResearchersTraining(pb, count);
+
+		return { success: true, building: this.toPublicBuilding(pb) };
+	}
+
+	public addSpiesToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: 'Некорректное количество шпионов' };
+		}
+
+		const pb = this.getPlayerBuilding(buildingId);
+		if (!pb) return { success: false, error: 'Здание не найдено' };
+
+		if (pb.isConstructing || pb.isQueued) {
+			return {
+				success: false,
+				error: 'Нельзя заказать шпионов в строящемся здании',
+			};
+		}
+
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some((level) => typeof level.numberSpies === 'number')
+		) {
+			return {
+				success: false,
+				error: 'Шпионов можно заказать только в шпионской гильдии',
+			};
+		}
+
+		this.ensureSpyGuildSpies(pb);
+		if (!pb.spies) {
+			return { success: false, error: 'Не удалось инициализировать шпионов' };
+		}
+
+		this.applySpiesTraining(pb);
+
+		const maxSpies =
+			template.levels.find((level) => level.level === pb.level)?.numberSpies ?? 0;
+		const occupiedSpies = pb.spies.aliveSpies + pb.spies.trainingInProgress;
+		const freeSlots = Math.max(0, maxSpies - occupiedSpies);
+
+		if (count > freeSlots) {
+			return {
+				success: false,
+				error: `Недостаточно мест для шпионов. Доступно: ${freeSlots}`,
+			};
+		}
+
+		this.enqueueSpiesTraining(pb, count);
+
+		return { success: true, building: this.toPublicBuilding(pb) };
+	}
+
+	public addShadowGuardsToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: 'Некорректное количество теневых стражей' };
+		}
+
+		const pb = this.getPlayerBuilding(buildingId);
+		if (!pb) return { success: false, error: 'Здание не найдено' };
+
+		if (pb.isConstructing || pb.isQueued) {
+			return {
+				success: false,
+				error: 'Нельзя заказать теневых стражей в строящемся здании',
+			};
+		}
+
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Special ||
+			!template.levels.some(
+				(level) => typeof level.numberShadowGuards === 'number'
+			)
+		) {
+			return {
+				success: false,
+				error: 'Теневых стражей можно заказать только в штабе Теневой стражи',
+			};
+		}
+
+		this.ensureShadowGuardBuildingGuards(pb);
+		if (!pb.shadowGuards) {
+			return {
+				success: false,
+				error: 'Не удалось инициализировать теневых стражей',
+			};
+		}
+
+		this.applyShadowGuardsTraining(pb);
+
+		const maxShadowGuards =
+			template.levels.find((level) => level.level === pb.level)
+				?.numberShadowGuards ?? 0;
+		const occupiedShadowGuards =
+			pb.shadowGuards.aliveShadowGuards +
+			pb.shadowGuards.trainingInProgress;
+		const freeSlots = Math.max(0, maxShadowGuards - occupiedShadowGuards);
+
+		if (count > freeSlots) {
+			return {
+				success: false,
+				error: `Недостаточно мест для теневых стражей. Доступно: ${freeSlots}`,
+			};
+		}
+
+		this.enqueueShadowGuardsTraining(pb, count);
 
 		return { success: true, building: this.toPublicBuilding(pb) };
 	}
@@ -897,6 +1232,54 @@ export class BuildingManager {
 		}
 
 		return false;
+	}
+
+	public killAliveSpies(count: number): number {
+		let remaining = Math.max(0, Math.floor(count));
+		let killed = 0;
+
+		if (remaining <= 0) return 0;
+
+		for (const pb of this.playerBuildings) {
+			if (!pb.spies) continue;
+			this.applySpiesTraining(pb);
+
+			const current = Math.max(0, pb.spies.aliveSpies);
+			if (current <= 0) continue;
+
+			const take = Math.min(current, remaining);
+			pb.spies.aliveSpies -= take;
+			remaining -= take;
+			killed += take;
+
+			if (remaining <= 0) break;
+		}
+
+		return killed;
+	}
+
+	public killAliveShadowGuards(count: number): number {
+		let remaining = Math.max(0, Math.floor(count));
+		let killed = 0;
+
+		if (remaining <= 0) return 0;
+
+		for (const pb of this.playerBuildings) {
+			if (!pb.shadowGuards) continue;
+			this.applyShadowGuardsTraining(pb);
+
+			const current = Math.max(0, pb.shadowGuards.aliveShadowGuards);
+			if (current <= 0) continue;
+
+			const take = Math.min(current, remaining);
+			pb.shadowGuards.aliveShadowGuards -= take;
+			remaining -= take;
+			killed += take;
+
+			if (remaining <= 0) break;
+		}
+
+		return killed;
 	}
 
 	public getBuildingsByLocation(location: BuildingLocation): PlayerBuilding[] {

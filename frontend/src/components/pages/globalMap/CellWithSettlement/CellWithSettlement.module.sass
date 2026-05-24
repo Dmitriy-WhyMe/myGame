@@ -1,3 +1,5 @@
+@use '@/SASS/blocks/vars' as *
+
 .mainBuilding
     position: absolute
     left: 0
@@ -5,11 +7,20 @@
     bottom: 0
     top: -45px
 
+    @media (max-width: 1440px)
+        top: -50px
+
+    @media (max-height: $media-1024)
+        top: -60px
+
     & > img
         width: 135px
         height: auto
         margin: auto
         display: flex
+
+        @media (max-width: 1440px)
+            width: 120px
 
     &__Text
         text-align: center

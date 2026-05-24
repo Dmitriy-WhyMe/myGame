@@ -392,6 +392,168 @@ export class GameController {
 		}
 	};
 
+	public orderSpies = (req: Request, res: Response): any => {
+		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
+			const { buildingId, count } = req.body;
+
+			if (!buildingId || typeof count !== 'number') {
+				if (!res.headersSent) {
+					res.status(400).json({
+						success: false,
+						error: 'buildingId и count обязательны',
+					});
+				}
+				return;
+			}
+
+			const result = this.gameService.orderSpies(profileId, buildingId, count);
+
+			if (!result.success) {
+				if (!res.headersSent) {
+					res.status(400).json(result);
+				}
+				return;
+			}
+
+			if (req.headers['ws-request']) {
+				return result;
+			}
+
+			res.json({
+				success: true,
+				data: result,
+			});
+
+			return result;
+		} catch (error) {
+			console.error('Ошибка при заказе шпионов:', error);
+
+			if (!res.headersSent) {
+				res.status(500).json({
+					success: false,
+					error: 'Ошибка при заказе шпионов',
+				});
+			}
+
+			return null;
+		}
+	};
+
+	public orderShadowGuards = (req: Request, res: Response): any => {
+		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
+			const { buildingId, count } = req.body;
+
+			if (!buildingId || typeof count !== 'number') {
+				if (!res.headersSent) {
+					res.status(400).json({
+						success: false,
+						error: 'buildingId и count обязательны',
+					});
+				}
+				return;
+			}
+
+			const result = this.gameService.orderShadowGuards(
+				profileId,
+				buildingId,
+				count
+			);
+
+			if (!result.success) {
+				if (!res.headersSent) {
+					res.status(400).json(result);
+				}
+				return;
+			}
+
+			if (req.headers['ws-request']) {
+				return result;
+			}
+
+			res.json({
+				success: true,
+				data: result,
+			});
+
+			return result;
+		} catch (error) {
+			console.error('Ошибка при заказе теневых стражей:', error);
+
+			if (!res.headersSent) {
+				res.status(500).json({
+					success: false,
+					error: 'Ошибка при заказе теневых стражей',
+				});
+			}
+
+			return null;
+		}
+	};
+
+	public spyPossession = (req: Request, res: Response): any => {
+		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+
+			const { targetProfileId, targetPossessionId, count } = req.body;
+
+			if (
+				typeof targetProfileId !== 'number' ||
+				typeof targetPossessionId !== 'number'
+			) {
+				if (!res.headersSent) {
+					res.status(400).json({
+						success: false,
+						error: 'targetProfileId и targetPossessionId обязательны',
+					});
+				}
+				return;
+			}
+
+			const result = this.gameService.spyPossession(
+				profileId,
+				targetProfileId,
+				targetPossessionId,
+				count
+			);
+
+			if (!result.success) {
+				if (!res.headersSent) {
+					res.status(400).json(result);
+				}
+				return;
+			}
+
+			if (req.headers['ws-request']) {
+				return result;
+			}
+
+			res.json({
+				success: true,
+				data: result,
+			});
+
+			return result;
+		} catch (error) {
+			console.error('Ошибка при шпионаже:', error);
+
+			if (!res.headersSent) {
+				res.status(500).json({
+					success: false,
+					error: 'Ошибка при шпионаже',
+				});
+			}
+
+			return null;
+		}
+	};
+
 	public startCellResearch = (req: Request, res: Response): any => {
 		try {
 			const profileId = this.getProfileId(req, res);

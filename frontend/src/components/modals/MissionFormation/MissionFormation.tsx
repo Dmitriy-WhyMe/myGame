@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button/Button';
 import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
+import useScienceStore from '@/store/useScienceStore';
 import { useMissions } from '@/store/useMissionsStore';
 import { TypeBuilding } from '@/types/GlobalTypes';
 import { wsService } from '@/services/wsService';
@@ -16,6 +17,7 @@ const SUB_COLS = 9;
 const SUB_ROWS = 7;
 const SECONDS_PER_CELL_AT_FULL_SPEED = 60;
 const MAX_PLAYER_MISSIONS = 10;
+const FIELD_RESEARCH_SCIENCE_ID = 'special-field-research';
 
 const SPEED_OPTIONS: Array<{
   key: SpeedMode;
@@ -77,6 +79,9 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
   const profile = useAuthStore((state) => state.profile);
   const buildings = useBuildingsStore((state) => state.buildings);
   const closeModal = useModalStore((state) => state.closeModal);
+  const fieldResearchLevel = useScienceStore(
+    (state) => state.completedScienceLevels[FIELD_RESEARCH_SCIENCE_ID] ?? 0,
+  );
   const { missions } = useMissions();
   const [now, setNow] = useState(Date.now());
   const [isSending, setIsSending] = useState(false);
@@ -107,6 +112,11 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
 
   const selectedSpeed = SPEED_OPTIONS.find((option) => option.key === speedMode)
     ?? SPEED_OPTIONS[2];
+  const deathChanceReduction = fieldResearchLevel >= 2 ? 2 : fieldResearchLevel >= 1 ? 1 : 0;
+  const effectiveDeathChance = Math.max(
+    0,
+    selectedSpeed.deathChance - deathChanceReduction,
+  );
 
   const times = useMemo(() => {
     const distance = getCellDistance(activePossession?.cellKey ?? cellKey, cellKey);
@@ -171,7 +181,7 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
         </div>
 
         <p>Шанс гибели</p>
-        <div>{selectedSpeed.deathChance}%</div>
+        <div>{effectiveDeathChance}%</div>
 
         <p>Время прибытия\возврата</p>
         <div className={styles.MissionFormation__timeRow}>

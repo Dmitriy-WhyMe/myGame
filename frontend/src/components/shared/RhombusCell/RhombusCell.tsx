@@ -4,6 +4,7 @@ import Construction from '@/components/modals/Construction/Construction';
 
 import { useCircularMenuStore, useModalStore, useSettingsStore } from '@/store/stores';
 import { useBuildings } from '@/store/useBuildingsStore';
+import useSpyViewStore from '@/store/useSpyViewStore';
 
 import { BuildingLocation, StatusBuilding, TypeResourceCell } from '@/types/GlobalTypes';
 
@@ -29,6 +30,8 @@ const BUILDING_CLASS_BY_TITLE: Record<string, string> = {
   Жилище: styles.home,
   Лаборатория: styles.lab,
   'Исследовательский корпус': styles.researchers,
+  'Шпионская гильдия': styles.spies,
+  'Штаб Теневой стражи': styles.spies,
 };
 
 function getMenuPosition(el: HTMLElement) {
@@ -49,6 +52,7 @@ const RhombusCell = ({
   const species = useSettingsStore((s) => s.species);
   const openModal = useModalStore((s) => s.openModal);
   const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
+  const isSpyView = useSpyViewStore((s) => s.isViewing);
   const { buildings, getBuildingFromCatalog } = useBuildings();
   const mainBuildingLevel = REQUIRED_MAIN_LEVEL_FOR_TOWNSHIP;
 
@@ -83,7 +87,7 @@ const RhombusCell = ({
     mode: 'byCell',
     location,
     cellPosition: number ?? -1,
-    enabled: number != null,
+    enabled: number != null && !isSpyView,
     species,
   });
 
@@ -95,6 +99,8 @@ const RhombusCell = ({
 
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (isSpyView) return;
+
       // Если есть здание — открываем круговое меню
       if (idBuilding && building && lvlBuilding != null && number != null) {
         const position = getMenuPosition(event.currentTarget);
@@ -113,9 +119,12 @@ const RhombusCell = ({
           isQueued,
 
           building.type,
+          building.resource,
           building.imageUrl,
           building.levels,
           playerBuilding?.researchers,
+          playerBuilding?.spies,
+          playerBuilding?.shadowGuards,
         );
         return;
       }
@@ -143,6 +152,7 @@ const RhombusCell = ({
       isQueued,
       playerBuildingId,
       playerBuilding,
+      isSpyView,
       mainBuildingLevel,
       openModal,
     ],
