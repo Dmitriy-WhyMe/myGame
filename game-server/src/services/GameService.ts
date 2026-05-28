@@ -12,7 +12,10 @@ import { ResourceManager } from '../core/ResourceManager';
 import { getMaxPlayerMissions, getTargetMissionMultiplier } from '../domain/missions';
 import { loadProfilesSafe, upsertProfile } from '../storage/profiles.store';
 import type { playerMission } from '../types/missions.types';
-import { getSpecialFieldResearchDeathChanceReduction } from '../config/science';
+import {
+	getSpecialFieldResearchDeathChanceReduction,
+	getSpecialSpyGuildSpyRange,
+} from '../config/science';
 
 const MAP_FILE = path.resolve(__dirname, '..', 'data', 'map_70x20.json');
 const SUB_COLS = 9;
@@ -162,6 +165,30 @@ export class GameService {
 		);
 		if (!targetPossession) {
 			return { success: false, error: 'Владение не найдено' };
+		}
+
+		const spyRange = getSpecialSpyGuildSpyRange(
+			this.profiles
+				.getContext(profileId)
+				.scienceManager.getCompletedScienceLevels()
+		);
+		const nearestDistance = this.getNearestBigCellDistanceToPossession(
+			attacker,
+			targetPossession.cellKey
+		);
+
+		if (nearestDistance === null) {
+			return {
+				success: false,
+				error: 'Владение для отправки шпионов не найдено',
+			};
+		}
+
+		if (nearestDistance > spyRange) {
+			return {
+				success: false,
+				error: `Цель слишком далеко для шпионажа. Дальность: ${spyRange}`,
+			};
 		}
 
 		const availableSpies = this.profiles
@@ -460,5 +487,27 @@ export class GameService {
 		const toY = (to.bigY - 1) * SUB_ROWS + to.row;
 
 		return Math.max(1, Math.abs(fromX - toX) + Math.abs(fromY - toY));
+	}
+
+	private getBigCellDistance(fromCellKey: string, toCellKey: string): number | null {
+		const from = this.parseCellKey(fromCellKey);
+		const to = this.parseCellKey(toCellKey);
+		if (!from || !to) return null;
+
+		return Math.max(Math.abs(from.bigX - to.bigX), Math.abs(from.bigY - to.bigY));
+	}
+
+	private getNearestBigCellDistanceToPossession(
+		profile: playerProfile,
+		targetCellKey: string
+	): number | null {
+		const distances = (profile.possessions ?? [])
+			.map((possession) =>
+				this.getBigCellDistance(possession.cellKey, targetCellKey)
+			)
+			.filter((distance): distance is number => distance !== null);
+
+		if (distances.length === 0) return null;
+		return Math.min(...distances);
 	}
 }

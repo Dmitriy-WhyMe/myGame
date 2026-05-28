@@ -106,6 +106,39 @@
 						"cost": 250,
 						"requires": [],
 						"effects": ["Можно строить здания в посёлках"]
+					},
+					{
+						"level": 2,
+						"cost": 500,
+						"requires": [
+							{
+								"scienceId": "city-settlement-construction",
+								"level": 1
+							}
+						],
+						"effects": ["+10% скорость производства в посёлках"]
+					},
+					{
+						"level": 3,
+						"cost": 1000,
+						"requires": [
+							{
+								"scienceId": "city-settlement-construction",
+								"level": 2
+							}
+						],
+						"effects": ["+20% скорость производства в посёлках"]
+					},
+					{
+						"level": 4,
+						"cost": 2000,
+						"requires": [
+							{
+								"scienceId": "city-settlement-construction",
+								"level": 3
+							}
+						],
+						"effects": ["+30% скорость производства в посёлках"]
 					}
 				]
 			}

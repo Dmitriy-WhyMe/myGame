@@ -86,7 +86,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 	{
 		id: 1,
 		title: 'Лаборатория',
-		imageUrl: '/assets/buildings/Extraction/Лаборатория-1-Раса.png',
+		imageUrl: '/assets/buildings/Extraction/Лаборатория-1-Раса.webp',
 		type: BuildingType.Extraction,
 		buildingLocation: BuildingLocation.All,
 		maxLevel: 1,
@@ -120,7 +120,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 	{
 		id: 2,
 		title: 'Лесопилка',
-		imageUrl: '/assets/buildings/Extraction/Лесопилка-1-Раса.png',
+		imageUrl: '/assets/buildings/Extraction/Лесопилка-1-Раса.webp',
 		type: BuildingType.Extraction,
 		resource: ResourceType.Wood,
 		buildingLocation: BuildingLocation.All,
@@ -155,7 +155,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 	{
 		id: 3,
 		title: 'Рудник',
-		imageUrl: '/assets/buildings/Extraction/Каменоломня-1-Раса.png',
+		imageUrl: '/assets/buildings/Extraction/Каменоломня-1-Раса.webp',
 		type: BuildingType.Extraction,
 		resource: ResourceType.Ore,
 		buildingLocation: BuildingLocation.All,
@@ -190,7 +190,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 	{
 		id: 4,
 		title: 'Торговая лавка',
-		imageUrl: '/assets/buildings/Extraction/Золотая лавка-1-Раса.png',
+		imageUrl: '/assets/buildings/Extraction/Золотая лавка-1-Раса.webp',
 		type: BuildingType.Extraction,
 		resource: ResourceType.Gold,
 		buildingLocation: BuildingLocation.All,
@@ -268,8 +268,8 @@ export const municipalBuildings: MunicipalBuilding[] = [
 			{
 				level: 1,
 				upgradeTimeSec: 30,
-				accommodatesPeople: 100,
-				populationGrowth: 10,
+				accommodatesPeople: 1000,
+				populationGrowth: 500,
 				constructionCost: {
 					[ResourceType.Gold]: 500,
 					[ResourceType.Wood]: 500,
@@ -280,8 +280,8 @@ export const municipalBuildings: MunicipalBuilding[] = [
 			{
 				level: 2,
 				upgradeTimeSec: 60,
-				accommodatesPeople: 200,
-				populationGrowth: 20,
+				accommodatesPeople: 2000,
+				populationGrowth: 1000,
 				constructionCost: {
 					[ResourceType.Gold]: 1000,
 					[ResourceType.Wood]: 1000,
@@ -292,8 +292,8 @@ export const municipalBuildings: MunicipalBuilding[] = [
 			{
 				level: 3,
 				upgradeTimeSec: 90,
-				accommodatesPeople: 300,
-				populationGrowth: 30,
+				accommodatesPeople: 3000,
+				populationGrowth: 1500,
 				constructionCost: {
 					[ResourceType.Gold]: 1400,
 					[ResourceType.Wood]: 1400,

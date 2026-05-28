@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { useModalStore, useBuildingsStore, usePeopleStore } from '@/store/stores';
 import { useResources } from '@/store/useResourcesStore';
+import useScienceStore from '@/store/useScienceStore';
 
 import { Button } from '@/components/ui/button/Button';
 
@@ -17,12 +18,57 @@ interface ImprovementsProps {
 }
 
 const CENTRAL_BUILDING_TEMPLATE_ID = 0;
+const WAREHOUSE_LOGISTICS_SCIENCE_ID = 'economic-warehouse-logistics';
+const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
+
+const RESOURCE_PRODUCTION_SCIENCE: Record<ResourceType, string> = {
+  [ResourceType.Gold]: 'economic-merchantship',
+  [ResourceType.Wood]: 'economic-woodworking',
+  [ResourceType.Ore]: 'economic-ore-sorting',
+};
 
 type UpgradeMode = 'now' | 'queue';
 
 const toNeed = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+const getScienceBonus = (
+  completedScienceLevels: Record<string, number>,
+  scienceId: string,
+  bonusByLevel: Record<number, number>,
+) => {
+  const completedLevel = completedScienceLevels[scienceId] ?? 0;
+  const matchedLevel = Object.keys(bonusByLevel)
+    .map(Number)
+    .filter((level) => level <= completedLevel)
+    .sort((a, b) => b - a)[0];
+
+  return matchedLevel ? bonusByLevel[matchedLevel] : 0;
+};
+
+const getScienceEffectPercent = (
+  scienceTree: ReturnType<typeof useScienceStore.getState>['scienceTree'],
+  scienceId: string,
+  completedLevel: number,
+) => {
+  const science = scienceTree
+    .flatMap((branch) => branch.sciences)
+    .find((item) => item.id === scienceId);
+  if (!science) return 0;
+
+  const levelData = science.levels
+    .filter((level) => level.level <= completedLevel)
+    .sort((a, b) => b.level - a.level)[0];
+  if (!levelData) return 0;
+
+  const effectText = levelData.effects.find((effect) =>
+    /[+-]\d+(?:[.,]\d+)?%/.test(effect),
+  );
+  const match = effectText?.match(/([+-]\d+(?:[.,]\d+)?)%/);
+
+  return match ? Math.abs(Number(match[1].replace(',', '.'))) / 100 : 0;
+};
 
 const formatDuration = (sec: number) => {
   if (!Number.isFinite(sec) || sec < 0) return '—';
@@ -46,6 +92,8 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     (s) => s.constructionSpeedMultiplier,
   );
   const freePeople = usePeopleStore((s) => s.free);
+  const completedScienceLevels = useScienceStore((s) => s.completedScienceLevels);
+  const scienceTree = useScienceStore((s) => s.scienceTree);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -172,8 +220,105 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 
   const title = CircularMenuContent.titleBuilding ?? 'Улучшение';
 
-  const prevLevelData = catalogBuilding?.levels?.[currentLevel - 1];
-  const nextLevelData = catalogBuilding?.levels?.[nextLevel - 1];
+  const rawPrevLevelData = catalogBuilding?.levels?.[currentLevel - 1];
+  const rawNextLevelData = catalogBuilding?.levels?.[nextLevel - 1];
+
+  const getEffectiveExtractionSpeed = useCallback(
+    (levelData: BuildingLevel | undefined) => {
+      const baseSpeed = levelData?.extractionSpeedPerHour ?? 0;
+      const resourceType = catalogBuilding?.resource;
+      if (!resourceType || baseSpeed <= 0) return baseSpeed;
+
+      const resourceScienceId = RESOURCE_PRODUCTION_SCIENCE[resourceType];
+      const resourceBonus = getScienceBonus(
+        completedScienceLevels,
+        resourceScienceId,
+        {
+          1: 0.03,
+          2: 0.06,
+        },
+      );
+      const settlementBonus =
+        CircularMenuContent.typeCell === BuildingLocation.Township
+          ? getScienceBonus(
+              completedScienceLevels,
+              SETTLEMENT_CONSTRUCTION_SCIENCE_ID,
+              {
+                2: 0.1,
+                3: 0.2,
+                4: 0.3,
+              },
+            )
+          : 0;
+
+      return baseSpeed * (1 + resourceBonus) * (1 + settlementBonus);
+    },
+    [catalogBuilding?.resource, completedScienceLevels, CircularMenuContent.typeCell],
+  );
+
+  const getEffectiveStorageCapacity = useCallback(
+    (levelData: BuildingLevel | undefined) => {
+      const baseCapacity = levelData?.capacity ?? 0;
+      if (baseCapacity <= 0) return baseCapacity;
+
+      const bonus = getScienceEffectPercent(
+        scienceTree,
+        WAREHOUSE_LOGISTICS_SCIENCE_ID,
+        completedScienceLevels[WAREHOUSE_LOGISTICS_SCIENCE_ID] ?? 0,
+      );
+
+      return baseCapacity * (1 + bonus);
+    },
+    [completedScienceLevels, scienceTree],
+  );
+
+  const prevLevelData = useMemo(
+    () =>
+      rawPrevLevelData
+        ? {
+            ...rawPrevLevelData,
+            extractionSpeedPerHour:
+              catalogBuilding?.type === TypeBuilding.Extraction
+                ? getEffectiveExtractionSpeed(rawPrevLevelData)
+                : rawPrevLevelData.extractionSpeedPerHour,
+            capacity:
+              title === 'РЎРєР»Р°Рґ'
+                ? getEffectiveStorageCapacity(rawPrevLevelData)
+                : rawPrevLevelData.capacity,
+          }
+        : undefined,
+    [
+      catalogBuilding?.type,
+      getEffectiveExtractionSpeed,
+      getEffectiveStorageCapacity,
+      rawPrevLevelData,
+      title,
+    ],
+  );
+
+  const nextLevelData = useMemo(
+    () =>
+      rawNextLevelData
+        ? {
+            ...rawNextLevelData,
+            extractionSpeedPerHour:
+              catalogBuilding?.type === TypeBuilding.Extraction
+                ? getEffectiveExtractionSpeed(rawNextLevelData)
+                : rawNextLevelData.extractionSpeedPerHour,
+            capacity:
+              title === 'РЎРєР»Р°Рґ'
+                ? getEffectiveStorageCapacity(rawNextLevelData)
+                : rawNextLevelData.capacity,
+          }
+        : undefined,
+    [
+      catalogBuilding?.type,
+      getEffectiveExtractionSpeed,
+      getEffectiveStorageCapacity,
+      rawNextLevelData,
+      title,
+    ],
+  );
 
   const buildError = useMemo(() => {
     if (!canUpgradeByLevel) return 'Нельзя улучшить: Достигнут максимальный уровень';
@@ -248,9 +393,6 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 
   const canShowNext = Boolean(canUpgradeByLevel && nextLevelData);
 
-  console.log(catalogBuilding);
-  console.log(CircularMenuContent.lvlBuilding);
-  console.log('test ' + catalogBuilding?.levels?.[currentLevel - 1]);
   return (
     <div className={styles.modal}>
       <h4>{title}</h4>
@@ -316,7 +458,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
           <div className={styles.item}>
             <p>Уровень {currentLevel}</p>
             <div className={styles.infoUpdage}>
-              <p>{'Вмещает ' + prevLevelData?.capacity}</p>
+              <p>{'Вмещает ' + getEffectiveStorageCapacity(rawPrevLevelData)}</p>
             </div>
           </div>
 
@@ -324,7 +466,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
             <div className={styles.item}>
               <p>Уровень {nextLevel}</p>
               <div className={styles.infoUpdage}>
-                <p>{'Вмещает ' + nextLevelData?.capacity}</p>
+                <p>{'Вмещает ' + getEffectiveStorageCapacity(rawNextLevelData)}</p>
               </div>
             </div>
           )}

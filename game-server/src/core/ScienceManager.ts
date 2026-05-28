@@ -18,18 +18,49 @@ export class ScienceManager {
 	private readonly UPDATE_INTERVAL = 1000;
 	private lastProductionUpdate = Date.now();
 
-	constructor() {
+	constructor(initialScience?: ScienceState) {
 		const now = Date.now();
 		this.scienceTree = this.loadScienceTree();
 
-		this.science = {
+		this.science = initialScience
+			? this.cloneScience(initialScience, now)
+			: {
 			productionPerHour: DEFAULT_SCIENCE.baseScienceProductionPerHour,
 			lastUpdated: now,
 			activeStudy: null,
 			progressByScienceId: {},
 			completedScienceLevels: {},
 		};
+		this.lastProductionUpdate = this.science.lastUpdated || now;
+		this.recalcFinishAt(now);
 		this.startProductionLoop();
+	}
+
+	private cloneScience(science: ScienceState, now: number): ScienceState {
+		const activeStudy = science.activeStudy
+			? {
+					scienceId: String(science.activeStudy.scienceId),
+					level: Number(science.activeStudy.level) || 1,
+					title: String(science.activeStudy.title || ''),
+					progress: Number(science.activeStudy.progress) || 0,
+					required: Number(science.activeStudy.required) || 0,
+					startedAt: Number(science.activeStudy.startedAt) || now,
+					finishAt:
+						typeof science.activeStudy.finishAt === 'number'
+							? science.activeStudy.finishAt
+							: null,
+				}
+			: null;
+
+		return {
+			productionPerHour:
+				Number(science.productionPerHour) ||
+				DEFAULT_SCIENCE.baseScienceProductionPerHour,
+			lastUpdated: Number(science.lastUpdated) || now,
+			activeStudy,
+			progressByScienceId: { ...(science.progressByScienceId ?? {}) },
+			completedScienceLevels: { ...(science.completedScienceLevels ?? {}) },
+		};
 	}
 
 	private loadScienceTree(): ScienceBranch[] {

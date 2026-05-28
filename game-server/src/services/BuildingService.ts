@@ -108,6 +108,7 @@ export class BuildingService {
 
 		this.profiles._internal.syncProductionWithBuildings(ctx);
 		ctx.buildingManager.processQueue();
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,
@@ -137,6 +138,7 @@ export class BuildingService {
 			return { success: false, error: 'Не удалось начать улучшение' };
 
 		ctx.buildingManager.processQueue();
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,
@@ -169,6 +171,7 @@ export class BuildingService {
 
 			this.profiles._internal.syncProductionWithBuildings(ctx);
 			ctx.buildingManager.processQueue();
+			this.profiles._internal.persistContext(ctx);
 
 			return {
 				success: true,
@@ -198,6 +201,7 @@ export class BuildingService {
 		if (!success) return { success: false, error: 'Не удалось удалить здание' };
 
 		this.profiles._internal.syncProductionWithBuildings(ctx);
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,
@@ -223,6 +227,7 @@ export class BuildingService {
 		this.profiles._internal.applyMainBuildingFromCompleted(ctx, [info]);
 		this.profiles._internal.syncProductionWithBuildings(ctx);
 		ctx.buildingManager.processQueue();
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,
@@ -311,6 +316,8 @@ export class BuildingService {
 			return result;
 		}
 
+		this.profiles._internal.persistContext(ctx);
+
 		return {
 			success: true,
 			building: result.building,
@@ -377,6 +384,8 @@ export class BuildingService {
 			ctx.populationManager.updatePeople(peopleCost);
 			return result;
 		}
+
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,
@@ -452,6 +461,8 @@ export class BuildingService {
 			return result;
 		}
 
+		this.profiles._internal.persistContext(ctx);
+
 		return {
 			success: true,
 			building: result.building,
@@ -486,6 +497,7 @@ export class BuildingService {
 		}
 
 		ctx.buildingManager.processQueue();
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,

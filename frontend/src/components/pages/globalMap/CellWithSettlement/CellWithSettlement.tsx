@@ -18,7 +18,7 @@ const CellWithSettlement = ({ sc }: CellWithSettlementProps) => {
           className={styles.mainBuilding}
         >
           <img
-            src={`/assets/buildings/Main/Главное здание - ${s.mainBuildingLvl} Уровень 1 Раса.png`}
+            src={`/assets/buildings/Main/Главное здание - ${s.mainBuildingLvl} Уровень 1 Раса.webp`}
             alt=""
             loading="lazy"
           />

@@ -22,6 +22,11 @@ export const SCIENCE_EFFECTS = {
 	citySettlementConstruction: {
 		scienceId: 'city-settlement-construction',
 		requiredLevel: 1,
+		productionBonusByLevel: {
+			2: 0.1,
+			3: 0.2,
+			4: 0.3,
+		} as Record<number, number>,
 	},
 	economicResourceProduction: {
 		[ResourceType.Gold]: {
@@ -56,6 +61,13 @@ export const SCIENCE_EFFECTS = {
 	specialSpyGuildConstruction: {
 		scienceId: 'special-spy-guild',
 		requiredLevel: 1,
+		spyRangeByLevel: {
+			1: 1,
+			2: 2,
+			3: 3,
+			4: 4,
+			5: 5,
+		} as Record<number, number>,
 	},
 	specialShadowGuardConstruction: {
 		scienceId: 'special-shadow-guard',
@@ -162,6 +174,20 @@ export function hasCitySettlementConstruction(
 	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
 }
 
+export function getCitySettlementExtractionProductionMultiplier(
+	completedScienceLevels: Record<string, number>
+): number {
+	const { scienceId, productionBonusByLevel } =
+		SCIENCE_EFFECTS.citySettlementConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+	const bonus = getConfiguredValueForCompletedLevel(
+		productionBonusByLevel,
+		completedLevel
+	);
+
+	return 1 + bonus;
+}
+
 export function getEconomicResourceProductionMultiplier(
 	completedScienceLevels: Record<string, number>,
 	resourceType: ResourceType
@@ -205,6 +231,19 @@ export function hasSpecialSpyGuildConstruction(
 		SCIENCE_EFFECTS.specialSpyGuildConstruction;
 
 	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function getSpecialSpyGuildSpyRange(
+	completedScienceLevels: Record<string, number>
+): number {
+	const { scienceId, spyRangeByLevel } =
+		SCIENCE_EFFECTS.specialSpyGuildConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return Math.max(
+		1,
+		getConfiguredValueForCompletedLevel(spyRangeByLevel, completedLevel)
+	);
 }
 
 export function hasSpecialShadowGuardConstruction(

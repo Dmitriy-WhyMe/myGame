@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
 import usePeopleStore from '@/store/usePeopleStore';
 import useResourcesStore from '@/store/useResourcesStore';
+import useScienceStore from '@/store/useScienceStore';
 import useSpyViewStore, { type SpySnapshot } from '@/store/useSpyViewStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { ResourceType } from '@/types/ResourceTypes';
@@ -24,7 +25,8 @@ type ResourceLike =
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
-const getNumber = (value: unknown) => (typeof value === 'number' ? value : 0);
+const getPeopleNumber = (value: unknown) =>
+  typeof value === 'number' ? Math.floor(value) : 0;
 
 const getResourceCount = (resource: ResourceLike | undefined) =>
   typeof resource === 'number' ? Math.floor(resource) : Math.floor(resource?.count ?? 0);
@@ -37,6 +39,23 @@ const getResourcePerHour = (resource: ResourceLike | undefined) =>
 const getResourceMax = (resource: ResourceLike | undefined) =>
   typeof resource === 'object' && resource !== null ? resource.maxCapacity ?? 0 : 0;
 
+const parseBigCoordsFromCellKey = (cellKey: string | undefined) => {
+  if (!cellKey) return null;
+
+  const [xRaw, yRaw] = cellKey.split('-').map(Number);
+  if (!Number.isFinite(xRaw) || !Number.isFinite(yRaw)) return null;
+
+  return { x: xRaw, y: yRaw };
+};
+
+const getBigCellDistance = (fromCellKey: string, toCellKey: string) => {
+  const from = parseBigCoordsFromCellKey(fromCellKey);
+  const to = parseBigCoordsFromCellKey(toCellKey);
+  if (!from || !to) return null;
+
+  return Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y));
+};
+
 const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
   const profile = useAuthStore((state) => state.profile);
   const buildings = useBuildingsStore((state) => state.buildings);
@@ -46,6 +65,9 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
   const syncCellsWithBackend = useBuildingsStore((state) => state.syncCellsWithBackend);
   const setResources = useResourcesStore((state) => state.setResources);
   const setPeople = usePeopleStore((state) => state.setPeople);
+  const completedScienceLevels = useScienceStore(
+    (state) => state.completedScienceLevels,
+  );
   const enterSpyView = useSpyViewStore((state) => state.enterSpyView);
   const openModal = useModalStore((state) => state.openModal);
   const closeModal = useModalStore((state) => state.closeModal);
@@ -57,6 +79,23 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
   const activePossession =
     profile?.possessions.find((possession) => possession.active) ??
     profile?.possessions[0];
+  const spyRange = Math.max(1, completedScienceLevels['special-spy-guild'] ?? 0);
+  const nearestTargetDistance = useMemo(() => {
+    if (!profile?.possessions?.length || !target.mapCellKey) return null;
+
+    const targetCellKey = target.mapCellKey;
+    const distances = profile.possessions
+      .map((possession) => getBigCellDistance(possession.cellKey, targetCellKey))
+      .filter((distance): distance is number => distance !== null);
+
+    if (distances.length === 0) return null;
+    return Math.min(...distances);
+  }, [profile?.possessions, target.mapCellKey]);
+  const isTargetOutOfSpyRange =
+    nearestTargetDistance !== null && nearestTargetDistance > spyRange;
+  const spyRangeError = isTargetOutOfSpyRange
+    ? `Цель слишком далеко для шпионажа. Дальность: ${spyRange}`
+    : '';
 
   const availableSpies = useMemo(
     () =>
@@ -77,6 +116,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
     isSending ||
     availableSpies <= 0 ||
     parsedCount <= 0 ||
+    isTargetOutOfSpyRange ||
     !profile?.id ||
     !target.targetProfileId ||
     !target.targetPossessionId;
@@ -112,12 +152,12 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
     }
     if (snapshot.people && typeof snapshot.people === 'object') {
       setPeople({
-        total: getNumber(snapshot.people.totalCount),
-        free: getNumber(snapshot.people.count),
-        workers: getNumber(snapshot.people.workersOccupied),
-        builders: getNumber(snapshot.people.buildersOccupied),
-        perHour: getNumber(snapshot.people.productionPerHour),
-        max: getNumber(snapshot.people.maxCapacity),
+        total: getPeopleNumber(snapshot.people.totalCount),
+        free: getPeopleNumber(snapshot.people.count),
+        workers: getPeopleNumber(snapshot.people.workersOccupied),
+        builders: getPeopleNumber(snapshot.people.buildersOccupied),
+        perHour: getPeopleNumber(snapshot.people.productionPerHour),
+        max: getPeopleNumber(snapshot.people.maxCapacity),
       });
     }
     navigate('/game');
@@ -264,6 +304,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
         }}
       >
         {availableSpies <= 0 && <strong>Нет доступных шпионов</strong>}
+        {spyRangeError && <strong>{spyRangeError}</strong>}
         {errorText && <strong>{errorText}</strong>}
         <Button type="small" onClick={startSpyMission} disabled={isStartDisabled}>
           {isSending ? '...' : 'Начать миссию'}

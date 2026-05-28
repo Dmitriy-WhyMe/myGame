@@ -35,9 +35,33 @@ export class PopulationManager {
 	private mainBuildingCapacityBonus = 0;
 	private mainBuildingGrowthBonus = 0;
 
-	constructor() {
-		this.people = this.initializePeople();
+	constructor(initialPeople?: PeopleState) {
+		this.people = initialPeople
+			? this.clonePeople(initialPeople)
+			: this.initializePeople();
+		this.lastProductionUpdate = this.people.lastUpdated || Date.now();
 		this.startProductionLoop();
+	}
+
+	private clonePeople(people: PeopleState): PeopleState {
+		const fallback = this.initializePeople();
+		const finiteOr = (value: unknown, fallbackValue: number) => {
+			const numeric = Number(value);
+			return Number.isFinite(numeric) ? numeric : fallbackValue;
+		};
+
+		return {
+			count: finiteOr(people.count, fallback.count),
+			totalCount: finiteOr(people.totalCount, fallback.totalCount),
+			workersOccupied: finiteOr(people.workersOccupied, 0),
+			buildersOccupied: finiteOr(people.buildersOccupied, 0),
+			productionPerHour: finiteOr(
+				people.productionPerHour,
+				fallback.productionPerHour
+			),
+			maxCapacity: finiteOr(people.maxCapacity, fallback.maxCapacity),
+			lastUpdated: finiteOr(people.lastUpdated, Date.now()),
+		};
 	}
 
 	private getVarsResourceConfig() {

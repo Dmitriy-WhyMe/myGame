@@ -17,6 +17,7 @@ export class ResourceService {
 			return { success: false, error: 'Не удалось обновить ресурсы' };
 
 		ctx.buildingManager.processQueue();
+		this.profiles._internal.persistContext(ctx);
 
 		return {
 			success: true,

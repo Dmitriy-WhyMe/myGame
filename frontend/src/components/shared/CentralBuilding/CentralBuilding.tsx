@@ -78,7 +78,7 @@ const CentralBuilding = () => {
   );
 
   const imageSrc = useMemo(() => {
-    return `/assets/buildings/Main/Главное здание - ${mainBuildingLvl} Уровень 1 Раса.png`;
+    return `/assets/buildings/Main/Главное здание - ${mainBuildingLvl} Уровень 1 Раса.webp`;
   }, [mainBuildingLvl]);
 
   return (

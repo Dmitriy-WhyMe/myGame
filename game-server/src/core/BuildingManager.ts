@@ -1,6 +1,7 @@
 import { getConstruction } from '../config/construction/loader';
 import { getResearchersConfig } from '../config/researchers/loader';
 import {
+	getCitySettlementExtractionProductionMultiplier,
 	getEconomicResourceProductionMultiplier,
 	getEconomicWarehouseCapacityMultiplier,
 } from '../config/science';
@@ -389,9 +390,9 @@ export class BuildingManager {
 	 * 1) докидываем свободных строителей в активные “частичные” стройки (ускоряем их)
 	 * 2) пытаемся стартовать новые из очереди
 	 */
-	public processQueue(): void {
-		this.rebalanceActiveConstructions();
-		this.tryStartConstructions();
+	public processQueue(now = Date.now()): void {
+		this.rebalanceActiveConstructions(now);
+		this.tryStartConstructions(now);
 	}
 
 	private getLevelData(template: BuildingTemplate, level: number) {
@@ -449,17 +450,22 @@ export class BuildingManager {
 		const elapsedSec = Math.max(0, (now - last) / 1000);
 
 		if (elapsedSec > 0) {
+			const previousRemaining = pb.constructionWorkRemainingSec ?? 0;
 			const workDone = elapsedSec * assigned * mult;
-			pb.constructionWorkRemainingSec = Math.max(
-				0,
-				(pb.constructionWorkRemainingSec ?? 0) - workDone
-			);
+			pb.constructionWorkRemainingSec = Math.max(0, previousRemaining - workDone);
 			pb.constructionLastUpdate = now;
+
+			if (previousRemaining > 0 && workDone >= previousRemaining) {
+				pb.constructionEndTime =
+					last + (previousRemaining / (assigned * mult)) * 1000;
+				pb.constructionLastUpdate = pb.constructionEndTime;
+				return;
+			}
 		}
 
 		// Если работа закончилась — считаем готовым прямо сейчас
 		if ((pb.constructionWorkRemainingSec ?? 0) <= 0) {
-			pb.constructionEndTime = now;
+			pb.constructionEndTime = pb.constructionEndTime ?? now;
 			return;
 		}
 
@@ -474,11 +480,10 @@ export class BuildingManager {
 	 * - при processQueue()
 	 * - после complete/cancel (когда освобождаются строители)
 	 */
-	private rebalanceActiveConstructions(): void {
+	private rebalanceActiveConstructions(now: number): void {
 		if (!this.getFreeBuilders) return;
 		if (!this.reserveBuilders) return;
 
-		const now = Date.now();
 		const free = Math.max(0, this.getFreeBuilders());
 		if (free <= 0) {
 			// всё равно стоит тикнуть, чтобы endTime был актуален
@@ -537,7 +542,7 @@ export class BuildingManager {
 		}
 	}
 
-	private tryStartConstructions(): void {
+	private tryStartConstructions(now = Date.now()): void {
 		const { baseMaxParallelConstructions, constructionSpeedMultiplier } =
 			this.getConstructionConfig();
 
@@ -620,8 +625,6 @@ export class BuildingManager {
 				}
 			}
 
-			const now = Date.now();
-
 			building.isQueued = false;
 			building.isConstructing = true;
 
@@ -701,15 +704,18 @@ export class BuildingManager {
 		return newBuilding;
 	}
 
-	public completeBuilding(buildingId: string): CompletedBuildingInfo | null {
+	public completeBuilding(
+		buildingId: string,
+		now = Date.now()
+	): CompletedBuildingInfo | null {
 		const pb = this.playerBuildings.find((b) => b.id === buildingId);
 		if (!pb || !pb.isConstructing) return null;
 
-		const now = Date.now();
 		this.tickConstruction(pb, now);
 
 		const endTime = pb.constructionEndTime;
 		if (endTime && now < endTime) return null;
+		const completedAt = endTime ?? now;
 
 		const prevLevel = pb.level;
 		const wasNew = !!pb.isNew;
@@ -752,7 +758,7 @@ export class BuildingManager {
 		pb.isNew = false;
 
 		// ✅ ключевое: после освобождения строителей ускоряем частичные стройки и стартуем очередь
-		this.processQueue();
+		this.processQueue(completedAt);
 
 		return {
 			id: pb.id,
@@ -768,21 +774,20 @@ export class BuildingManager {
 
 	public completeAllReadyBuildings(): CompletedBuildingInfo[] {
 		const completed: CompletedBuildingInfo[] = [];
+		const catchUpTo = Date.now();
 
 		let changed = true;
 		while (changed) {
 			changed = false;
 
-			const now = Date.now();
-
 			for (const b of this.playerBuildings) {
 				if (!b.isConstructing) continue;
 
-				this.tickConstruction(b, now);
+				this.tickConstruction(b, catchUpTo);
 
 				const endTime = b.constructionEndTime;
-				if (endTime && endTime <= Date.now()) {
-					const info = this.completeBuilding(b.id);
+				if (endTime && endTime <= catchUpTo) {
+					const info = this.completeBuilding(b.id, endTime);
 					if (info) {
 						completed.push(info);
 						changed = true;
@@ -835,6 +840,8 @@ export class BuildingManager {
 			completedScienceLevels,
 			resourceType
 		);
+		const settlementProductionMultiplier =
+			getCitySettlementExtractionProductionMultiplier(completedScienceLevels);
 
 		const extraction = this.getExtractionBuildingsForResource(resourceType);
 
@@ -844,8 +851,14 @@ export class BuildingManager {
 
 			const levelData = template.levels.find((l) => l.level === pb.level);
 			if (levelData?.extractionSpeedPerHour) {
+				const locationMultiplier =
+					pb.location === BuildingLocation.Township
+						? settlementProductionMultiplier
+						: 1;
 				totalProduction +=
-					levelData.extractionSpeedPerHour * productionMultiplier;
+					levelData.extractionSpeedPerHour *
+					productionMultiplier *
+					locationMultiplier;
 			}
 		}
 

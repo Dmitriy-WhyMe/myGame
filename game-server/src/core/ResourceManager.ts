@@ -18,9 +18,39 @@ export class ResourceManager {
 	// capacityAll храним отдельно, а лимиты по ресурсам выводим из него
 	private capacityAll = 0;
 
-	constructor() {
-		this.resources = this.initializeResources();
+	constructor(initialResources?: PlayerResources) {
+		this.resources = initialResources
+			? this.cloneResources(initialResources)
+			: this.initializeResources();
+		this.lastProductionUpdate = this.getLastResourceUpdate();
 		this.startProductionLoop();
+	}
+
+	private cloneResources(resources: PlayerResources): PlayerResources {
+		const fallback = this.initializeResources();
+		const now = Date.now();
+
+		for (const type of Object.values(ResourceType)) {
+			const source = resources[type];
+			if (!source) continue;
+
+			fallback[type] = {
+				count: Number(source.count) || 0,
+				productionPerHour: Number(source.productionPerHour) || 0,
+				maxCapacity: Number(source.maxCapacity) || 0,
+				lastUpdated: Number(source.lastUpdated) || now,
+			};
+		}
+
+		return fallback;
+	}
+
+	private getLastResourceUpdate(): number {
+		const times = Object.values(ResourceType)
+			.map((type) => this.resources[type]?.lastUpdated)
+			.filter((time): time is number => typeof time === 'number');
+
+		return times.length > 0 ? Math.max(...times) : Date.now();
 	}
 
 	private getVarsResourceConfig() {

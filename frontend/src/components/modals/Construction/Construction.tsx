@@ -262,6 +262,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
       <div className={styles.tabContet}>
         {buildingsByTab.map((building) => {
+          const isActive = building.id === activeBuildingId;
           const isBlocked =
             (type === 'township' &&
               (!hasSettlementConstructionScience ||
@@ -277,23 +278,29 @@ const Construction = ({ number, type }: IConstructionProps) => {
             <Button
               key={building.id}
               onClick={() => setActiveBuildingId(building.id)}
-              className={isBlocked ? styles.blocked : ''}
+              className={[
+                styles.buildingCard,
+                isActive ? styles.active : '',
+                isBlocked ? styles.blocked : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               title={
                 type === 'township' && !hasSettlementConstructionScience
                   ? 'Для строительства в посёлках изучите науку "Освоение посёлков"'
                   : building.id === SPY_GUILD_BUILDING_ID && !hasSpyGuildScience
                     ? 'Для строительства шпионской гильдии изучите науку "Шпионская гильдия"'
                     : building.id === SHADOW_GUARD_BUILDING_ID && !hasShadowGuardScience
-                    ? 'Для строительства штаба Теневой стражи изучите науку "Теневая стража"'
-                    : building.type === TypeBuilding.Special &&
-                        building.id !== SPY_GUILD_BUILDING_ID &&
-                        building.id !== SHADOW_GUARD_BUILDING_ID &&
-                        !hasResearchConstructionScience
-                    ? 'Для строительства исследовательского корпуса изучите науку "Первые исследователи"'
-                  : undefined
+                      ? 'Для строительства штаба Теневой стражи изучите науку "Теневая стража"'
+                      : building.type === TypeBuilding.Special &&
+                          building.id !== SPY_GUILD_BUILDING_ID &&
+                          building.id !== SHADOW_GUARD_BUILDING_ID &&
+                          !hasResearchConstructionScience
+                        ? 'Для строительства исследовательского корпуса изучите науку "Первые исследователи"'
+                        : undefined
               }
             >
-              {building.title}
+              <img src={building.imageUrl} alt={building.title} loading="lazy" />
             </Button>
           );
         })}
@@ -301,15 +308,13 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
       <div className={styles.info}>
         <div className={styles.row}>
-          <h4>
-            {activeBuilding?.title ?? '—'}
-            <span>{buildError}</span>
-          </h4>
+          <h4>{activeBuilding?.title ?? '—'}</h4>
         </div>
 
         {renderCost}
         {buildersInfo}
 
+        <p className={styles.error}>{buildError}</p>
         <div className={styles.btns}>
           <Button type="small" onClick={construct} disabled={isBuildDisabled}>
             Строить

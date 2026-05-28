@@ -3,7 +3,7 @@ import { useAuthStore, useModalStore } from '@/store/stores';
 import useScienceStore from '@/store/useScienceStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { Button } from '@/components/ui/button/Button';
-import { TypeBuilding } from '@/types/GlobalTypes';
+import { BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 import UnitOrder from './UnitOrder';
 import styles from './BuildingEnterModal.module.sass';
@@ -19,6 +19,7 @@ const RESOURCE_PRODUCTION_SCIENCE: Record<ResourceType, string> = {
 };
 
 const WAREHOUSE_LOGISTICS_SCIENCE_ID = 'economic-warehouse-logistics';
+const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
 
 const UNIT_ORDER_CONFIGS = [
   {
@@ -116,6 +117,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     numberCell,
     typeBuilding,
     resourceBuilding,
+    typeCell,
     levelsBuilding,
     researchersBuilding,
     spiesBuilding,
@@ -141,13 +143,26 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     if (!resourceBuilding || baseSpeed <= 0) return baseSpeed;
 
     const scienceId = RESOURCE_PRODUCTION_SCIENCE[resourceBuilding];
-    const bonus = getScienceBonus(completedScienceLevels, scienceId, {
+    const resourceBonus = getScienceBonus(completedScienceLevels, scienceId, {
       1: 0.03,
       2: 0.06,
     });
+    const settlementBonus =
+      typeCell === BuildingLocation.Township
+        ? getScienceBonus(completedScienceLevels, SETTLEMENT_CONSTRUCTION_SCIENCE_ID, {
+            2: 0.1,
+            3: 0.2,
+            4: 0.3,
+          })
+        : 0;
 
-    return baseSpeed * (1 + bonus);
-  }, [currentLevel?.extractionSpeedPerHour, completedScienceLevels, resourceBuilding]);
+    return baseSpeed * (1 + resourceBonus) * (1 + settlementBonus);
+  }, [
+    currentLevel?.extractionSpeedPerHour,
+    completedScienceLevels,
+    resourceBuilding,
+    typeCell,
+  ]);
 
   const effectiveStorageCapacity = useMemo(() => {
     const baseCapacity = currentLevel?.capacity ?? 0;

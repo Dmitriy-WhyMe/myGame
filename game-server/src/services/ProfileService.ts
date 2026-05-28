@@ -11,7 +11,7 @@ import {
 	PlayerBuilding,
 	BuildingType,
 } from '../types/buildings.types';
-import { playerProfile } from '../types/playerProfile.types';
+import { Possession, playerProfile } from '../types/playerProfile.types';
 
 import { mainBuilding } from '../data/buildings';
 import { getConstruction } from '../config/construction/loader';
@@ -42,14 +42,55 @@ export class ProfileService {
 		return getConstruction();
 	}
 
+	private getActivePossession(profile: playerProfile): Possession | undefined {
+		return (
+			profile.possessions?.find((possession) => possession.active) ??
+			profile.possessions?.[0]
+		);
+	}
+
+	private getStoredBuildings(profile: playerProfile): PlayerBuilding[] {
+		const possession = this.getActivePossession(profile);
+		if (!possession || !Array.isArray(possession.buildings)) return [];
+
+		return (possession.buildings as unknown[])
+			.filter((building): building is PlayerBuilding => {
+				if (!building || typeof building !== 'object') return false;
+				const candidate = building as Partial<PlayerBuilding>;
+				return (
+					typeof candidate.id === 'string' &&
+					typeof candidate.buildingId === 'number' &&
+					typeof candidate.level === 'number' &&
+					candidate.id !== MAIN_BUILDING_PLAYER_ID
+				);
+			})
+			.map((building) => ({ ...building }));
+	}
+
+	private persistContext(ctx: PlayerGameContext): void {
+		const possession = this.getActivePossession(ctx.profile);
+		if (!possession) return;
+
+		const buildings = ctx.buildingManager
+			.getPlayerBuildings()
+			.filter((building) => building.id !== MAIN_BUILDING_PLAYER_ID);
+
+		possession.buildings = buildings as unknown as Possession['buildings'];
+		possession.people = ctx.populationManager.getPeople();
+		possession.resources = ctx.resourceManager.getAllResources();
+		ctx.profile.science = ctx.scienceManager.getScience();
+		upsertProfile(ctx.profile);
+	}
+
 	public createProfile(profile: playerProfile): void {
 		if (this.profiles.has(profile.id)) return;
 		const missionsChanged = normalizeProfileMissions(profile);
 		if (missionsChanged) upsertProfile(profile);
 
-		const resourceManager = new ResourceManager();
-		const scienceManager = new ScienceManager();
-		const populationManager = new PopulationManager();
+		const activePossession = this.getActivePossession(profile);
+		const resourceManager = new ResourceManager(activePossession?.resources);
+		const scienceManager = new ScienceManager(profile.science);
+		const populationManager = new PopulationManager(activePossession?.people);
 
 		const initialMainLevel =
 			profile.possessions?.[0]?.mainBuildingLvl &&
@@ -71,7 +112,9 @@ export class ProfileService {
 			isNew: false,
 		};
 
-		const buildingManager = new BuildingManager([mainBuildingPb], {
+		const buildingManager = new BuildingManager(
+			[mainBuildingPb, ...this.getStoredBuildings(profile)],
+			{
 			getFreeBuilders: () => populationManager.getFreePeople(),
 			reserveBuilders: (count) => populationManager.reserveBuilders(count),
 			releaseBuilders: (count) => populationManager.releaseBuilders(count),
@@ -104,7 +147,8 @@ export class ProfileService {
 
 			getCompletedScienceLevels: () =>
 				scienceManager.getCompletedScienceLevels(),
-		});
+			}
+		);
 
 		const ctx: PlayerGameContext = {
 			profile,
@@ -127,6 +171,10 @@ export class ProfileService {
 	}
 
 	public removeProfile(profileId: number): void {
+		const ctx = this.profiles.get(profileId);
+		ctx?.resourceManager.stop();
+		ctx?.populationManager.stop();
+		ctx?.scienceManager.stop();
 		this.profiles.delete(profileId);
 		this.missionLastTickByProfileId.delete(profileId);
 	}
@@ -154,6 +202,7 @@ export class ProfileService {
 		if (result.success) {
 			this.syncProductionWithBuildings(ctx);
 			ctx.buildingManager.processQueue();
+			this.persistContext(ctx);
 		}
 		return result;
 	}
@@ -177,6 +226,7 @@ export class ProfileService {
 		ctx.resourceManager.getAllResources();
 		ctx.buildingManager.processQueue();
 		this.tickMissions(ctx);
+		this.persistContext(ctx);
 
 		const baseMaxParallelConstructions =
 			this.getEffectiveMaxParallelConstructions(ctx);
@@ -349,6 +399,7 @@ export class ProfileService {
 		this.applyMainBuildingFromCompleted(ctx, completed);
 		this.syncProductionWithBuildings(ctx);
 		ctx.buildingManager.processQueue();
+		this.persistContext(ctx);
 	}
 
 	// Нужны BuildingService / ResourceService:
@@ -443,5 +494,6 @@ export class ProfileService {
 			this.flushReadyConstructionsCtx(ctx),
 		applyMainBuildingBonusesAbsolute: (ctx: PlayerGameContext, lvl: number) =>
 			this.applyMainBuildingBonusesAbsolute(ctx, lvl),
+		persistContext: (ctx: PlayerGameContext) => this.persistContext(ctx),
 	};
 }

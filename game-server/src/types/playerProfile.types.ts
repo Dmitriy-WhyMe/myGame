@@ -2,6 +2,7 @@ import { PeopleState } from '../core/PopulationManager';
 import { Building, MunicipalBuilding } from './buildings.types';
 import { playerMission } from './missions.types';
 import { PlayerResources } from './resources.types';
+import { ScienceState } from './science.types';
 
 export interface playerProfile {
 	id: number;
@@ -9,6 +10,7 @@ export interface playerProfile {
 	rating: number;
 	availableBuildings: (Building | MunicipalBuilding)[];
 	missions: playerMission[];
+	science?: ScienceState;
 	possessions: Possession[];
 	exploredCells: string[];
 }

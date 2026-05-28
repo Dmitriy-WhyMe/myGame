@@ -34,10 +34,35 @@ interface SpyViewState {
   leaveSpyView: () => void;
 }
 
+const floorNumber = (value: unknown) =>
+  typeof value === 'number' ? Math.floor(value) : value;
+
+const normalizeSnapshot = (snapshot: SpySnapshot): SpySnapshot => ({
+  ...snapshot,
+  people: snapshot.people
+    ? {
+        ...snapshot.people,
+        count: floorNumber(snapshot.people.count) as number | undefined,
+        totalCount: floorNumber(snapshot.people.totalCount) as number | undefined,
+        workersOccupied: floorNumber(snapshot.people.workersOccupied) as
+          | number
+          | undefined,
+        buildersOccupied: floorNumber(snapshot.people.buildersOccupied) as
+          | number
+          | undefined,
+        productionPerHour: floorNumber(snapshot.people.productionPerHour) as
+          | number
+          | undefined,
+        maxCapacity: floorNumber(snapshot.people.maxCapacity) as number | undefined,
+      }
+    : snapshot.people,
+});
+
 const useSpyViewStore = create<SpyViewState>((set) => ({
   isViewing: false,
   snapshot: null,
-  enterSpyView: (snapshot) => set({ isViewing: true, snapshot }),
+  enterSpyView: (snapshot) =>
+    set({ isViewing: true, snapshot: normalizeSnapshot(snapshot) }),
   leaveSpyView: () => set({ isViewing: false, snapshot: null }),
 }));
 

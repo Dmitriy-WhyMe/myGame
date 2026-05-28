@@ -2,6 +2,8 @@
 
 .modalConstruction
     padding: 8px 0
+    max-width: 600px
+    width: 100%
 
 .tabs
     min-width: 600px
@@ -41,6 +43,11 @@
         &.blocked
             background: $warning
 
+        img
+            width: 90px
+            height: 90px
+            object-fit: cover
+
 .info
     padding: 0 10px
     min-width: 600px
@@ -55,19 +62,18 @@
         h4
             font-size: $text-xl
 
-            span
-                margin-left: 4px
-                font-size: $text-sm
-                color: $warning
-
-        p
-            color: $warning
-
     p
         font-size: $text-base
         display: flex
         align-items: center
         gap: 6px
+
+        &.error
+            color: $primary
+            text-align: center
+            max-width: 400px
+            margin: 0 auto
+            margin-top: 12px
 
     .btns
         display: flex
