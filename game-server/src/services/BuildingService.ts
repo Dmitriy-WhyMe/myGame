@@ -5,6 +5,16 @@ import {
 	hasSpecialResearchConstruction,
 	hasSpecialShadowGuardConstruction,
 	hasSpecialSpyGuildConstruction,
+	hasCombatArcherCampConstruction,
+	hasCombatFlyingCampConstruction,
+	hasCombatHorsemanCampConstruction,
+	hasCombatPorterCampConstruction,
+	hasCombatWarriorBarracksConstruction,
+	getCombatArcherUnitStats,
+	getCombatFlyingUnitStats,
+	getCombatHorsemanUnitStats,
+	getCombatPorterUnitStats,
+	getCombatWarriorUnitStats,
 } from '../config/science';
 import { ResourceType } from '../types/resources.types';
 import { ProfileService } from './ProfileService';
@@ -18,6 +28,12 @@ export class BuildingService {
 	private static readonly SHADOW_GUARD_PEOPLE_COST = 100;
 	private static readonly SPY_GUILD_BUILDING_ID = 8;
 	private static readonly SHADOW_GUARD_BUILDING_ID = 9;
+	private static readonly PORTER_CAMP_BUILDING_ID = 10;
+	private static readonly WARRIOR_BARRACKS_BUILDING_ID = 11;
+	private static readonly HORSEMAN_CAMP_BUILDING_ID = 12;
+	private static readonly ARCHER_CAMP_BUILDING_ID = 13;
+	private static readonly FLYING_CAMP_BUILDING_ID = 14;
+	private static readonly DEFAULT_PORTER_ORDER_LIMIT = 50;
 
 	constructor(private readonly profiles: ProfileService) {}
 
@@ -68,17 +84,82 @@ export class BuildingService {
 		}
 
 		if (
-			buildingTemplate?.type === BuildingType.Special &&
-			buildingTemplate.id === BuildingService.SHADOW_GUARD_BUILDING_ID &&
-			!hasSpecialShadowGuardConstruction(
-				ctx.scienceManager.getCompletedScienceLevels()
-			)
-		) {
-			return {
-				success: false,
-				error: 'Строительство штаба Теневой стражи доступно после изучения науки "Теневая стража"',
-			};
-		}
+				buildingTemplate?.type === BuildingType.Special &&
+				buildingTemplate.id === BuildingService.SHADOW_GUARD_BUILDING_ID &&
+				!hasSpecialShadowGuardConstruction(
+					ctx.scienceManager.getCompletedScienceLevels()
+				)
+			) {
+				return {
+					success: false,
+					error: 'Строительство штаба Теневой стражи доступно после изучения науки "Теневая стража"',
+				};
+			}
+
+			if (
+				buildingTemplate?.type === BuildingType.Combat &&
+				buildingTemplate.id === BuildingService.PORTER_CAMP_BUILDING_ID &&
+				!hasCombatPorterCampConstruction(
+					ctx.scienceManager.getCompletedScienceLevels()
+				)
+			) {
+				return {
+					success: false,
+					error: 'Строительство Лагеря носильщиков доступно после изучения науки "Лагерь носильщиков"',
+				};
+			}
+
+			if (
+				buildingTemplate?.type === BuildingType.Combat &&
+				buildingTemplate.id === BuildingService.WARRIOR_BARRACKS_BUILDING_ID &&
+				!hasCombatWarriorBarracksConstruction(
+					ctx.scienceManager.getCompletedScienceLevels()
+				)
+			) {
+				return {
+					success: false,
+					error: 'Строительство Казарм воинов доступно после изучения науки "Казармы воинов"',
+				};
+			}
+
+			if (
+				buildingTemplate?.type === BuildingType.Combat &&
+				buildingTemplate.id === BuildingService.HORSEMAN_CAMP_BUILDING_ID &&
+				!hasCombatHorsemanCampConstruction(
+					ctx.scienceManager.getCompletedScienceLevels()
+				)
+			) {
+				return {
+					success: false,
+					error: 'Строительство Лагеря всадников доступно после изучения науки "Лагерь всадников"',
+				};
+			}
+
+			if (
+				buildingTemplate?.type === BuildingType.Combat &&
+				buildingTemplate.id === BuildingService.ARCHER_CAMP_BUILDING_ID &&
+				!hasCombatArcherCampConstruction(
+					ctx.scienceManager.getCompletedScienceLevels()
+				)
+			) {
+				return {
+					success: false,
+					error: 'Строительство Лагеря лучников доступно после изучения науки "Лагерь лучников"',
+				};
+			}
+
+			if (
+				buildingTemplate?.type === BuildingType.Combat &&
+				buildingTemplate.id === BuildingService.FLYING_CAMP_BUILDING_ID &&
+				!hasCombatFlyingCampConstruction(
+					ctx.scienceManager.getCompletedScienceLevels()
+				)
+			) {
+				return {
+					success: false,
+					error: 'Строительство Лагеря летающих доступно после изучения науки "Лагерь летающих"',
+				};
+			}
 
 		if (
 			buildingTemplate?.type === BuildingType.Special &&
@@ -463,14 +544,499 @@ export class BuildingService {
 
 		this.profiles._internal.persistContext(ctx);
 
-		return {
-			success: true,
-			building: result.building,
-			resources: ctx.resourceManager.getAllResources(),
-			people: ctx.populationManager.getPeople(),
-			buildings: ctx.buildingManager.getPlayerBuildings(),
-		};
-	}
+			return {
+				success: true,
+				building: result.building,
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
+			};
+		}
+
+	public orderPorters(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			const ctx = this.profiles.getContext(profileId);
+
+			if (!Number.isInteger(count) || count <= 0) {
+				return { success: false, error: 'Количество носильщиков должно быть > 0' };
+			}
+
+			const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+			if (!playerBuilding) {
+				return { success: false, error: 'Здание не найдено' };
+			}
+
+			const template = ctx.buildingManager.getBuildingTemplate(
+				playerBuilding.buildingId
+			);
+			if (
+				!template ||
+				template.type !== BuildingType.Combat ||
+				template.id !== BuildingService.PORTER_CAMP_BUILDING_ID
+			) {
+				return {
+					success: false,
+					error: 'Заказ носильщиков доступен только в Лагере носильщиков',
+				};
+			}
+
+			const levelMaxOrderCount = template.levels.find(
+				(level) => level.level === playerBuilding.level
+			)?.maxUnitOrderCount;
+			const maxOrderCount =
+				typeof levelMaxOrderCount === 'number'
+					? Math.max(1, Math.floor(levelMaxOrderCount))
+					: BuildingService.DEFAULT_PORTER_ORDER_LIMIT;
+			const currentTrainingPorters =
+				playerBuilding.combatUnits?.trainingInProgress ?? 0;
+			const availableOrderSlots = Math.max(
+				0,
+				maxOrderCount - currentTrainingPorters
+			);
+
+			if (count > availableOrderSlots) {
+				return {
+					success: false,
+					error: `В этом здании можно заказать ещё ${availableOrderSlots} носильщиков`,
+				};
+			}
+
+			const porterStats = getCombatPorterUnitStats(
+				ctx.scienceManager.getCompletedScienceLevels()
+			);
+			const goldCost = count * porterStats.goldCost;
+			const peopleCost = count * porterStats.peopleCost;
+			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+			const freePeople = ctx.populationManager.getFreePeople();
+
+			if (currentGold < goldCost) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			if (freePeople < peopleCost) {
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+			if (!tookGold) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+			if (!tookPeople) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const result = ctx.buildingManager.addPortersToBuilding(buildingId, count);
+
+			if (!result.success) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				ctx.populationManager.updatePeople(peopleCost);
+				return result;
+			}
+
+			this.profiles._internal.persistContext(ctx);
+
+			return {
+				success: true,
+				building: result.building,
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
+			};
+		}
+
+	public orderWarriors(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			const ctx = this.profiles.getContext(profileId);
+
+			if (!Number.isInteger(count) || count <= 0) {
+				return { success: false, error: 'Количество воинов должно быть > 0' };
+			}
+
+			const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+			if (!playerBuilding) {
+				return { success: false, error: 'Здание не найдено' };
+			}
+
+			const template = ctx.buildingManager.getBuildingTemplate(
+				playerBuilding.buildingId
+			);
+			if (
+				!template ||
+				template.type !== BuildingType.Combat ||
+				template.id !== BuildingService.WARRIOR_BARRACKS_BUILDING_ID
+			) {
+				return {
+					success: false,
+					error: 'Заказ воинов доступен только в Казармах воинов',
+				};
+			}
+
+			const levelMaxOrderCount = template.levels.find(
+				(level) => level.level === playerBuilding.level
+			)?.maxUnitOrderCount;
+			const maxOrderCount =
+				typeof levelMaxOrderCount === 'number'
+					? Math.max(1, Math.floor(levelMaxOrderCount))
+					: BuildingService.DEFAULT_PORTER_ORDER_LIMIT;
+			const currentTrainingWarriors =
+				playerBuilding.combatUnits?.trainingInProgress ?? 0;
+			const availableOrderSlots = Math.max(
+				0,
+				maxOrderCount - currentTrainingWarriors
+			);
+
+			if (count > availableOrderSlots) {
+				return {
+					success: false,
+					error: `В этом здании можно заказать ещё ${availableOrderSlots} воинов`,
+				};
+			}
+
+			const warriorStats = getCombatWarriorUnitStats(
+				ctx.scienceManager.getCompletedScienceLevels()
+			);
+			const goldCost = count * warriorStats.goldCost;
+			const peopleCost = count * warriorStats.peopleCost;
+			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+			const freePeople = ctx.populationManager.getFreePeople();
+
+			if (currentGold < goldCost) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			if (freePeople < peopleCost) {
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+			if (!tookGold) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+			if (!tookPeople) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const result = ctx.buildingManager.addWarriorsToBuilding(buildingId, count);
+
+			if (!result.success) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				ctx.populationManager.updatePeople(peopleCost);
+				return result;
+			}
+
+			this.profiles._internal.persistContext(ctx);
+
+			return {
+				success: true,
+				building: result.building,
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
+			};
+		}
+
+	public orderHorsemen(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			const ctx = this.profiles.getContext(profileId);
+
+			if (!Number.isInteger(count) || count <= 0) {
+				return { success: false, error: 'Количество всадников должно быть > 0' };
+			}
+
+			const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+			if (!playerBuilding) {
+				return { success: false, error: 'Здание не найдено' };
+			}
+
+			const template = ctx.buildingManager.getBuildingTemplate(
+				playerBuilding.buildingId
+			);
+			if (
+				!template ||
+				template.type !== BuildingType.Combat ||
+				template.id !== BuildingService.HORSEMAN_CAMP_BUILDING_ID
+			) {
+				return {
+					success: false,
+					error: 'Заказ всадников доступен только в Лагере всадников',
+				};
+			}
+
+			const levelMaxOrderCount = template.levels.find(
+				(level) => level.level === playerBuilding.level
+			)?.maxUnitOrderCount;
+			const maxOrderCount =
+				typeof levelMaxOrderCount === 'number'
+					? Math.max(1, Math.floor(levelMaxOrderCount))
+					: BuildingService.DEFAULT_PORTER_ORDER_LIMIT;
+			const currentTrainingHorsemen =
+				playerBuilding.combatUnits?.trainingInProgress ?? 0;
+			const availableOrderSlots = Math.max(
+				0,
+				maxOrderCount - currentTrainingHorsemen
+			);
+
+			if (count > availableOrderSlots) {
+				return {
+					success: false,
+					error: `В этом здании можно заказать ещё ${availableOrderSlots} всадников`,
+				};
+			}
+
+			const horsemanStats = getCombatHorsemanUnitStats(
+				ctx.scienceManager.getCompletedScienceLevels()
+			);
+			const goldCost = count * horsemanStats.goldCost;
+			const peopleCost = count * horsemanStats.peopleCost;
+			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+			const freePeople = ctx.populationManager.getFreePeople();
+
+			if (currentGold < goldCost) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			if (freePeople < peopleCost) {
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+			if (!tookGold) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+			if (!tookPeople) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const result = ctx.buildingManager.addHorsemenToBuilding(buildingId, count);
+
+			if (!result.success) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				ctx.populationManager.updatePeople(peopleCost);
+				return result;
+			}
+
+			this.profiles._internal.persistContext(ctx);
+
+			return {
+				success: true,
+				building: result.building,
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
+			};
+		}
+
+	public orderArchers(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			const ctx = this.profiles.getContext(profileId);
+
+			if (!Number.isInteger(count) || count <= 0) {
+				return { success: false, error: 'Количество лучников должно быть > 0' };
+			}
+
+			const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+			if (!playerBuilding) {
+				return { success: false, error: 'Здание не найдено' };
+			}
+
+			const template = ctx.buildingManager.getBuildingTemplate(
+				playerBuilding.buildingId
+			);
+			if (
+				!template ||
+				template.type !== BuildingType.Combat ||
+				template.id !== BuildingService.ARCHER_CAMP_BUILDING_ID
+			) {
+				return {
+					success: false,
+					error: 'Заказ лучников доступен только в Лагере лучников',
+				};
+			}
+
+			const levelMaxOrderCount = template.levels.find(
+				(level) => level.level === playerBuilding.level
+			)?.maxUnitOrderCount;
+			const maxOrderCount =
+				typeof levelMaxOrderCount === 'number'
+					? Math.max(1, Math.floor(levelMaxOrderCount))
+					: BuildingService.DEFAULT_PORTER_ORDER_LIMIT;
+			const currentTrainingArchers =
+				playerBuilding.combatUnits?.trainingInProgress ?? 0;
+			const availableOrderSlots = Math.max(
+				0,
+				maxOrderCount - currentTrainingArchers
+			);
+
+			if (count > availableOrderSlots) {
+				return {
+					success: false,
+					error: `В этом здании можно заказать ещё ${availableOrderSlots} лучников`,
+				};
+			}
+
+			const archerStats = getCombatArcherUnitStats(
+				ctx.scienceManager.getCompletedScienceLevels()
+			);
+			const goldCost = count * archerStats.goldCost;
+			const peopleCost = count * archerStats.peopleCost;
+			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+			const freePeople = ctx.populationManager.getFreePeople();
+
+			if (currentGold < goldCost) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			if (freePeople < peopleCost) {
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+			if (!tookGold) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+			if (!tookPeople) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const result = ctx.buildingManager.addArchersToBuilding(buildingId, count);
+
+			if (!result.success) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				ctx.populationManager.updatePeople(peopleCost);
+				return result;
+			}
+
+			this.profiles._internal.persistContext(ctx);
+
+			return {
+				success: true,
+				building: result.building,
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
+			};
+		}
+
+	public orderFlying(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			const ctx = this.profiles.getContext(profileId);
+
+			if (!Number.isInteger(count) || count <= 0) {
+				return { success: false, error: 'Количество летающих должно быть > 0' };
+			}
+
+			const playerBuilding = ctx.buildingManager.getPlayerBuilding(buildingId);
+			if (!playerBuilding) {
+				return { success: false, error: 'Здание не найдено' };
+			}
+
+			const template = ctx.buildingManager.getBuildingTemplate(
+				playerBuilding.buildingId
+			);
+			if (
+				!template ||
+				template.type !== BuildingType.Combat ||
+				template.id !== BuildingService.FLYING_CAMP_BUILDING_ID
+			) {
+				return {
+					success: false,
+					error: 'Заказ летающих доступен только в Лагере летающих',
+				};
+			}
+
+			const levelMaxOrderCount = template.levels.find(
+				(level) => level.level === playerBuilding.level
+			)?.maxUnitOrderCount;
+			const maxOrderCount =
+				typeof levelMaxOrderCount === 'number'
+					? Math.max(1, Math.floor(levelMaxOrderCount))
+					: BuildingService.DEFAULT_PORTER_ORDER_LIMIT;
+			const currentTrainingFlying =
+				playerBuilding.combatUnits?.trainingInProgress ?? 0;
+			const availableOrderSlots = Math.max(
+				0,
+				maxOrderCount - currentTrainingFlying
+			);
+
+			if (count > availableOrderSlots) {
+				return {
+					success: false,
+					error: `В этом здании можно заказать ещё ${availableOrderSlots} летающих`,
+				};
+			}
+
+			const flyingStats = getCombatFlyingUnitStats(
+				ctx.scienceManager.getCompletedScienceLevels()
+			);
+			const goldCost = count * flyingStats.goldCost;
+			const peopleCost = count * flyingStats.peopleCost;
+			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
+			const freePeople = ctx.populationManager.getFreePeople();
+
+			if (currentGold < goldCost) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			if (freePeople < peopleCost) {
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
+			if (!tookGold) {
+				return { success: false, error: 'Недостаточно золота' };
+			}
+
+			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
+			if (!tookPeople) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				return { success: false, error: 'Недостаточно свободного населения' };
+			}
+
+			const result = ctx.buildingManager.addFlyingToBuilding(buildingId, count);
+
+			if (!result.success) {
+				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
+				ctx.populationManager.updatePeople(peopleCost);
+				return result;
+			}
+
+			this.profiles._internal.persistContext(ctx);
+
+			return {
+				success: true,
+				building: result.building,
+				resources: ctx.resourceManager.getAllResources(),
+				people: ctx.populationManager.getPeople(),
+				buildings: ctx.buildingManager.getPlayerBuildings(),
+			};
+		}
 
 	// ===== private =====
 

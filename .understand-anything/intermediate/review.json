@@ -1,0 +1,42 @@
+{
+  "issues": [],
+  "warnings": [
+    "Used fallback generator because pnpm is unavailable and plugin core is not built."
+  ],
+  "stats": {
+    "files": 229,
+    "fileCategories": {
+      "data": 60,
+      "docs": 16,
+      "config": 31,
+      "markup": 26,
+      "code": 96
+    },
+    "nodes": 491,
+    "nodeTypes": {
+      "file": 176,
+      "document": 16,
+      "config": 31,
+      "class": 84,
+      "function": 178,
+      "endpoint": 6
+    },
+    "edges": 473,
+    "edgeTypes": {
+      "imports": 189,
+      "contains": 262,
+      "depends_on": 13,
+      "calls": 3,
+      "routes": 6
+    },
+    "layers": [
+      "Frontend UI",
+      "Frontend State and Client Services",
+      "Backend API",
+      "Backend Domain Services",
+      "Game Configuration and Data",
+      "Project Docs and Tooling"
+    ],
+    "tourSteps": 6
+  }
+}

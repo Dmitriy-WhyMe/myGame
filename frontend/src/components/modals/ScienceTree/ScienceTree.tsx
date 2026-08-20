@@ -1,5 +1,6 @@
 import { useScience } from '@/store/useScienceStore';
 import { ActiveScienceStudy, ScienceLevel, ScienceNode } from '@/types/ScienceTypes';
+import Tooltip from '@/components/ui/Tooltip/Tooltip';
 import styles from './ScienceTree.module.sass';
 
 const formatDateTime = (timestamp: number | null) => {
@@ -16,6 +17,9 @@ const formatDateTime = (timestamp: number | null) => {
 const formatNumber = (value: number) => Math.floor(value).toLocaleString('ru-RU');
 
 const getProgressKey = (scienceId: string, level: number) => `${scienceId}:${level}`;
+
+const isDetailedEffect = (effect: string) =>
+  /^(Атака|Защита|Здоровье|Стоимость тренировки|Вместимость):/.test(effect);
 
 const formatLevel = (level: number) => {
   const romanLevels: Record<number, string> = {
@@ -108,6 +112,8 @@ const ScienceCard = ({
     visibleLevel?.title ?? `${science.title} ${formatLevel(visibleLevel?.level ?? 1)}`;
   const description = visibleLevel?.description ?? science.description;
   const effects = visibleLevel?.effects ?? [];
+  const mainEffects = effects.filter((effect) => !isDetailedEffect(effect));
+  const detailedEffects = effects.filter(isDetailedEffect);
   const cost = visibleLevel?.cost ?? 0;
   const displayProgress = isMaxed ? cost : progress;
   const progressPercent = cost > 0 ? Math.min(100, (displayProgress / cost) * 100) : 0;
@@ -144,11 +150,31 @@ const ScienceCard = ({
 
       <p>{description}</p>
 
-      {effects.length > 0 && (
+      {(mainEffects.length > 0 || detailedEffects.length > 0) && (
         <div className={styles.ScienceTree__effects}>
-          {effects.map((effect) => (
+          {mainEffects.map((effect) => (
             <span key={effect}>{effect}</span>
           ))}
+          {detailedEffects.length > 0 && (
+            <Tooltip
+              content={
+                <div className={styles.ScienceTree__effectsTooltip}>
+                  {detailedEffects.map((effect) => (
+                    <p key={effect}>{effect}</p>
+                  ))}
+                </div>
+              }
+              preferredPlacement="bottom"
+              maxWidth={280}
+            >
+              <button
+                type="button"
+                className={styles.ScienceTree__effectsDetails}
+              >
+                Характеристики
+              </button>
+            </Tooltip>
+          )}
         </div>
       )}
 

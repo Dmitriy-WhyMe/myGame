@@ -5,6 +5,7 @@ export enum BuildingType {
 	Extraction = 'Extraction',
 	Municipal = 'Municipal',
 	Special = 'Special',
+	Combat = 'Combat',
 	Main = 'Main',
 }
 
@@ -53,6 +54,22 @@ export interface SpecialBuildingLevel extends BaseBuildingLevel {
 	numberShadowGuards?: number;
 }
 
+// Характеристики боевого юнита (декларативно описаны в шаблоне здания)
+export interface CombatUnit {
+	type: string; // 'porter', 'soldier', ...
+	title: string;
+	attack: number;
+	defense: number;
+	health: number;
+	capacity: number;
+}
+
+// Уровни боевых зданий
+export interface CombatBuildingLevel extends BaseBuildingLevel {
+	maxUnitOrderCount?: number;
+	unitTrainingTimeSec?: number;
+}
+
 // Общая модель здания (generic по уровню)
 export interface Building<
 	TLevel extends BaseBuildingLevel = BaseBuildingLevel
@@ -82,6 +99,12 @@ export type MunicipalBuilding = Building<CapacityBuildingLevel> & {
 export type SpecialBuilding = Building<SpecialBuildingLevel> & {
 	type: BuildingType.Special;
 	buildingLocation: BuildingLocation.Main;
+};
+
+export type CombatBuilding = Building<CombatBuildingLevel> & {
+	type: BuildingType.Combat;
+	buildingLocation: BuildingLocation.Main;
+	unit: CombatUnit;
 };
 
 export type MainBuilding = Omit<
@@ -151,5 +174,21 @@ export interface PlayerBuilding {
 		aliveShadowGuards: number;
 		trainingInProgress: number;
 		nextReadyAt?: number;
+	};
+	combatUnits?: {
+		unitType: string;
+		total: number;
+		alive: number;
+		trainingInProgress: number;
+		nextReadyAt?: number;
+		stats?: {
+			unitLevel: number;
+			attack: number;
+			defense: number;
+			health: number;
+			goldCost: number;
+			peopleCost: number;
+			capacity: number;
+		};
 	};
 }

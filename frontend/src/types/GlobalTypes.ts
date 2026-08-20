@@ -16,6 +16,7 @@ export enum TypeBuilding {
   'Extraction' = 'Extraction',
   'Municipal' = 'Municipal',
   'Special' = 'Special',
+  'Combat' = 'Combat',
   'Main' = 'Main',
   null = 'null',
 }
@@ -86,6 +87,32 @@ export interface IShadowGuard {
   nextReadyAt?: number;
 }
 
+export interface ICombatUnits {
+  unitType: string;
+  alive: number;
+  total: number;
+  trainingInProgress: number;
+  nextReadyAt?: number;
+  stats?: {
+    unitLevel: number;
+    attack: number;
+    defense: number;
+    health: number;
+    goldCost: number;
+    peopleCost: number;
+    capacity: number;
+  };
+}
+
+export interface ICombatUnitTemplate {
+  type: string;
+  title: string;
+  attack: number;
+  defense: number;
+  health: number;
+  capacity: number;
+}
+
 export interface BuildingLevel {
   level: number; // Уровень
   upgradeTimeSec: number; // Время улучшения/первого строительства для уровня в секундах
@@ -99,6 +126,8 @@ export interface BuildingLevel {
   numberResearchers?: number;
   numberSpies?: number;
   numberShadowGuards?: number;
+  maxUnitOrderCount?: number;
+  unitTrainingTimeSec?: number;
 }
 
 export interface Building {
@@ -114,6 +143,8 @@ export interface Building {
   researchers?: IResearcher;
   spies?: ISpy;
   shadowGuards?: IShadowGuard;
+  combatUnits?: ICombatUnits;
+  unit?: ICombatUnitTemplate;
 }
 
 export interface PlayerBuilding {
@@ -123,6 +154,7 @@ export interface PlayerBuilding {
   researchers?: IResearcher;
   spies?: ISpy;
   shadowGuards?: IShadowGuard;
+  combatUnits?: ICombatUnits;
 
   targetLevel?: number;
 

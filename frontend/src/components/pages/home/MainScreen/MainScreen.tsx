@@ -1,5 +1,6 @@
 import { GeneratorCenterCells } from '@/components/generators/cells/GeneratorCenterCells/GeneratorCenterCells';
 import { GeneratorTownshipsCells } from '@/components/generators/cells/GeneratorTownshipsCells/GeneratorTownshipsCells';
+import TroopsPanel from '@/components/shared/TroopsPanel/TroopsPanel';
 import useSpyViewStore from '@/store/useSpyViewStore';
 
 import styles from './MainScreen.module.sass';
@@ -31,6 +32,7 @@ const MainScreen = () => {
         {GeneratorTownshipsCells()}
         {GeneratorCenterCells()}
       </div>
+      <TroopsPanel />
     </div>
   );
 };

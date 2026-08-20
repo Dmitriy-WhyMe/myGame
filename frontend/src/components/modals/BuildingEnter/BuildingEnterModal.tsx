@@ -3,7 +3,7 @@ import { useAuthStore, useModalStore } from '@/store/stores';
 import useScienceStore from '@/store/useScienceStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { Button } from '@/components/ui/button/Button';
-import { BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
+import { BuildingLocation, type ICombatUnits, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 import UnitOrder from './UnitOrder';
 import styles from './BuildingEnterModal.module.sass';
@@ -20,6 +20,20 @@ const RESOURCE_PRODUCTION_SCIENCE: Record<ResourceType, string> = {
 
 const WAREHOUSE_LOGISTICS_SCIENCE_ID = 'economic-warehouse-logistics';
 const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
+const COMMON_UNIT_ORDER_FIELDS = {
+  trainingField: 'trainingInProgress',
+  nextReadyAtField: 'nextReadyAt',
+} as const;
+
+const COMBAT_UNIT_ORDER_DEFAULTS = {
+  unitStateKey: 'combatUnits',
+  aliveField: 'alive',
+  maxOrderCount: 50,
+  maxOrderCountField: 'maxUnitOrderCount',
+  trainingTimeField: 'unitTrainingTimeSec',
+  unlimitedUnits: true,
+  ...COMMON_UNIT_ORDER_FIELDS,
+} as const;
 
 const UNIT_ORDER_CONFIGS = [
   {
@@ -27,8 +41,7 @@ const UNIT_ORDER_CONFIGS = [
     unitStateKey: 'researchers',
     maxLevelField: 'numberResearchers',
     aliveField: 'aliveResearchers',
-    trainingField: 'trainingInProgress',
-    nextReadyAtField: 'nextReadyAt',
+    ...COMMON_UNIT_ORDER_FIELDS,
     orderEndpoint: '/api/game/buildings/researchers/order',
     unitTitle: 'Исследователь',
     imageUrl: '/assets/units/Исследователь-1-Раса.png',
@@ -38,8 +51,7 @@ const UNIT_ORDER_CONFIGS = [
     unitStateKey: 'spies',
     maxLevelField: 'numberSpies',
     aliveField: 'aliveSpies',
-    trainingField: 'trainingInProgress',
-    nextReadyAtField: 'nextReadyAt',
+    ...COMMON_UNIT_ORDER_FIELDS,
     orderEndpoint: '/api/game/buildings/spies/order',
     unitTitle: 'Шпион',
     imageUrl: '/assets/units/Шпион-1-Раса.png',
@@ -49,11 +61,55 @@ const UNIT_ORDER_CONFIGS = [
     unitStateKey: 'shadowGuards',
     maxLevelField: 'numberShadowGuards',
     aliveField: 'aliveShadowGuards',
-    trainingField: 'trainingInProgress',
-    nextReadyAtField: 'nextReadyAt',
+    ...COMMON_UNIT_ORDER_FIELDS,
     orderEndpoint: '/api/game/buildings/shadow-guards/order',
     unitTitle: 'Теневой страж',
     imageUrl: '/assets/units/Шпион-1-Раса.png',
+  },
+  {
+    enabledForBuildingTitle: 'Лагерь носильщиков',
+    enabledForBuildingId: 10,
+    combatUnitType: 'porter',
+    ...COMBAT_UNIT_ORDER_DEFAULTS,
+    orderEndpoint: '/api/game/buildings/porters/order',
+    unitTitle: 'Носильщик',
+    imageUrl: '/assets/units/Носильщик-1-Раса.png',
+  },
+  {
+    enabledForBuildingTitle: 'Казармы воинов',
+    enabledForBuildingId: 11,
+    combatUnitType: 'warrior',
+    ...COMBAT_UNIT_ORDER_DEFAULTS,
+    orderEndpoint: '/api/game/buildings/warriors/order',
+    unitTitle: 'Воин',
+    imageUrl: '/assets/units/Воин-1-Раса.png',
+  },
+  {
+    enabledForBuildingTitle: 'Лагерь всадников',
+    enabledForBuildingId: 12,
+    combatUnitType: 'horseman',
+    ...COMBAT_UNIT_ORDER_DEFAULTS,
+    orderEndpoint: '/api/game/buildings/horsemen/order',
+    unitTitle: 'Всадник',
+    imageUrl: '/assets/units/Всадник-1-Раса.png',
+  },
+  {
+    enabledForBuildingTitle: 'Лагерь лучников',
+    enabledForBuildingId: 13,
+    combatUnitType: 'archer',
+    ...COMBAT_UNIT_ORDER_DEFAULTS,
+    orderEndpoint: '/api/game/buildings/archers/order',
+    unitTitle: 'Лучник',
+    imageUrl: '/assets/units/Лучник-1-Раса.png',
+  },
+  {
+    enabledForBuildingTitle: 'Лагерь летающих',
+    enabledForBuildingId: 14,
+    combatUnitType: 'flying',
+    ...COMBAT_UNIT_ORDER_DEFAULTS,
+    orderEndpoint: '/api/game/buildings/flying/order',
+    unitTitle: 'Летающий',
+    imageUrl: '/assets/units/Летающий-1-Раса.png',
   },
 ] as const;
 
@@ -103,6 +159,67 @@ const getNumberField = (source: unknown, field: string) => {
   return typeof value === 'number' ? value : 0;
 };
 
+type UnitOrderConfig = (typeof UNIT_ORDER_CONFIGS)[number];
+type CombatUnitStats = NonNullable<ICombatUnits['stats']>;
+
+const isUnitOrderEnabled = (
+  config: UnitOrderConfig,
+  titleBuilding: string | undefined,
+  idBuilding: number | undefined,
+) =>
+  config.enabledForBuildingTitle === titleBuilding ||
+  ('enabledForBuildingId' in config && config.enabledForBuildingId === idBuilding);
+
+const getMaxUnits = (config: UnitOrderConfig, currentLevel: unknown) =>
+  'maxLevelField' in config ? getNumberField(currentLevel, config.maxLevelField) : 0;
+
+const getMaxOrderCount = (config: UnitOrderConfig, currentLevel: unknown) => {
+  const fallback = 'maxOrderCount' in config ? config.maxOrderCount : undefined;
+  if (!('maxOrderCountField' in config)) return fallback;
+
+  return getNumberField(currentLevel, config.maxOrderCountField) || fallback;
+};
+
+const getTrainingTimeSec = (config: UnitOrderConfig, currentLevel: unknown) =>
+  'trainingTimeField' in config
+    ? getNumberField(currentLevel, config.trainingTimeField) || undefined
+    : undefined;
+
+const getCombatStatsForConfig = (
+  config: UnitOrderConfig,
+  unitState: unknown,
+) => {
+  if (!('combatUnitType' in config) || !unitState || typeof unitState !== 'object') {
+    return null;
+  }
+
+  const combatUnits = unitState as ICombatUnits;
+  return combatUnits.unitType === config.combatUnitType
+    ? (combatUnits.stats ?? null)
+    : null;
+};
+
+const getTrainingCost = (combatUnitStats: CombatUnitStats | null) =>
+  combatUnitStats
+    ? {
+        gold: combatUnitStats.goldCost,
+        people: combatUnitStats.peopleCost,
+      }
+    : undefined;
+
+const getUnitStats = (combatUnitStats: CombatUnitStats | null) => {
+  if (combatUnitStats) {
+    return {
+      attack: combatUnitStats.attack,
+      defense: combatUnitStats.defense,
+      health: combatUnitStats.health,
+      capacity: combatUnitStats.capacity,
+    };
+  }
+
+  return undefined;
+};
+
 const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
   const closeModal = useModalStore((state) => state.closeModal);
   const profile = useAuthStore((s) => s.profile);
@@ -111,6 +228,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
 
   const {
     idBuildingBackend,
+    idBuilding,
     titleBuilding,
     lvlBuilding,
     imageUrlBuilding,
@@ -122,6 +240,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     researchersBuilding,
     spiesBuilding,
     shadowGuardsBuilding,
+    combatUnitsBuilding,
   } = content;
 
   const unitStates = useMemo(
@@ -129,8 +248,9 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
       researchers: researchersBuilding,
       spies: spiesBuilding,
       shadowGuards: shadowGuardsBuilding,
+      combatUnits: combatUnitsBuilding,
     }),
-    [researchersBuilding, spiesBuilding, shadowGuardsBuilding],
+    [researchersBuilding, spiesBuilding, shadowGuardsBuilding, combatUnitsBuilding],
   );
 
   const currentLevel = useMemo(
@@ -177,6 +297,14 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     return baseCapacity * (1 + bonus);
   }, [currentLevel?.capacity, completedScienceLevels, scienceTree]);
 
+  const activeUnitOrderConfigs = useMemo(
+    () =>
+      UNIT_ORDER_CONFIGS.filter((config) =>
+        isUnitOrderEnabled(config, titleBuilding, idBuilding),
+      ),
+    [titleBuilding, idBuilding],
+  );
+
   return (
     <div className={styles.ModalEnterBuilding}>
       <h2>
@@ -208,17 +336,19 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
         populationGrowth={currentLevel?.populationGrowth ?? 0}
       />
 
-      {UNIT_ORDER_CONFIGS.filter(
-        (config) => config.enabledForBuildingTitle === titleBuilding,
-      ).map((config) => {
+      {activeUnitOrderConfigs.map((config) => {
         const unitState = unitStates[config.unitStateKey];
+        const combatUnitStats = getCombatStatsForConfig(config, unitState);
 
         return (
           <UnitOrder
-            key={config.unitStateKey}
+            key={`${config.unitStateKey}-${config.orderEndpoint}`}
             profile={profile}
             buildingId={idBuildingBackend}
-            maxUnits={getNumberField(currentLevel, config.maxLevelField)}
+            maxUnits={getMaxUnits(config, currentLevel)}
+            maxOrderCount={getMaxOrderCount(config, currentLevel)}
+            unlimitedUnits={'unlimitedUnits' in config ? config.unlimitedUnits : undefined}
+            trainingTimeSec={getTrainingTimeSec(config, currentLevel)}
             aliveUnits={getNumberField(unitState, config.aliveField)}
             trainingUnits={getNumberField(unitState, config.trainingField)}
             trainingReadyAt={getNumberField(unitState, config.nextReadyAtField)}
@@ -231,6 +361,8 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
             orderEndpoint={config.orderEndpoint}
             unitTitle={config.unitTitle}
             imageUrl={config.imageUrl}
+            trainingCost={getTrainingCost(combatUnitStats)}
+            stats={getUnitStats(combatUnitStats)}
           />
         );
       })}

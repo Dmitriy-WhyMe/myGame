@@ -24,9 +24,29 @@ export function registerGameRoutes(
 	);
 	app.post('/api/game/buildings/spies/order', gameController.orderSpies);
 	app.post(
-		'/api/game/buildings/shadow-guards/order',
-		gameController.orderShadowGuards
-	);
+			'/api/game/buildings/shadow-guards/order',
+			gameController.orderShadowGuards
+		);
+	app.post(
+			'/api/game/buildings/porters/order',
+			gameController.orderPorters
+		);
+	app.post(
+			'/api/game/buildings/warriors/order',
+			gameController.orderWarriors
+		);
+	app.post(
+			'/api/game/buildings/horsemen/order',
+			gameController.orderHorsemen
+		);
+	app.post(
+			'/api/game/buildings/archers/order',
+			gameController.orderArchers
+		);
+	app.post(
+			'/api/game/buildings/flying/order',
+			gameController.orderFlying
+		);
 	app.post('/api/game/spies/spy', gameController.spyPossession);
 	app.post(
 		'/api/game/researchers/cell-research',

@@ -6,22 +6,24 @@ import {
 	getEconomicWarehouseCapacityMultiplier,
 } from '../config/science';
 import {
-	extractionBuildings,
-	municipalBuildings,
-	mainBuilding,
-	specialBuildings,
-} from '../data/buildings';
+	getAllBuildingTemplates as getAllBuildingTemplatesFromCatalog,
+	getBuildingTemplate as getBuildingTemplateById,
+	MAIN_BUILDING_ID,
+	type BuildingTemplate,
+} from './buildings/catalog';
+import { toPublicBuilding as serializePublicBuilding } from './buildings/publicBuilding';
+import {
+	consumeReadyTraining,
+	enqueueTraining,
+	type TrainingQueue,
+} from './buildings/trainingQueue';
 import {
 	PlayerBuilding,
 	BuildingType,
 	BuildingLocation,
-	ExtractionBuilding,
-	MunicipalBuilding,
-	SpecialBuilding,
-	MainBuilding,
+	CombatBuilding,
 	ConstructionCost,
 	Building,
-	CapacityBuildingLevel,
 } from '../types/buildings.types';
 import { ResourceType } from '../types/resources.types';
 
@@ -36,26 +38,25 @@ export type CompletedBuildingInfo = {
 	cellPosition: number;
 };
 
-type BuildingTemplate =
-	| ExtractionBuilding
-	| MunicipalBuilding
-	| SpecialBuilding
-	| MainBuilding;
-
 type ResearchersMeta = {
 	cityId: number;
 	timeMultiplier: number;
 	deathMultiplier: number;
 };
 
-type ResearchersTrainingQueue = number[];
-type SpiesTrainingQueue = number[];
-type ShadowGuardsTrainingQueue = number[];
+type ResearchersTrainingQueue = TrainingQueue;
+type SpiesTrainingQueue = TrainingQueue;
+type ShadowGuardsTrainingQueue = TrainingQueue;
+type PortersTrainingQueue = TrainingQueue;
+type CombatTrainingQueue = TrainingQueue;
 
-const MAIN_BUILDING_ID = 0;
 const RESEARCHER_TRAINING_MS = 30 * 1000;
 const SPY_TRAINING_MS = 30 * 1000;
 const SHADOW_GUARD_TRAINING_MS = 30 * 1000;
+const DEFAULT_PORTER_TRAINING_MS = 30 * 1000;
+const DEFAULT_PORTER_ORDER_LIMIT = 50;
+const DEFAULT_COMBAT_TRAINING_MS = DEFAULT_PORTER_TRAINING_MS;
+const DEFAULT_COMBAT_ORDER_LIMIT = DEFAULT_PORTER_ORDER_LIMIT;
 
 export class BuildingManager {
 	private playerBuildings: PlayerBuilding[] = [];
@@ -68,6 +69,10 @@ export class BuildingManager {
 		string,
 		ShadowGuardsTrainingQueue
 	> = new Map();
+	private portersTrainingByBuildingId: Map<string, PortersTrainingQueue> =
+		new Map();
+	private combatTrainingByBuildingId: Map<string, CombatTrainingQueue> =
+		this.portersTrainingByBuildingId;
 
 	// сколько свободных жителей доступно под строителей
 	private getFreeBuilders?: () => number;
@@ -210,12 +215,7 @@ export class BuildingManager {
 		if (!pb.researchers) return;
 
 		const queue = this.researchersTrainingByBuildingId.get(pb.id) ?? [];
-		let completed = 0;
-
-		while (queue.length > 0 && queue[0] <= now) {
-			queue.shift();
-			completed += 1;
-		}
+		const { completed, nextReadyAt } = consumeReadyTraining(queue, now);
 
 		if (completed > 0) {
 			pb.researchers.totalResearchers += completed;
@@ -223,7 +223,7 @@ export class BuildingManager {
 		}
 
 		pb.researchers.trainingInProgress = queue.length;
-		pb.researchers.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+		pb.researchers.nextReadyAt = nextReadyAt;
 
 		this.researchersTrainingByBuildingId.set(pb.id, queue);
 	}
@@ -231,12 +231,7 @@ export class BuildingManager {
 	private enqueueResearchersTraining(pb: PlayerBuilding, count: number): void {
 		const queue = this.researchersTrainingByBuildingId.get(pb.id) ?? [];
 		const now = Date.now();
-		const lastFinishAt = queue.length > 0 ? queue[queue.length - 1] : now;
-
-		for (let i = 0; i < count; i += 1) {
-			const nextFinishAt = lastFinishAt + RESEARCHER_TRAINING_MS * (i + 1);
-			queue.push(nextFinishAt);
-		}
+		enqueueTraining(queue, count, RESEARCHER_TRAINING_MS, now);
 
 		this.researchersTrainingByBuildingId.set(pb.id, queue);
 		this.applyResearchersTraining(pb, now);
@@ -269,12 +264,7 @@ export class BuildingManager {
 		if (!pb.spies) return;
 
 		const queue = this.spiesTrainingByBuildingId.get(pb.id) ?? [];
-		let completed = 0;
-
-		while (queue.length > 0 && queue[0] <= now) {
-			queue.shift();
-			completed += 1;
-		}
+		const { completed, nextReadyAt } = consumeReadyTraining(queue, now);
 
 		if (completed > 0) {
 			pb.spies.totalSpies += completed;
@@ -282,7 +272,7 @@ export class BuildingManager {
 		}
 
 		pb.spies.trainingInProgress = queue.length;
-		pb.spies.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+		pb.spies.nextReadyAt = nextReadyAt;
 
 		this.spiesTrainingByBuildingId.set(pb.id, queue);
 	}
@@ -290,12 +280,7 @@ export class BuildingManager {
 	private enqueueSpiesTraining(pb: PlayerBuilding, count: number): void {
 		const queue = this.spiesTrainingByBuildingId.get(pb.id) ?? [];
 		const now = Date.now();
-		const lastFinishAt = queue.length > 0 ? queue[queue.length - 1] : now;
-
-		for (let i = 0; i < count; i += 1) {
-			const nextFinishAt = lastFinishAt + SPY_TRAINING_MS * (i + 1);
-			queue.push(nextFinishAt);
-		}
+		enqueueTraining(queue, count, SPY_TRAINING_MS, now);
 
 		this.spiesTrainingByBuildingId.set(pb.id, queue);
 		this.applySpiesTraining(pb, now);
@@ -333,12 +318,7 @@ export class BuildingManager {
 		if (!pb.shadowGuards) return;
 
 		const queue = this.shadowGuardsTrainingByBuildingId.get(pb.id) ?? [];
-		let completed = 0;
-
-		while (queue.length > 0 && queue[0] <= now) {
-			queue.shift();
-			completed += 1;
-		}
+		const { completed, nextReadyAt } = consumeReadyTraining(queue, now);
 
 		if (completed > 0) {
 			pb.shadowGuards.totalShadowGuards += completed;
@@ -346,7 +326,7 @@ export class BuildingManager {
 		}
 
 		pb.shadowGuards.trainingInProgress = queue.length;
-		pb.shadowGuards.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+		pb.shadowGuards.nextReadyAt = nextReadyAt;
 
 		this.shadowGuardsTrainingByBuildingId.set(pb.id, queue);
 	}
@@ -354,16 +334,172 @@ export class BuildingManager {
 	private enqueueShadowGuardsTraining(pb: PlayerBuilding, count: number): void {
 		const queue = this.shadowGuardsTrainingByBuildingId.get(pb.id) ?? [];
 		const now = Date.now();
-		const lastFinishAt = queue.length > 0 ? queue[queue.length - 1] : now;
-
-		for (let i = 0; i < count; i += 1) {
-			const nextFinishAt =
-				lastFinishAt + SHADOW_GUARD_TRAINING_MS * (i + 1);
-			queue.push(nextFinishAt);
-		}
+		enqueueTraining(queue, count, SHADOW_GUARD_TRAINING_MS, now);
 
 		this.shadowGuardsTrainingByBuildingId.set(pb.id, queue);
 		this.applyShadowGuardsTraining(pb, now);
+	}
+
+	// ===== Combat units =====
+	private ensureCombatBuildingPorters(pb: PlayerBuilding): void {
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Combat ||
+			!template.unit?.type
+		) {
+			return;
+		}
+
+		const unitType = template.unit.type;
+
+		if (!pb.combatUnits) {
+			pb.combatUnits = {
+				unitType,
+				total: 0,
+				alive: 0,
+				trainingInProgress: 0,
+			};
+		} else {
+			pb.combatUnits.unitType = unitType;
+		}
+
+		if (!this.combatTrainingByBuildingId.has(pb.id)) {
+			this.combatTrainingByBuildingId.set(pb.id, []);
+		}
+	}
+
+	private applyPortersTraining(pb: PlayerBuilding, now = Date.now()): void {
+		if (!pb.combatUnits) return;
+
+		const queue = this.combatTrainingByBuildingId.get(pb.id) ?? [];
+		const { completed } = consumeReadyTraining(queue, now);
+
+		if (completed > 0) {
+			pb.combatUnits.total += completed;
+			pb.combatUnits.alive += completed;
+		}
+
+		this.normalizePortersTrainingSpeed(pb, queue, now);
+
+		pb.combatUnits.trainingInProgress = queue.length;
+		pb.combatUnits.nextReadyAt = queue.length > 0 ? queue[0] : undefined;
+
+		this.combatTrainingByBuildingId.set(pb.id, queue);
+	}
+
+	private normalizePortersTrainingSpeed(
+		pb: PlayerBuilding,
+		queue: PortersTrainingQueue,
+		now = Date.now()
+	): void {
+		if (queue.length === 0) return;
+
+		const { trainingMs } = this.getPorterLevelSettings(pb);
+		const currentStepMs =
+			queue.length > 1 ? queue[1] - queue[0] : queue[0] - now;
+
+		if (currentStepMs <= trainingMs) return;
+
+		const firstRemainingMs = Math.max(0, queue[0] - now);
+		const firstProgress = Math.max(
+			0,
+			Math.min(1, 1 - firstRemainingMs / currentStepMs)
+		);
+		const firstNewRemainingMs = Math.max(
+			1,
+			Math.ceil(trainingMs * (1 - firstProgress))
+		);
+
+		for (let index = 0; index < queue.length; index += 1) {
+			queue[index] =
+				index === 0
+					? now + firstNewRemainingMs
+					: now + firstNewRemainingMs + trainingMs * index;
+		}
+	}
+
+	private getPorterLevelSettings(
+		pb: PlayerBuilding,
+		template?: CombatBuilding,
+		level = pb.level
+	): { maxOrderCount: number; trainingMs: number } {
+		const buildingTemplate =
+			template ?? this.getBuildingTemplate(pb.buildingId);
+		const currentLevel =
+			buildingTemplate?.type === BuildingType.Combat
+				? buildingTemplate.levels.find((item) => item.level === level)
+				: undefined;
+
+		const maxOrderCount =
+			typeof currentLevel?.maxUnitOrderCount === 'number'
+				? Math.max(1, Math.floor(currentLevel.maxUnitOrderCount))
+				: DEFAULT_COMBAT_ORDER_LIMIT;
+		const trainingMs =
+			typeof currentLevel?.unitTrainingTimeSec === 'number'
+				? Math.max(1, currentLevel.unitTrainingTimeSec) * 1000
+				: DEFAULT_COMBAT_TRAINING_MS;
+
+		return { maxOrderCount, trainingMs };
+	}
+
+	private reschedulePortersTrainingAfterLevelChange(
+		pb: PlayerBuilding,
+		prevLevel: number,
+		now = Date.now()
+	): void {
+		if (!pb.combatUnits) return;
+
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Combat ||
+			!template.unit?.type
+		) {
+			return;
+		}
+
+		const queue = this.combatTrainingByBuildingId.get(pb.id) ?? [];
+		if (queue.length === 0) return;
+
+		const oldTrainingMs = this.getPorterLevelSettings(
+			pb,
+			template,
+			prevLevel
+		).trainingMs;
+		const newTrainingMs = this.getPorterLevelSettings(pb, template).trainingMs;
+
+		if (newTrainingMs === oldTrainingMs) return;
+
+		const firstRemainingMs = Math.max(0, queue[0] - now);
+		const firstProgress = Math.max(
+			0,
+			Math.min(1, 1 - firstRemainingMs / oldTrainingMs)
+		);
+		const firstNewRemainingMs = Math.max(
+			1,
+			Math.ceil(newTrainingMs * (1 - firstProgress))
+		);
+
+		const nextQueue = queue.map((_, index) =>
+			index === 0
+				? now + firstNewRemainingMs
+				: now + firstNewRemainingMs + newTrainingMs * index
+		);
+
+		this.combatTrainingByBuildingId.set(pb.id, nextQueue);
+		pb.combatUnits.trainingInProgress = nextQueue.length;
+		pb.combatUnits.nextReadyAt = nextQueue[0];
+	}
+
+	private enqueuePortersTraining(pb: PlayerBuilding, count: number): void {
+		const queue = this.combatTrainingByBuildingId.get(pb.id) ?? [];
+		const now = Date.now();
+		const { trainingMs } = this.getPorterLevelSettings(pb);
+		enqueueTraining(queue, count, trainingMs, now);
+
+		this.combatTrainingByBuildingId.set(pb.id, queue);
+		this.applyPortersTraining(pb, now);
 	}
 
 	private cleanupResearchersState(buildingId: string): void {
@@ -371,6 +507,18 @@ export class BuildingManager {
 		this.researchersTrainingByBuildingId.delete(buildingId);
 		this.spiesTrainingByBuildingId.delete(buildingId);
 		this.shadowGuardsTrainingByBuildingId.delete(buildingId);
+		this.combatTrainingByBuildingId.delete(buildingId);
+	}
+
+	private refreshTrainableUnits(pb: PlayerBuilding, now = Date.now()): void {
+		this.ensureSpecialBuildingResearchers(pb);
+		this.applyResearchersTraining(pb, now);
+		this.ensureSpyGuildSpies(pb);
+		this.applySpiesTraining(pb, now);
+		this.ensureShadowGuardBuildingGuards(pb);
+		this.applyShadowGuardsTraining(pb, now);
+		this.ensureCombatBuildingPorters(pb);
+		this.applyPortersTraining(pb, now);
 	}
 
 	private rebuildQueueFromState() {
@@ -746,11 +894,22 @@ export class BuildingManager {
 		if (template) {
 			pb.type = template.type;
 
+			this.ensureCombatBuildingPorters(pb);
+			this.applyPortersTraining(pb, completedAt);
+
 			if (typeof pb.targetLevel === 'number') {
 				pb.level = Math.min(pb.targetLevel, template.maxLevel);
 			}
 
 			delete pb.targetLevel;
+
+			if (pb.level !== prevLevel) {
+				this.reschedulePortersTrainingAfterLevelChange(
+					pb,
+					prevLevel,
+					completedAt
+				);
+			}
 		}
 
 		this.ensureSpecialBuildingResearchers(pb);
@@ -942,13 +1101,7 @@ export class BuildingManager {
 	}
 
 	public getBuildingTemplate(buildingId: number): BuildingTemplate | undefined {
-		if (buildingId === MAIN_BUILDING_ID) return mainBuilding;
-
-		return (
-			extractionBuildings.find((b) => b.id === buildingId) ||
-			municipalBuildings.find((b) => b.id === buildingId) ||
-			specialBuildings.find((b) => b.id === buildingId)
-		);
+		return getBuildingTemplateById(buildingId);
 	}
 
 	public getConstructionCost(
@@ -990,54 +1143,23 @@ export class BuildingManager {
 		const pb = this.playerBuildings.find((b) => b.id === buildingId);
 		if (!pb) return undefined;
 
-		this.ensureSpecialBuildingResearchers(pb);
-		this.applyResearchersTraining(pb);
+		this.refreshTrainableUnits(pb);
 		return pb;
 	}
 
 	private toPublicBuilding(pb: PlayerBuilding): PlayerBuilding {
-		const publicBuilding: PlayerBuilding = { ...pb };
-
-		if (pb.researchers) {
-			publicBuilding.researchers = {
-				totalResearchers: pb.researchers.totalResearchers,
-				aliveResearchers: pb.researchers.aliveResearchers,
-				trainingInProgress: pb.researchers.trainingInProgress,
-				nextReadyAt: pb.researchers.nextReadyAt,
-			};
-		}
-
-		if (pb.spies) {
-			publicBuilding.spies = {
-				totalSpies: pb.spies.totalSpies,
-				aliveSpies: pb.spies.aliveSpies,
-				trainingInProgress: pb.spies.trainingInProgress,
-				nextReadyAt: pb.spies.nextReadyAt,
-			};
-		}
-
-		if (pb.shadowGuards) {
-			publicBuilding.shadowGuards = {
-				totalShadowGuards: pb.shadowGuards.totalShadowGuards,
-				aliveShadowGuards: pb.shadowGuards.aliveShadowGuards,
-				trainingInProgress: pb.shadowGuards.trainingInProgress,
-				nextReadyAt: pb.shadowGuards.nextReadyAt,
-			};
-		}
-
-		return publicBuilding;
+		return serializePublicBuilding(
+			pb,
+			this.getCompletedScienceLevels?.() ?? {}
+		);
 	}
 
 	public getPlayerBuildings(): PlayerBuilding[] {
-		for (const pb of this.playerBuildings) {
-			this.ensureSpecialBuildingResearchers(pb);
-			this.applyResearchersTraining(pb);
-			this.ensureSpyGuildSpies(pb);
-			this.applySpiesTraining(pb);
-			this.ensureShadowGuardBuildingGuards(pb);
-			this.applyShadowGuardsTraining(pb);
-		}
-		return this.playerBuildings.map((pb) => this.toPublicBuilding(pb));
+		this.playerBuildings.forEach((pb) => this.refreshTrainableUnits(pb));
+		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
+		return this.playerBuildings.map((pb) =>
+			serializePublicBuilding(pb, completedScienceLevels)
+		);
 	}
 
 	public addResearchersToBuilding(
@@ -1233,6 +1355,126 @@ export class BuildingManager {
 		return { success: true, building: this.toPublicBuilding(pb) };
 	}
 
+	public addCombatUnitsToBuilding(
+		buildingId: string,
+		count: number,
+		unitType: string,
+		unitTitle: string
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		if (!Number.isInteger(count) || count <= 0) {
+			return { success: false, error: `Некорректное количество: ${unitTitle}` };
+		}
+
+		const pb = this.getPlayerBuilding(buildingId);
+		if (!pb) return { success: false, error: 'Здание не найдено' };
+
+		if (pb.isConstructing || pb.isQueued) {
+			return {
+				success: false,
+				error: `Нельзя заказать ${unitTitle} в строящемся здании`,
+			};
+		}
+
+		const template = this.getBuildingTemplate(pb.buildingId);
+		if (
+			!template ||
+			template.type !== BuildingType.Combat ||
+			template.unit?.type !== unitType
+		) {
+			return {
+				success: false,
+				error: `${unitTitle} можно заказать только в подходящем боевом здании`,
+			};
+		}
+
+		this.ensureCombatBuildingPorters(pb);
+		if (!pb.combatUnits) {
+			return {
+				success: false,
+				error: `Не удалось инициализировать ${unitTitle}`,
+			};
+		}
+
+		this.applyPortersTraining(pb);
+
+		const { maxOrderCount } = this.getPorterLevelSettings(pb, template);
+		const availableOrderSlots = Math.max(
+			0,
+			maxOrderCount - pb.combatUnits.trainingInProgress
+		);
+
+		if (count > availableOrderSlots) {
+			return {
+				success: false,
+				error: `В этом здании можно заказать ещё ${availableOrderSlots}: ${unitTitle}`,
+			};
+		}
+
+		this.enqueuePortersTraining(pb, count);
+
+		return { success: true, building: this.toPublicBuilding(pb) };
+	}
+
+	public addPortersToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		return this.addCombatUnitsToBuilding(
+			buildingId,
+			count,
+			'porter',
+			'носильщиков'
+		);
+	}
+
+	public addWarriorsToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		return this.addCombatUnitsToBuilding(
+			buildingId,
+			count,
+			'warrior',
+			'воинов'
+		);
+	}
+
+	public addHorsemenToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		return this.addCombatUnitsToBuilding(
+			buildingId,
+			count,
+			'horseman',
+			'всадников'
+		);
+	}
+
+	public addArchersToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		return this.addCombatUnitsToBuilding(
+			buildingId,
+			count,
+			'archer',
+			'лучников'
+		);
+	}
+
+	public addFlyingToBuilding(
+		buildingId: string,
+		count: number
+	): { success: boolean; error?: string; building?: PlayerBuilding } {
+		return this.addCombatUnitsToBuilding(
+			buildingId,
+			count,
+			'flying',
+			'летающих'
+		);
+	}
+
 	public killOneResearcher(): boolean {
 		for (const pb of this.playerBuildings) {
 			if (!pb.researchers) continue;
@@ -1311,28 +1553,8 @@ export class BuildingManager {
 		);
 	}
 
-	// главный шаблон для каталога — в формате Building (как ждёт фронт)
-	private getMainBuildingTemplateForCatalog(): Building<CapacityBuildingLevel> {
-		return {
-			id: MAIN_BUILDING_ID,
-			title: 'Центральное здание',
-			imageUrl: mainBuilding.imageUrl,
-			type: BuildingType.Main,
-			buildingLocation: BuildingLocation.Main,
-			maxLevel: mainBuilding.maxLevel,
-			levels: mainBuilding.levels,
-			cellPosition: 0,
-		};
-	}
-
 	public getAllBuildingTemplates(): Building[] {
-		const main = this.getMainBuildingTemplateForCatalog();
-		return [
-			main,
-			...extractionBuildings,
-			...municipalBuildings,
-			...specialBuildings,
-		];
+		return getAllBuildingTemplatesFromCatalog();
 	}
 
 	public checkBuildingCompletion(buildingId: string): boolean {

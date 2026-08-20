@@ -119,12 +119,52 @@ export class GameService {
 	}
 
 	public orderShadowGuards(
-		profileId: number,
-		buildingId: string,
-		count: number
-	): any {
-		return this.buildings.orderShadowGuards(profileId, buildingId, count);
-	}
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			return this.buildings.orderShadowGuards(profileId, buildingId, count);
+		}
+
+	public orderPorters(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			return this.buildings.orderPorters(profileId, buildingId, count);
+		}
+
+	public orderWarriors(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			return this.buildings.orderWarriors(profileId, buildingId, count);
+		}
+
+	public orderHorsemen(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			return this.buildings.orderHorsemen(profileId, buildingId, count);
+		}
+
+	public orderArchers(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			return this.buildings.orderArchers(profileId, buildingId, count);
+		}
+
+	public orderFlying(
+			profileId: number,
+			buildingId: string,
+			count: number
+		): any {
+			return this.buildings.orderFlying(profileId, buildingId, count);
+		}
 
 	public spyPossession(
 		profileId: number,

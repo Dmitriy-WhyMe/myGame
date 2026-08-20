@@ -555,6 +555,34 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         </div>
       )}
 
+      {catalogBuilding?.type === TypeBuilding.Combat && (
+        <div className={styles.items}>
+          <div className={styles.item}>
+            <p>Уровень {currentLevel}</p>
+            <div className={styles.infoUpdage}>
+              <p>{'Макс. заказ: ' + (prevLevelData?.maxUnitOrderCount ?? 0)}</p>
+              <p>
+                {'Обучение: ' +
+                  formatDuration(prevLevelData?.unitTrainingTimeSec ?? 0)}
+              </p>
+            </div>
+          </div>
+
+          {canShowNext && (
+            <div className={styles.item}>
+              <p>Уровень {nextLevel}</p>
+              <div className={styles.infoUpdage}>
+                <p>{'Макс. заказ: ' + (nextLevelData?.maxUnitOrderCount ?? 0)}</p>
+                <p>
+                  {'Обучение: ' +
+                    formatDuration(nextLevelData?.unitTrainingTimeSec ?? 0)}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {renderCost}
       {buildersInfo}
 

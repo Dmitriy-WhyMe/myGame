@@ -32,6 +32,11 @@ const BUILDING_CLASS_BY_TITLE: Record<string, string> = {
   'Исследовательский корпус': styles.researchers,
   'Шпионская гильдия': styles.spies,
   'Штаб Теневой стражи': styles.spies,
+  'Лагерь носильщиков': styles.portersCamp,
+  'Казармы воинов': styles.soldiersBarracks,
+  'Лагерь всадников': styles.cavalryCamp,
+  'Лагерь лучников': styles.archeryCamp,
+  'Лагерь летающих': styles.flyingCamp,
 };
 
 function getMenuPosition(el: HTMLElement) {
@@ -125,6 +130,7 @@ const RhombusCell = ({
           playerBuilding?.researchers,
           playerBuilding?.spies,
           playerBuilding?.shadowGuards,
+          playerBuilding?.combatUnits,
         );
         return;
       }

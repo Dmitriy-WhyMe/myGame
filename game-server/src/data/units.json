@@ -1,0 +1,164 @@
+{
+  "units": {
+    "porter": {
+      "title": "Носильщик",
+      "scienceLevels": {
+        "1": {
+          "unitLevel": 1,
+          "attack": 0,
+          "defense": 0,
+          "health": 25,
+          "goldCost": 200,
+          "peopleCost": 10,
+          "capacity": 50
+        },
+        "2": {
+          "unitLevel": 2,
+          "attack": 0,
+          "defense": 0,
+          "health": 50,
+          "goldCost": 500,
+          "peopleCost": 20,
+          "capacity": 100
+        },
+        "3": {
+          "unitLevel": 3,
+          "attack": 0,
+          "defense": 0,
+          "health": 100,
+          "goldCost": 750,
+          "peopleCost": 50,
+          "capacity": 200
+        }
+      }
+    },
+    "warrior": {
+      "title": "Воин",
+      "scienceLevels": {
+        "1": {
+          "unitLevel": 1,
+          "attack": 10,
+          "defense": 5,
+          "health": 25,
+          "goldCost": 300,
+          "peopleCost": 10,
+          "capacity": 0
+        },
+        "2": {
+          "unitLevel": 2,
+          "attack": 20,
+          "defense": 10,
+          "health": 50,
+          "goldCost": 600,
+          "peopleCost": 20,
+          "capacity": 0
+        },
+        "3": {
+          "unitLevel": 3,
+          "attack": 35,
+          "defense": 20,
+          "health": 100,
+          "goldCost": 900,
+          "peopleCost": 50,
+          "capacity": 0
+        }
+      }
+    },
+    "horseman": {
+      "title": "Всадник",
+      "scienceLevels": {
+        "1": {
+          "unitLevel": 1,
+          "attack": 20,
+          "defense": 10,
+          "health": 40,
+          "goldCost": 500,
+          "peopleCost": 15,
+          "capacity": 0
+        },
+        "2": {
+          "unitLevel": 2,
+          "attack": 40,
+          "defense": 20,
+          "health": 80,
+          "goldCost": 900,
+          "peopleCost": 30,
+          "capacity": 0
+        },
+        "3": {
+          "unitLevel": 3,
+          "attack": 70,
+          "defense": 35,
+          "health": 150,
+          "goldCost": 1400,
+          "peopleCost": 70,
+          "capacity": 0
+        }
+      }
+    },
+    "archer": {
+      "title": "Лучник",
+      "scienceLevels": {
+        "1": {
+          "unitLevel": 1,
+          "attack": 30,
+          "defense": 5,
+          "health": 30,
+          "goldCost": 650,
+          "peopleCost": 15,
+          "capacity": 0
+        },
+        "2": {
+          "unitLevel": 2,
+          "attack": 60,
+          "defense": 10,
+          "health": 60,
+          "goldCost": 1100,
+          "peopleCost": 30,
+          "capacity": 0
+        },
+        "3": {
+          "unitLevel": 3,
+          "attack": 100,
+          "defense": 20,
+          "health": 110,
+          "goldCost": 1700,
+          "peopleCost": 70,
+          "capacity": 0
+        }
+      }
+    },
+    "flying": {
+      "title": "Летающий",
+      "scienceLevels": {
+        "1": {
+          "unitLevel": 1,
+          "attack": 45,
+          "defense": 15,
+          "health": 70,
+          "goldCost": 900,
+          "peopleCost": 20,
+          "capacity": 0
+        },
+        "2": {
+          "unitLevel": 2,
+          "attack": 90,
+          "defense": 30,
+          "health": 140,
+          "goldCost": 1600,
+          "peopleCost": 40,
+          "capacity": 0
+        },
+        "3": {
+          "unitLevel": 3,
+          "attack": 150,
+          "defense": 55,
+          "health": 240,
+          "goldCost": 2400,
+          "peopleCost": 90,
+          "capacity": 0
+        }
+      }
+    }
+  }
+}

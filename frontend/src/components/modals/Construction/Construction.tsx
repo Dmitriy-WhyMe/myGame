@@ -9,13 +9,18 @@ import {
   usePeopleStore,
 } from '@/store/stores';
 import useScienceStore from '@/store/useScienceStore';
-import { ConstructionCost } from '@/store/useBuildingsStore';
+import type { ConstructionCost } from '@/store/useBuildingsStore';
 
 import { Button } from '@/components/ui/button/Button';
 
 import styles from './Construction.module.sass';
 
-import { BuildingLevel, BuildingLocation, TypeBuilding } from '@/types/GlobalTypes';
+import {
+  type Building,
+  type BuildingLevel,
+  BuildingLocation,
+  TypeBuilding,
+} from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 
 interface IConstructionProps {
@@ -28,8 +33,77 @@ const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
 const RESEARCH_CONSTRUCTION_SCIENCE_ID = 'special-research-construction';
 const SPY_GUILD_SCIENCE_ID = 'special-spy-guild';
 const SHADOW_GUARD_SCIENCE_ID = 'special-shadow-guard';
+const PORTER_CAMP_SCIENCE_ID = 'combat-porter-camp';
+const WARRIOR_BARRACKS_SCIENCE_ID = 'combat-warrior-barracks';
+const HORSEMAN_CAMP_SCIENCE_ID = 'combat-horseman-camp';
+const ARCHER_CAMP_SCIENCE_ID = 'combat-archer-camp';
+const FLYING_CAMP_SCIENCE_ID = 'combat-flying-camp';
 const SPY_GUILD_BUILDING_ID = 8;
 const SHADOW_GUARD_BUILDING_ID = 9;
+const PORTER_CAMP_BUILDING_ID = 10;
+const WARRIOR_BARRACKS_BUILDING_ID = 11;
+const HORSEMAN_CAMP_BUILDING_ID = 12;
+const ARCHER_CAMP_BUILDING_ID = 13;
+const FLYING_CAMP_BUILDING_ID = 14;
+
+const BUILDING_SCIENCE_REQUIREMENTS: Record<number, { scienceId: string; error: string }> = {
+  [SPY_GUILD_BUILDING_ID]: {
+    scienceId: SPY_GUILD_SCIENCE_ID,
+    error:
+      'Для строительства шпионской гильдии изучите науку "Шпионская гильдия"',
+  },
+  [SHADOW_GUARD_BUILDING_ID]: {
+    scienceId: SHADOW_GUARD_SCIENCE_ID,
+    error:
+      'Для строительства штаба Теневой стражи изучите науку "Теневая стража"',
+  },
+  [PORTER_CAMP_BUILDING_ID]: {
+    scienceId: PORTER_CAMP_SCIENCE_ID,
+    error:
+      'Для строительства лагеря носильщиков изучите науку "Лагерь носильщиков"',
+  },
+  [WARRIOR_BARRACKS_BUILDING_ID]: {
+    scienceId: WARRIOR_BARRACKS_SCIENCE_ID,
+    error:
+      'Для строительства казарм воинов изучите науку "Казармы воинов"',
+  },
+  [HORSEMAN_CAMP_BUILDING_ID]: {
+    scienceId: HORSEMAN_CAMP_SCIENCE_ID,
+    error:
+      'Для строительства лагеря всадников изучите науку "Лагерь всадников"',
+  },
+  [ARCHER_CAMP_BUILDING_ID]: {
+    scienceId: ARCHER_CAMP_SCIENCE_ID,
+    error:
+      'Для строительства лагеря лучников изучите науку "Лагерь лучников"',
+  },
+  [FLYING_CAMP_BUILDING_ID]: {
+    scienceId: FLYING_CAMP_SCIENCE_ID,
+    error:
+      'Для строительства лагеря летающих изучите науку "Лагерь летающих"',
+  },
+};
+
+const SPECIAL_BUILDINGS_WITH_OWN_REQUIREMENTS = new Set([
+  SPY_GUILD_BUILDING_ID,
+  SHADOW_GUARD_BUILDING_ID,
+]);
+
+const TABS = [
+  TypeBuilding.Extraction,
+  TypeBuilding.Municipal,
+  TypeBuilding.Special,
+  TypeBuilding.Combat,
+] as const;
+
+const TOWNSHIP_SCIENCE_ERROR =
+  'Для строительства в посёлках изучите науку "Освоение посёлков"';
+const TOWNSHIP_MAIN_LEVEL_ERROR =
+  'Для строительства улучшите ЦЗ до 5 уровня';
+const TOWNSHIP_BUILDING_LOCATION_ERROR = 'Нельзя построить в посёлке';
+const SPECIAL_BUILDING_SCIENCE_ERROR =
+  'Для строительства исследовательского корпуса изучите науку "Первые исследователи"';
+const RESOURCES_ERROR = 'Недостаточно ресурсов для строительства';
 
 const toNeed = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -41,6 +115,74 @@ const formatDuration = (sec: number) => {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return m > 0 ? `${m}м ${s.toString().padStart(2, '0')}с` : `${s}с`;
+};
+
+const isScienceCompleted = (
+  completedScienceLevels: Record<string, number>,
+  scienceId: string,
+) => (completedScienceLevels[scienceId] ?? 0) >= 1;
+
+const getBuildingScienceError = (
+  building: Building | null,
+  completedScienceLevels: Record<string, number>,
+) => {
+  if (!building) return undefined;
+
+  const requirement = BUILDING_SCIENCE_REQUIREMENTS[building.id];
+  if (
+    requirement &&
+    !isScienceCompleted(completedScienceLevels, requirement.scienceId)
+  ) {
+    return requirement.error;
+  }
+
+  const usesCommonSpecialRequirement =
+    building.type === TypeBuilding.Special &&
+    !SPECIAL_BUILDINGS_WITH_OWN_REQUIREMENTS.has(building.id);
+
+  if (
+    usesCommonSpecialRequirement &&
+    !isScienceCompleted(completedScienceLevels, RESEARCH_CONSTRUCTION_SCIENCE_ID)
+  ) {
+    return SPECIAL_BUILDING_SCIENCE_ERROR;
+  }
+
+  return undefined;
+};
+
+const getTownshipError = ({
+  type,
+  building,
+  mainBuildingLvl,
+  hasSettlementConstructionScience,
+}: {
+  type: IConstructionProps['type'];
+  building: Building | null;
+  mainBuildingLvl: number;
+  hasSettlementConstructionScience: boolean;
+}) => {
+  if (type !== 'township') return null;
+  if (!hasSettlementConstructionScience) return TOWNSHIP_SCIENCE_ERROR;
+  if (mainBuildingLvl !== 5) return TOWNSHIP_MAIN_LEVEL_ERROR;
+  if (building?.buildingLocation === BuildingLocation.Main) {
+    return TOWNSHIP_BUILDING_LOCATION_ERROR;
+  }
+
+  return null;
+};
+
+const getBuildingCardTownshipError = (
+  type: IConstructionProps['type'],
+  building: Building,
+  hasSettlementConstructionScience: boolean,
+) => {
+  if (type !== 'township') return undefined;
+  if (!hasSettlementConstructionScience) return TOWNSHIP_SCIENCE_ERROR;
+  if (building.buildingLocation === BuildingLocation.Main) {
+    return TOWNSHIP_BUILDING_LOCATION_ERROR;
+  }
+
+  return undefined;
 };
 
 const Construction = ({ number, type }: IConstructionProps) => {
@@ -57,17 +199,10 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
   // ✅ свободные жители
   const freePeople = usePeopleStore((s) => s.free);
-  const hasSettlementConstructionScience = useScienceStore(
-    (s) => (s.completedScienceLevels[SETTLEMENT_CONSTRUCTION_SCIENCE_ID] ?? 0) >= 1,
-  );
-  const hasResearchConstructionScience = useScienceStore(
-    (s) => (s.completedScienceLevels[RESEARCH_CONSTRUCTION_SCIENCE_ID] ?? 0) >= 1,
-  );
-  const hasSpyGuildScience = useScienceStore(
-    (s) => (s.completedScienceLevels[SPY_GUILD_SCIENCE_ID] ?? 0) >= 1,
-  );
-  const hasShadowGuardScience = useScienceStore(
-    (s) => (s.completedScienceLevels[SHADOW_GUARD_SCIENCE_ID] ?? 0) >= 1,
+  const completedScienceLevels = useScienceStore((s) => s.completedScienceLevels);
+  const hasSettlementConstructionScience = isScienceCompleted(
+    completedScienceLevels,
+    SETTLEMENT_CONSTRUCTION_SCIENCE_ID,
   );
 
   const { activeTab, setActiveTab } = useTabs<TypeBuilding>(TypeBuilding.Extraction);
@@ -112,57 +247,39 @@ const Construction = ({ number, type }: IConstructionProps) => {
   }, [constructionCost, gold, wood, ore]);
 
   const townshipRulesError = useMemo(() => {
-    if (type !== 'township') return null;
-    if (!hasSettlementConstructionScience)
-      return 'Для строительства в посёлках изучите науку "Освоение посёлков"';
-    if (mainBuildingLvl !== 5) return 'Для строительства улучшите ЦЗ до 5 уровня';
-    if (activeBuilding?.buildingLocation === BuildingLocation.Main)
-      return 'Нельзя построить в посёлке';
-    return null;
+    return getTownshipError({
+      type,
+      building: activeBuilding,
+      mainBuildingLvl,
+      hasSettlementConstructionScience,
+    });
   }, [
     type,
-    hasSettlementConstructionScience,
+    activeBuilding,
     mainBuildingLvl,
-    activeBuilding?.buildingLocation,
+    hasSettlementConstructionScience,
   ]);
 
   const buildError = useMemo(() => {
     if (townshipRulesError) return townshipRulesError;
-    if (activeBuilding?.id === SPY_GUILD_BUILDING_ID && !hasSpyGuildScience)
-      return 'Для строительства шпионской гильдии изучите науку "Шпионская гильдия"';
-    if (activeBuilding?.id === SHADOW_GUARD_BUILDING_ID && !hasShadowGuardScience)
-      return 'Для строительства штаба Теневой стражи изучите науку "Теневая стража"';
-    if (
-      activeBuilding?.type === TypeBuilding.Special &&
-      activeBuilding.id !== SPY_GUILD_BUILDING_ID &&
-      activeBuilding.id !== SHADOW_GUARD_BUILDING_ID &&
-      !hasResearchConstructionScience
-    )
-      return 'Для строительства исследовательского корпуса изучите науку "Первые исследователи"';
-    if (!hasEnoughResources) return 'Недостаточно ресурсов для строительства';
+
+    const scienceError = getBuildingScienceError(
+      activeBuilding,
+      completedScienceLevels,
+    );
+    if (scienceError) return scienceError;
+
+    if (!hasEnoughResources) return RESOURCES_ERROR;
     return undefined;
   }, [
-    activeBuilding?.type,
-    activeBuilding?.id,
+    activeBuilding,
+    completedScienceLevels,
     hasEnoughResources,
-    hasResearchConstructionScience,
-    hasShadowGuardScience,
-    hasSpyGuildScience,
     townshipRulesError,
   ]);
 
   const isBuildDisabled =
-    !canBuildInCell ||
-    number == null ||
-    !activeBuilding ||
-    Boolean(townshipRulesError) ||
-    (activeBuilding.id === SPY_GUILD_BUILDING_ID && !hasSpyGuildScience) ||
-    (activeBuilding.id === SHADOW_GUARD_BUILDING_ID && !hasShadowGuardScience) ||
-    (activeBuilding.type === TypeBuilding.Special &&
-      activeBuilding.id !== SPY_GUILD_BUILDING_ID &&
-      activeBuilding.id !== SHADOW_GUARD_BUILDING_ID &&
-      !hasResearchConstructionScience) ||
-    !hasEnoughResources;
+    !canBuildInCell || number == null || !activeBuilding || Boolean(buildError);
 
   const construct = useCallback(async () => {
     if (isBuildDisabled || number == null || !activeBuilding) return;
@@ -249,30 +366,23 @@ const Construction = ({ number, type }: IConstructionProps) => {
   return (
     <div className={styles.modalConstruction}>
       <div className={styles.tabs}>
-        <Button onClick={() => setActiveTab(TypeBuilding.Extraction)}>
-          {TypeBuilding.Extraction}
-        </Button>
-        <Button onClick={() => setActiveTab(TypeBuilding.Municipal)}>
-          {TypeBuilding.Municipal}
-        </Button>
-        <Button onClick={() => setActiveTab(TypeBuilding.Special)}>
-          {TypeBuilding.Special}
-        </Button>
+        {TABS.map((tab) => (
+          <Button key={tab} onClick={() => setActiveTab(tab)}>
+            {tab}
+          </Button>
+        ))}
       </div>
 
       <div className={styles.tabContet}>
         {buildingsByTab.map((building) => {
           const isActive = building.id === activeBuildingId;
-          const isBlocked =
-            (type === 'township' &&
-              (!hasSettlementConstructionScience ||
-                building.buildingLocation === BuildingLocation.Main)) ||
-            (building.id === SPY_GUILD_BUILDING_ID && !hasSpyGuildScience) ||
-            (building.id === SHADOW_GUARD_BUILDING_ID && !hasShadowGuardScience) ||
-            (building.type === TypeBuilding.Special &&
-              building.id !== SPY_GUILD_BUILDING_ID &&
-              building.id !== SHADOW_GUARD_BUILDING_ID &&
-              !hasResearchConstructionScience);
+          const cardError =
+            getBuildingCardTownshipError(
+              type,
+              building,
+              hasSettlementConstructionScience,
+            ) ?? getBuildingScienceError(building, completedScienceLevels);
+          const isBlocked = Boolean(cardError);
 
           return (
             <Button
@@ -285,20 +395,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
               ]
                 .filter(Boolean)
                 .join(' ')}
-              title={
-                type === 'township' && !hasSettlementConstructionScience
-                  ? 'Для строительства в посёлках изучите науку "Освоение посёлков"'
-                  : building.id === SPY_GUILD_BUILDING_ID && !hasSpyGuildScience
-                    ? 'Для строительства шпионской гильдии изучите науку "Шпионская гильдия"'
-                    : building.id === SHADOW_GUARD_BUILDING_ID && !hasShadowGuardScience
-                      ? 'Для строительства штаба Теневой стражи изучите науку "Теневая стража"'
-                      : building.type === TypeBuilding.Special &&
-                          building.id !== SPY_GUILD_BUILDING_ID &&
-                          building.id !== SHADOW_GUARD_BUILDING_ID &&
-                          !hasResearchConstructionScience
-                        ? 'Для строительства исследовательского корпуса изучите науку "Первые исследователи"'
-                        : undefined
-              }
+              title={cardError}
             >
               <img src={building.imageUrl} alt={building.title} loading="lazy" />
             </Button>

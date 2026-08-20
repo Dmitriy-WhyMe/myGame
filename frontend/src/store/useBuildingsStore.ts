@@ -111,6 +111,7 @@ const isTypeBuilding = (v: unknown): v is TypeBuilding =>
   v === TypeBuilding.Extraction ||
   v === TypeBuilding.Municipal ||
   v === TypeBuilding.Special ||
+  v === TypeBuilding.Combat ||
   v === TypeBuilding.Main ||
   v === TypeBuilding.null;
 

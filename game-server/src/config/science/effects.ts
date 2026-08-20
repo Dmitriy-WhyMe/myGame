@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { ResourceType } from '../../types/resources.types';
+import {
+	CombatUnitStats,
+	getCombatUnitStatsForScienceLevel,
+} from '../units/loader';
 
 const SCIENCE_TREE_FILE = path.resolve(
 	__dirname,
@@ -71,6 +75,26 @@ export const SCIENCE_EFFECTS = {
 	},
 	specialShadowGuardConstruction: {
 		scienceId: 'special-shadow-guard',
+		requiredLevel: 1,
+	},
+	combatPorterCampConstruction: {
+		scienceId: 'combat-porter-camp',
+		requiredLevel: 1,
+	},
+	combatWarriorBarracksConstruction: {
+		scienceId: 'combat-warrior-barracks',
+		requiredLevel: 1,
+	},
+	combatHorsemanCampConstruction: {
+		scienceId: 'combat-horseman-camp',
+		requiredLevel: 1,
+	},
+	combatArcherCampConstruction: {
+		scienceId: 'combat-archer-camp',
+		requiredLevel: 1,
+	},
+	combatFlyingCampConstruction: {
+		scienceId: 'combat-flying-camp',
 		requiredLevel: 1,
 	},
 	specialFieldResearch: {
@@ -253,6 +277,96 @@ export function hasSpecialShadowGuardConstruction(
 		SCIENCE_EFFECTS.specialShadowGuardConstruction;
 
 	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function hasCombatPorterCampConstruction(
+	completedScienceLevels: Record<string, number>
+): boolean {
+	const { scienceId, requiredLevel } =
+		SCIENCE_EFFECTS.combatPorterCampConstruction;
+
+	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function hasCombatWarriorBarracksConstruction(
+	completedScienceLevels: Record<string, number>
+): boolean {
+	const { scienceId, requiredLevel } =
+		SCIENCE_EFFECTS.combatWarriorBarracksConstruction;
+
+	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function hasCombatHorsemanCampConstruction(
+	completedScienceLevels: Record<string, number>
+): boolean {
+	const { scienceId, requiredLevel } =
+		SCIENCE_EFFECTS.combatHorsemanCampConstruction;
+
+	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function hasCombatArcherCampConstruction(
+	completedScienceLevels: Record<string, number>
+): boolean {
+	const { scienceId, requiredLevel } =
+		SCIENCE_EFFECTS.combatArcherCampConstruction;
+
+	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function hasCombatFlyingCampConstruction(
+	completedScienceLevels: Record<string, number>
+): boolean {
+	const { scienceId, requiredLevel } =
+		SCIENCE_EFFECTS.combatFlyingCampConstruction;
+
+	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
+}
+
+export function getCombatPorterUnitStats(
+	completedScienceLevels: Record<string, number>
+): CombatUnitStats {
+	const { scienceId } = SCIENCE_EFFECTS.combatPorterCampConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return getCombatUnitStatsForScienceLevel('porter', completedLevel);
+}
+
+export function getCombatWarriorUnitStats(
+	completedScienceLevels: Record<string, number>
+): CombatUnitStats {
+	const { scienceId } = SCIENCE_EFFECTS.combatWarriorBarracksConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return getCombatUnitStatsForScienceLevel('warrior', completedLevel);
+}
+
+export function getCombatHorsemanUnitStats(
+	completedScienceLevels: Record<string, number>
+): CombatUnitStats {
+	const { scienceId } = SCIENCE_EFFECTS.combatHorsemanCampConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return getCombatUnitStatsForScienceLevel('horseman', completedLevel);
+}
+
+export function getCombatArcherUnitStats(
+	completedScienceLevels: Record<string, number>
+): CombatUnitStats {
+	const { scienceId } = SCIENCE_EFFECTS.combatArcherCampConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return getCombatUnitStatsForScienceLevel('archer', completedLevel);
+}
+
+export function getCombatFlyingUnitStats(
+	completedScienceLevels: Record<string, number>
+): CombatUnitStats {
+	const { scienceId } = SCIENCE_EFFECTS.combatFlyingCampConstruction;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return getCombatUnitStatsForScienceLevel('flying', completedLevel);
 }
 
 export function getSpecialFieldResearchDeathChanceReduction(

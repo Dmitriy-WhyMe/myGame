@@ -1,0 +1,1900 @@
+{
+  "projectName": "myGame",
+  "projectDescription": "Браузерная стратегия с React/Vite frontend и TypeScript Express/WebSocket backend для игровых механик, ресурсов, зданий, науки, миссий и карты.",
+  "languages": [
+    "asset",
+    "html",
+    "javascript",
+    "json",
+    "log",
+    "markdown",
+    "stylesheet",
+    "text",
+    "tsx",
+    "typescript",
+    "unknown"
+  ],
+  "frameworks": [
+    "React",
+    "Vite",
+    "Zustand",
+    "Express",
+    "WebSocket"
+  ],
+  "files": [
+    {
+      "path": ".gitattributes",
+      "language": "unknown",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": ".gitignore",
+      "language": "unknown",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "API.txt",
+      "language": "text",
+      "sizeLines": 38,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/.gitignore",
+      "language": "unknown",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/.prettierignore",
+      "language": "unknown",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/.prettierrc",
+      "language": "unknown",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/Описание.txt",
+      "language": "text",
+      "sizeLines": 48,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/bagList.txt",
+      "language": "text",
+      "sizeLines": 12,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/eslint.config.js",
+      "language": "javascript",
+      "sizeLines": 30,
+      "fileCategory": "config"
+    },
+    {
+      "path": "frontend/Game mechanics description/Buildings.txt",
+      "language": "text",
+      "sizeLines": 151,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/Game mechanics description/Chats.txt",
+      "language": "text",
+      "sizeLines": 10,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/Game mechanics description/Generators.txt",
+      "language": "text",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/Game mechanics description/Global components.txt",
+      "language": "text",
+      "sizeLines": 46,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/Game mechanics description/Resources.txt",
+      "language": "text",
+      "sizeLines": 53,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/Game mechanics description/scienceTodo.txt",
+      "language": "text",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/Game mechanics description/Spies.txt",
+      "language": "text",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/index.html",
+      "language": "html",
+      "sizeLines": 14,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "language": "json",
+      "sizeLines": 4100,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/package.json",
+      "language": "json",
+      "sizeLines": 40,
+      "fileCategory": "config"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Combat/Лагерь-носильщиков-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Золотая лавка-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Золотая лавка-1-Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Каменоломня-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Каменоломня-1-Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Лаборатория-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Лаборатория-1-Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Лесопилка-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Extraction/Лесопилка-1-Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Main/Главное здание - 1 Уровень 1 Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Main/Главное здание - 2 Уровень 1 Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Main/Главное здание - 3 Уровень 1 Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Main/Главное здание - 4 Уровень 1 Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Main/Главное здание - 5 Уровень 1 Раса.webp",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Municipal/Жилище-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Municipal/Склад-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Special/Исследователи-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/buildings/Special/Шпионы-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-Black.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-Bold.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-ExtraBold.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-ExtraLight.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-Light.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-Medium.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-Regular.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-SemiBold.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/fonts/Roboto-Thin.ttf",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/react.svg",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/units/Исследователь-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/units/Носильщик-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/assets/units/Шпион-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/public/vite.svg",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/README.md",
+      "language": "markdown",
+      "sizeLines": 55,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/releases.txt",
+      "language": "text",
+      "sizeLines": 181,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/src/App.tsx",
+      "language": "tsx",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/assets/buildings/Extraction/Лесопилка-1-Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/buildings/Main/Главное здание - 1 Раса.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/decor/gold.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/decor/ore.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/decor/storage.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/decor/wood.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-1.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-2.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-3.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-4.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-5.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-6.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/header/decor-7.png",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/assets/react.svg",
+      "language": "asset",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "frontend/src/components/generators/cells/GeneratorCenterCells/GeneratorCenterCells.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 59,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/generators/cells/GeneratorCenterCells/GeneratorCenterCells.tsx",
+      "language": "tsx",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/generators/cells/GeneratorTownshipsCells/GeneratorTownshipsCells.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 48,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/generators/cells/GeneratorTownshipsCells/GeneratorTownshipsCells.tsx",
+      "language": "tsx",
+      "sizeLines": 98,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/layout/AdvancedLayout.tsx",
+      "language": "tsx",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/layout/footer/Footer.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 45,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/layout/footer/Footer.tsx",
+      "language": "tsx",
+      "sizeLines": 91,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/layout/FullScreenLayout.tsx",
+      "language": "tsx",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/layout/header/Header.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 315,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/layout/header/Header.tsx",
+      "language": "tsx",
+      "sizeLines": 164,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/layout/MainLayout.tsx",
+      "language": "tsx",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/layout/note.md",
+      "language": "markdown",
+      "sizeLines": 3,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/src/components/modals/BuildingEnter/BuildingEnterModal.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 87,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/modals/BuildingEnter/BuildingEnterModal.tsx",
+      "language": "tsx",
+      "sizeLines": 328,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/BuildingEnter/UnitOrder.tsx",
+      "language": "tsx",
+      "sizeLines": 219,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/Construction/Construction.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 83,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/modals/Construction/Construction.tsx",
+      "language": "tsx",
+      "sizeLines": 347,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/Improvements/Improvements.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 47,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/modals/Improvements/Improvements.tsx",
+      "language": "tsx",
+      "sizeLines": 594,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/MissionFormation/MissionFormation.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 129,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/modals/MissionFormation/MissionFormation.tsx",
+      "language": "tsx",
+      "sizeLines": 221,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/Missions/Missions.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 67,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/modals/Missions/Missions.tsx",
+      "language": "tsx",
+      "sizeLines": 174,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/ScienceTree/ScienceTree.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 394,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/modals/ScienceTree/ScienceTree.tsx",
+      "language": "tsx",
+      "sizeLines": 301,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/SpyMissionFormation/SpyMissionFormation.tsx",
+      "language": "tsx",
+      "sizeLines": 318,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/modals/SpyMissionFormation/SpyMissionReport.tsx",
+      "language": "tsx",
+      "sizeLines": 128,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/pages/globalMap/CellWithSettlement/CellWithSettlement.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 36,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/pages/globalMap/CellWithSettlement/CellWithSettlement.tsx",
+      "language": "tsx",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/pages/globalMap/globalMap.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 76,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/pages/globalMap/globalMap.tsx",
+      "language": "tsx",
+      "sizeLines": 275,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/pages/home/MainScreen/MainScreen.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 12,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/pages/home/MainScreen/MainScreen.tsx",
+      "language": "tsx",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/pages/mapGenerator/MapGenerator.tsx",
+      "language": "tsx",
+      "sizeLines": 492,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/shared/CentralBuilding/CentralBuilding.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 67,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/shared/CentralBuilding/CentralBuilding.tsx",
+      "language": "tsx",
+      "sizeLines": 114,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/shared/note.md",
+      "language": "markdown",
+      "sizeLines": 4,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/src/components/shared/RhombusCell/RhombusCell.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 101,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/shared/RhombusCell/RhombusCell.tsx",
+      "language": "tsx",
+      "sizeLines": 225,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/button/Button.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 17,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/ui/button/Button.tsx",
+      "language": "tsx",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenu.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 33,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenu.tsx",
+      "language": "tsx",
+      "sizeLines": 130,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingEnter/BuildingEnter.tsx",
+      "language": "tsx",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingImprovements.tsx",
+      "language": "tsx",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingRemove.tsx",
+      "language": "tsx",
+      "sizeLines": 83,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/CancelConstruction.tsx",
+      "language": "tsx",
+      "sizeLines": 88,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/RemoveFromQueue.tsx",
+      "language": "tsx",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/Modal/Modal.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 89,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/ui/Modal/Modal.tsx",
+      "language": "tsx",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/components/ui/note.md",
+      "language": "markdown",
+      "sizeLines": 4,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "frontend/src/components/ui/Tooltip/Tooltip.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 25,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/components/ui/Tooltip/Tooltip.tsx",
+      "language": "tsx",
+      "sizeLines": 273,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/constants/ConstGeneratorCenterCells.ts",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/helpers/translateResource.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/hooks/useConstructionQueueStatus.ts",
+      "language": "typescript",
+      "sizeLines": 113,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/hooks/useEventListener.ts",
+      "language": "typescript",
+      "sizeLines": 93,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/hooks/useOnClickOutside.ts",
+      "language": "typescript",
+      "sizeLines": 42,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/hooks/useTabs.ts",
+      "language": "typescript",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/InitializingDataForNewGame.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/lib/db.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "language": "tsx",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/pages/StartPage/StartPage.module.sass",
+      "language": "stylesheet",
+      "sizeLines": 18,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/pages/StartPage/StartPage.tsx",
+      "language": "tsx",
+      "sizeLines": 144,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/router/AuthLayout.tsx",
+      "language": "tsx",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/router/GuestLayout.tsx",
+      "language": "tsx",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/SASS/blocks/_fonts.sass",
+      "language": "stylesheet",
+      "sizeLines": 12,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/SASS/blocks/_general.sass",
+      "language": "stylesheet",
+      "sizeLines": 25,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/SASS/blocks/_reset.sass",
+      "language": "stylesheet",
+      "sizeLines": 73,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/SASS/blocks/_vars.sass",
+      "language": "stylesheet",
+      "sizeLines": 34,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/SASS/style.sass",
+      "language": "stylesheet",
+      "sizeLines": 6,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "frontend/src/services/wsService.ts",
+      "language": "typescript",
+      "sizeLines": 185,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/stores.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useAuthStore.ts",
+      "language": "typescript",
+      "sizeLines": 292,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useBuildingsStore.ts",
+      "language": "typescript",
+      "sizeLines": 656,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useCircularMenuStore.ts",
+      "language": "typescript",
+      "sizeLines": 152,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useMapStore.ts",
+      "language": "typescript",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useMissionsStore.ts",
+      "language": "typescript",
+      "sizeLines": 299,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useModalStore.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/usePeopleStore.ts",
+      "language": "typescript",
+      "sizeLines": 292,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useQueueConstructionImprovementsStore.ts",
+      "language": "typescript",
+      "sizeLines": 183,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useResourcesStore.ts",
+      "language": "typescript",
+      "sizeLines": 573,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useScienceStore.ts",
+      "language": "typescript",
+      "sizeLines": 289,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useSettingsStore.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/store/useSpyViewStore.ts",
+      "language": "typescript",
+      "sizeLines": 70,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/types/GlobalTypes.ts",
+      "language": "typescript",
+      "sizeLines": 184,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/types/PlayerProfileTypes.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/types/ResourceTypes.ts",
+      "language": "typescript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/types/ScienceTypes.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/src/vite-env.d.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "frontend/tsconfig.app.json",
+      "language": "json",
+      "sizeLines": 31,
+      "fileCategory": "config"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "language": "json",
+      "sizeLines": 8,
+      "fileCategory": "config"
+    },
+    {
+      "path": "frontend/tsconfig.node.json",
+      "language": "json",
+      "sizeLines": 29,
+      "fileCategory": "config"
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/data/users.json",
+      "language": "json",
+      "sizeLines": 10,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/package-lock.json",
+      "language": "json",
+      "sizeLines": 2002,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/package.json",
+      "language": "json",
+      "sizeLines": 45,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/server-dev.err.log",
+      "language": "log",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/server-dev.out.log",
+      "language": "log",
+      "sizeLines": 0,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/src/api/controllers/AuthController.ts",
+      "language": "typescript",
+      "sizeLines": 399,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/api/controllers/GameController.ts",
+      "language": "typescript",
+      "sizeLines": 665,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/api/controllers/ProfileController.ts",
+      "language": "typescript",
+      "sizeLines": 162,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/app.ts",
+      "language": "typescript",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/config/construction/construction.overrides.json",
+      "language": "json",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/construction/defaults.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/construction/index.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/construction/loader.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/construction/schema.ts",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/missions/defaults.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/missions/index.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/missions/loader.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/missions/missions.overrides.json",
+      "language": "json",
+      "sizeLines": 2,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/missions/schema.ts",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/researchers/defaults.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/researchers/index.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/researchers/loader.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/researchers/researchers.overrides.json",
+      "language": "json",
+      "sizeLines": 2,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/researchers/schema.ts",
+      "language": "typescript",
+      "sizeLines": 54,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/resource/default.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/resource/index.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/resource/loader.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/resource/resource.overrides.json",
+      "language": "json",
+      "sizeLines": 31,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/resource/shema.ts",
+      "language": "typescript",
+      "sizeLines": 173,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/science/defaults.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/science/effects.ts",
+      "language": "typescript",
+      "sizeLines": 283,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/config/science/index.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "game-server/src/core/BuildingManager.ts",
+      "language": "typescript",
+      "sizeLines": 1579,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/core/PopulationManager.ts",
+      "language": "typescript",
+      "sizeLines": 331,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/core/ResourceManager.ts",
+      "language": "typescript",
+      "sizeLines": 345,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/core/ScienceManager.ts",
+      "language": "typescript",
+      "sizeLines": 319,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/data/buildings.ts",
+      "language": "typescript",
+      "sizeLines": 493,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/data/map_70x20.json",
+      "language": "json",
+      "sizeLines": 715411,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/src/data/profiles.json",
+      "language": "json",
+      "sizeLines": 3072,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/src/data/scienceTree.json",
+      "language": "json",
+      "sizeLines": 453,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/src/data/users.json",
+      "language": "json",
+      "sizeLines": 160,
+      "fileCategory": "data"
+    },
+    {
+      "path": "game-server/src/domain/missions.ts",
+      "language": "typescript",
+      "sizeLines": 150,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/domain/profile.ensure.ts",
+      "language": "typescript",
+      "sizeLines": 178,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/middleware/index.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/routes/auth.routes.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/routes/game.routes.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/routes/health.routes.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/routes/index.ts",
+      "language": "typescript",
+      "sizeLines": 53,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/routes/map.routes.ts",
+      "language": "typescript",
+      "sizeLines": 205,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/routes/profile.routes.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/server.ts",
+      "language": "typescript",
+      "sizeLines": 42,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/services/BuildingService.ts",
+      "language": "typescript",
+      "sizeLines": 603,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/services/GameService.ts",
+      "language": "typescript",
+      "sizeLines": 522,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/services/MapService.ts",
+      "language": "typescript",
+      "sizeLines": 206,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/services/ProfileService.ts",
+      "language": "typescript",
+      "sizeLines": 500,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/services/ResourceService.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/storage/profiles.store.ts",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/storage/users.store.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/types/buildings.types.ts",
+      "language": "typescript",
+      "sizeLines": 184,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/types/missions.types.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/types/playerProfile.types.ts",
+      "language": "typescript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/types/resources.types.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/types/science.types.ts",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/ws/index.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/src/ws/protocol.ts",
+      "language": "typescript",
+      "sizeLines": 235,
+      "fileCategory": "code"
+    },
+    {
+      "path": "game-server/tsconfig.json",
+      "language": "json",
+      "sizeLines": 19,
+      "fileCategory": "config"
+    },
+    {
+      "path": "Server-Sturcture.txt",
+      "language": "text",
+      "sizeLines": 66,
+      "fileCategory": "docs"
+    }
+  ],
+  "complexity": "complex",
+  "importMap": {
+    ".gitattributes": [],
+    ".gitignore": [],
+    "API.txt": [],
+    "frontend/.gitignore": [],
+    "frontend/.prettierignore": [],
+    "frontend/.prettierrc": [],
+    "frontend/Описание.txt": [],
+    "frontend/bagList.txt": [],
+    "frontend/eslint.config.js": [],
+    "frontend/Game mechanics description/Buildings.txt": [],
+    "frontend/Game mechanics description/Chats.txt": [],
+    "frontend/Game mechanics description/Generators.txt": [],
+    "frontend/Game mechanics description/Global components.txt": [],
+    "frontend/Game mechanics description/Resources.txt": [],
+    "frontend/Game mechanics description/scienceTodo.txt": [],
+    "frontend/Game mechanics description/Spies.txt": [],
+    "frontend/index.html": [],
+    "frontend/package-lock.json": [],
+    "frontend/package.json": [],
+    "frontend/public/assets/buildings/Combat/Лагерь-носильщиков-1-Раса.png": [],
+    "frontend/public/assets/buildings/Extraction/Золотая лавка-1-Раса.png": [],
+    "frontend/public/assets/buildings/Extraction/Золотая лавка-1-Раса.webp": [],
+    "frontend/public/assets/buildings/Extraction/Каменоломня-1-Раса.png": [],
+    "frontend/public/assets/buildings/Extraction/Каменоломня-1-Раса.webp": [],
+    "frontend/public/assets/buildings/Extraction/Лаборатория-1-Раса.png": [],
+    "frontend/public/assets/buildings/Extraction/Лаборатория-1-Раса.webp": [],
+    "frontend/public/assets/buildings/Extraction/Лесопилка-1-Раса.png": [],
+    "frontend/public/assets/buildings/Extraction/Лесопилка-1-Раса.webp": [],
+    "frontend/public/assets/buildings/Main/Главное здание - 1 Уровень 1 Раса.webp": [],
+    "frontend/public/assets/buildings/Main/Главное здание - 2 Уровень 1 Раса.webp": [],
+    "frontend/public/assets/buildings/Main/Главное здание - 3 Уровень 1 Раса.webp": [],
+    "frontend/public/assets/buildings/Main/Главное здание - 4 Уровень 1 Раса.webp": [],
+    "frontend/public/assets/buildings/Main/Главное здание - 5 Уровень 1 Раса.webp": [],
+    "frontend/public/assets/buildings/Municipal/Жилище-1-Раса.png": [],
+    "frontend/public/assets/buildings/Municipal/Склад-1-Раса.png": [],
+    "frontend/public/assets/buildings/Special/Исследователи-1-Раса.png": [],
+    "frontend/public/assets/buildings/Special/Шпионы-1-Раса.png": [],
+    "frontend/public/assets/fonts/Roboto-Black.ttf": [],
+    "frontend/public/assets/fonts/Roboto-Bold.ttf": [],
+    "frontend/public/assets/fonts/Roboto-ExtraBold.ttf": [],
+    "frontend/public/assets/fonts/Roboto-ExtraLight.ttf": [],
+    "frontend/public/assets/fonts/Roboto-Light.ttf": [],
+    "frontend/public/assets/fonts/Roboto-Medium.ttf": [],
+    "frontend/public/assets/fonts/Roboto-Regular.ttf": [],
+    "frontend/public/assets/fonts/Roboto-SemiBold.ttf": [],
+    "frontend/public/assets/fonts/Roboto-Thin.ttf": [],
+    "frontend/public/assets/react.svg": [],
+    "frontend/public/assets/units/Исследователь-1-Раса.png": [],
+    "frontend/public/assets/units/Носильщик-1-Раса.png": [],
+    "frontend/public/assets/units/Шпион-1-Раса.png": [],
+    "frontend/public/vite.svg": [],
+    "frontend/README.md": [],
+    "frontend/releases.txt": [],
+    "frontend/src/App.tsx": [
+      "file:frontend/src/components/layout/MainLayout.tsx",
+      "file:frontend/src/components/pages/home/MainScreen/MainScreen.tsx",
+      "file:frontend/src/store/useAuthStore.ts"
+    ],
+    "frontend/src/assets/buildings/Extraction/Лесопилка-1-Раса.png": [],
+    "frontend/src/assets/buildings/Main/Главное здание - 1 Раса.png": [],
+    "frontend/src/assets/decor/gold.png": [],
+    "frontend/src/assets/decor/ore.png": [],
+    "frontend/src/assets/decor/storage.png": [],
+    "frontend/src/assets/decor/wood.png": [],
+    "frontend/src/assets/header/decor-1.png": [],
+    "frontend/src/assets/header/decor-2.png": [],
+    "frontend/src/assets/header/decor-3.png": [],
+    "frontend/src/assets/header/decor-4.png": [],
+    "frontend/src/assets/header/decor-5.png": [],
+    "frontend/src/assets/header/decor-6.png": [],
+    "frontend/src/assets/header/decor-7.png": [],
+    "frontend/src/assets/react.svg": [],
+    "frontend/src/components/generators/cells/GeneratorCenterCells/GeneratorCenterCells.module.sass": [],
+    "frontend/src/components/generators/cells/GeneratorCenterCells/GeneratorCenterCells.tsx": [
+      "file:frontend/src/components/generators/cells/GeneratorCenterCells/GeneratorCenterCells.module.sass"
+    ],
+    "frontend/src/components/generators/cells/GeneratorTownshipsCells/GeneratorTownshipsCells.module.sass": [],
+    "frontend/src/components/generators/cells/GeneratorTownshipsCells/GeneratorTownshipsCells.tsx": [
+      "file:frontend/src/components/generators/cells/GeneratorTownshipsCells/GeneratorTownshipsCells.module.sass"
+    ],
+    "frontend/src/components/layout/AdvancedLayout.tsx": [
+      "file:frontend/src/components/layout/footer/Footer.tsx",
+      "file:frontend/src/components/layout/header/Header.tsx"
+    ],
+    "frontend/src/components/layout/footer/Footer.module.sass": [],
+    "frontend/src/components/layout/footer/Footer.tsx": [
+      "file:frontend/src/components/layout/footer/Footer.module.sass"
+    ],
+    "frontend/src/components/layout/FullScreenLayout.tsx": [
+      "file:frontend/src/components/layout/MainLayout.tsx"
+    ],
+    "frontend/src/components/layout/header/Header.module.sass": [],
+    "frontend/src/components/layout/header/Header.tsx": [
+      "file:frontend/src/components/layout/header/Header.module.sass"
+    ],
+    "frontend/src/components/layout/MainLayout.tsx": [
+      "file:frontend/src/components/layout/FullScreenLayout.tsx",
+      "file:frontend/src/components/layout/AdvancedLayout.tsx"
+    ],
+    "frontend/src/components/layout/note.md": [],
+    "frontend/src/components/modals/BuildingEnter/BuildingEnterModal.module.sass": [],
+    "frontend/src/components/modals/BuildingEnter/BuildingEnterModal.tsx": [
+      "file:frontend/src/components/modals/BuildingEnter/UnitOrder.tsx",
+      "file:frontend/src/components/modals/BuildingEnter/BuildingEnterModal.module.sass"
+    ],
+    "frontend/src/components/modals/BuildingEnter/UnitOrder.tsx": [
+      "file:frontend/src/components/modals/BuildingEnter/BuildingEnterModal.module.sass"
+    ],
+    "frontend/src/components/modals/Construction/Construction.module.sass": [],
+    "frontend/src/components/modals/Construction/Construction.tsx": [
+      "file:frontend/src/components/modals/Construction/Construction.module.sass"
+    ],
+    "frontend/src/components/modals/Improvements/Improvements.module.sass": [],
+    "frontend/src/components/modals/Improvements/Improvements.tsx": [
+      "file:frontend/src/components/modals/Improvements/Improvements.module.sass"
+    ],
+    "frontend/src/components/modals/MissionFormation/MissionFormation.module.sass": [],
+    "frontend/src/components/modals/MissionFormation/MissionFormation.tsx": [
+      "file:frontend/src/components/modals/MissionFormation/MissionFormation.module.sass"
+    ],
+    "frontend/src/components/modals/Missions/Missions.module.sass": [],
+    "frontend/src/components/modals/Missions/Missions.tsx": [
+      "file:frontend/src/components/modals/Missions/Missions.module.sass"
+    ],
+    "frontend/src/components/modals/ScienceTree/ScienceTree.module.sass": [],
+    "frontend/src/components/modals/ScienceTree/ScienceTree.tsx": [
+      "file:frontend/src/components/modals/ScienceTree/ScienceTree.module.sass"
+    ],
+    "frontend/src/components/modals/SpyMissionFormation/SpyMissionFormation.tsx": [
+      "file:frontend/src/components/modals/SpyMissionFormation/SpyMissionReport.tsx"
+    ],
+    "frontend/src/components/modals/SpyMissionFormation/SpyMissionReport.tsx": [],
+    "frontend/src/components/pages/globalMap/CellWithSettlement/CellWithSettlement.module.sass": [],
+    "frontend/src/components/pages/globalMap/CellWithSettlement/CellWithSettlement.tsx": [
+      "file:frontend/src/components/pages/globalMap/CellWithSettlement/CellWithSettlement.module.sass"
+    ],
+    "frontend/src/components/pages/globalMap/globalMap.module.sass": [],
+    "frontend/src/components/pages/globalMap/globalMap.tsx": [
+      "file:frontend/src/components/pages/globalMap/CellWithSettlement/CellWithSettlement.tsx",
+      "file:frontend/src/components/pages/globalMap/globalMap.module.sass"
+    ],
+    "frontend/src/components/pages/home/MainScreen/MainScreen.module.sass": [],
+    "frontend/src/components/pages/home/MainScreen/MainScreen.tsx": [
+      "file:frontend/src/components/pages/home/MainScreen/MainScreen.module.sass"
+    ],
+    "frontend/src/components/pages/mapGenerator/MapGenerator.tsx": [],
+    "frontend/src/components/shared/CentralBuilding/CentralBuilding.module.sass": [],
+    "frontend/src/components/shared/CentralBuilding/CentralBuilding.tsx": [
+      "file:frontend/src/components/shared/CentralBuilding/CentralBuilding.module.sass"
+    ],
+    "frontend/src/components/shared/note.md": [],
+    "frontend/src/components/shared/RhombusCell/RhombusCell.module.sass": [],
+    "frontend/src/components/shared/RhombusCell/RhombusCell.tsx": [
+      "file:frontend/src/components/shared/RhombusCell/RhombusCell.module.sass"
+    ],
+    "frontend/src/components/ui/button/Button.module.sass": [],
+    "frontend/src/components/ui/button/Button.tsx": [
+      "file:frontend/src/components/ui/button/Button.module.sass"
+    ],
+    "frontend/src/components/ui/CircularMenu/CircularMenu.module.sass": [],
+    "frontend/src/components/ui/CircularMenu/CircularMenu.tsx": [
+      "file:frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingRemove.tsx",
+      "file:frontend/src/components/ui/CircularMenu/CircularMenu.module.sass",
+      "file:frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingImprovements.tsx",
+      "file:frontend/src/components/ui/CircularMenu/CircularMenuHelpers/CancelConstruction.tsx",
+      "file:frontend/src/components/ui/CircularMenu/CircularMenuHelpers/RemoveFromQueue.tsx",
+      "file:frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingEnter/BuildingEnter.tsx"
+    ],
+    "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingEnter/BuildingEnter.tsx": [],
+    "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingImprovements.tsx": [],
+    "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/BuildingRemove.tsx": [],
+    "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/CancelConstruction.tsx": [],
+    "frontend/src/components/ui/CircularMenu/CircularMenuHelpers/RemoveFromQueue.tsx": [],
+    "frontend/src/components/ui/Modal/Modal.module.sass": [],
+    "frontend/src/components/ui/Modal/Modal.tsx": [
+      "file:frontend/src/components/ui/Modal/Modal.module.sass"
+    ],
+    "frontend/src/components/ui/note.md": [],
+    "frontend/src/components/ui/Tooltip/Tooltip.module.sass": [],
+    "frontend/src/components/ui/Tooltip/Tooltip.tsx": [
+      "file:frontend/src/components/ui/Tooltip/Tooltip.module.sass"
+    ],
+    "frontend/src/constants/ConstGeneratorCenterCells.ts": [],
+    "frontend/src/helpers/translateResource.ts": [],
+    "frontend/src/hooks/useConstructionQueueStatus.ts": [],
+    "frontend/src/hooks/useEventListener.ts": [],
+    "frontend/src/hooks/useOnClickOutside.ts": [
+      "file:frontend/src/hooks/useEventListener.ts"
+    ],
+    "frontend/src/hooks/useTabs.ts": [],
+    "frontend/src/InitializingDataForNewGame.ts": [
+      "file:frontend/src/types/GlobalTypes.ts"
+    ],
+    "frontend/src/lib/db.ts": [],
+    "frontend/src/main.tsx": [
+      "file:frontend/src/pages/StartPage/StartPage.tsx",
+      "file:frontend/src/App.tsx",
+      "file:frontend/src/router/AuthLayout.tsx",
+      "file:frontend/src/router/GuestLayout.tsx",
+      "file:frontend/src/components/pages/mapGenerator/MapGenerator.tsx",
+      "file:frontend/src/components/pages/globalMap/globalMap.tsx"
+    ],
+    "frontend/src/pages/StartPage/StartPage.module.sass": [],
+    "frontend/src/pages/StartPage/StartPage.tsx": [
+      "file:frontend/src/pages/StartPage/StartPage.module.sass"
+    ],
+    "frontend/src/router/AuthLayout.tsx": [],
+    "frontend/src/router/GuestLayout.tsx": [],
+    "frontend/src/SASS/blocks/_fonts.sass": [],
+    "frontend/src/SASS/blocks/_general.sass": [],
+    "frontend/src/SASS/blocks/_reset.sass": [],
+    "frontend/src/SASS/blocks/_vars.sass": [],
+    "frontend/src/SASS/style.sass": [],
+    "frontend/src/services/wsService.ts": [],
+    "frontend/src/store/stores.ts": [
+      "file:frontend/src/store/useAuthStore.ts",
+      "file:frontend/src/store/useCircularMenuStore.ts",
+      "file:frontend/src/store/useModalStore.ts",
+      "file:frontend/src/store/useResourcesStore.ts",
+      "file:frontend/src/store/useSettingsStore.ts",
+      "file:frontend/src/store/useQueueConstructionImprovementsStore.ts",
+      "file:frontend/src/store/useBuildingsStore.ts",
+      "file:frontend/src/store/usePeopleStore.ts",
+      "file:frontend/src/store/useMissionsStore.ts",
+      "file:frontend/src/store/useScienceStore.ts",
+      "file:frontend/src/store/useSpyViewStore.ts",
+      "file:frontend/src/store/useMapStore.ts"
+    ],
+    "frontend/src/store/useAuthStore.ts": [],
+    "frontend/src/store/useBuildingsStore.ts": [
+      "file:frontend/src/store/useSpyViewStore.ts"
+    ],
+    "frontend/src/store/useCircularMenuStore.ts": [],
+    "frontend/src/store/useMapStore.ts": [],
+    "frontend/src/store/useMissionsStore.ts": [],
+    "frontend/src/store/useModalStore.ts": [],
+    "frontend/src/store/usePeopleStore.ts": [
+      "file:frontend/src/store/useSpyViewStore.ts"
+    ],
+    "frontend/src/store/useQueueConstructionImprovementsStore.ts": [],
+    "frontend/src/store/useResourcesStore.ts": [
+      "file:frontend/src/store/useSpyViewStore.ts"
+    ],
+    "frontend/src/store/useScienceStore.ts": [],
+    "frontend/src/store/useSettingsStore.ts": [],
+    "frontend/src/store/useSpyViewStore.ts": [
+      "file:frontend/src/store/usePeopleStore.ts"
+    ],
+    "frontend/src/types/GlobalTypes.ts": [
+      "file:frontend/src/types/ResourceTypes.ts"
+    ],
+    "frontend/src/types/PlayerProfileTypes.ts": [
+      "file:frontend/src/types/GlobalTypes.ts",
+      "file:frontend/src/types/ResourceTypes.ts"
+    ],
+    "frontend/src/types/ResourceTypes.ts": [],
+    "frontend/src/types/ScienceTypes.ts": [],
+    "frontend/src/vite-env.d.ts": [],
+    "frontend/tsconfig.app.json": [],
+    "frontend/tsconfig.json": [],
+    "frontend/tsconfig.node.json": [],
+    "frontend/vite.config.ts": [],
+    "game-server/data/users.json": [],
+    "game-server/package-lock.json": [],
+    "game-server/package.json": [],
+    "game-server/server-dev.err.log": [],
+    "game-server/server-dev.out.log": [],
+    "game-server/src/api/controllers/AuthController.ts": [
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/services/MapService.ts",
+      "file:game-server/src/types/playerProfile.types.ts",
+      "config:game-server/src/config/resource/loader.ts",
+      "file:game-server/src/domain/missions.ts"
+    ],
+    "game-server/src/api/controllers/GameController.ts": [
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/resources.types.ts"
+    ],
+    "game-server/src/api/controllers/ProfileController.ts": [
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/domain/missions.ts",
+      "file:game-server/src/storage/profiles.store.ts",
+      "file:game-server/src/types/playerProfile.types.ts"
+    ],
+    "game-server/src/app.ts": [
+      "file:game-server/src/middleware/index.ts",
+      "endpoint:game-server/src/routes/index.ts",
+      "file:game-server/src/ws/index.ts",
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/api/controllers/GameController.ts",
+      "file:game-server/src/api/controllers/AuthController.ts"
+    ],
+    "game-server/src/config/construction/construction.overrides.json": [],
+    "game-server/src/config/construction/defaults.ts": [
+      "config:game-server/src/config/construction/schema.ts"
+    ],
+    "game-server/src/config/construction/index.ts": [
+      "config:game-server/src/config/construction/schema.ts",
+      "config:game-server/src/config/construction/loader.ts"
+    ],
+    "game-server/src/config/construction/loader.ts": [
+      "config:game-server/src/config/construction/defaults.ts",
+      "config:game-server/src/config/construction/schema.ts"
+    ],
+    "game-server/src/config/construction/schema.ts": [],
+    "game-server/src/config/missions/defaults.ts": [
+      "config:game-server/src/config/missions/schema.ts"
+    ],
+    "game-server/src/config/missions/index.ts": [
+      "config:game-server/src/config/missions/schema.ts",
+      "config:game-server/src/config/missions/loader.ts"
+    ],
+    "game-server/src/config/missions/loader.ts": [
+      "config:game-server/src/config/missions/defaults.ts",
+      "config:game-server/src/config/missions/schema.ts"
+    ],
+    "game-server/src/config/missions/missions.overrides.json": [],
+    "game-server/src/config/missions/schema.ts": [],
+    "game-server/src/config/researchers/defaults.ts": [
+      "config:game-server/src/config/researchers/schema.ts"
+    ],
+    "game-server/src/config/researchers/index.ts": [
+      "config:game-server/src/config/researchers/schema.ts",
+      "config:game-server/src/config/researchers/loader.ts"
+    ],
+    "game-server/src/config/researchers/loader.ts": [
+      "config:game-server/src/config/researchers/defaults.ts",
+      "config:game-server/src/config/researchers/schema.ts"
+    ],
+    "game-server/src/config/researchers/researchers.overrides.json": [],
+    "game-server/src/config/researchers/schema.ts": [],
+    "game-server/src/config/resource/default.ts": [
+      "config:game-server/src/config/resource/shema.ts"
+    ],
+    "game-server/src/config/resource/index.ts": [
+      "config:game-server/src/config/resource/loader.ts",
+      "config:game-server/src/config/resource/shema.ts"
+    ],
+    "game-server/src/config/resource/loader.ts": [
+      "config:game-server/src/config/resource/default.ts",
+      "config:game-server/src/config/resource/shema.ts"
+    ],
+    "game-server/src/config/resource/resource.overrides.json": [],
+    "game-server/src/config/resource/shema.ts": [],
+    "game-server/src/config/science/defaults.ts": [],
+    "game-server/src/config/science/effects.ts": [
+      "file:game-server/src/types/resources.types.ts"
+    ],
+    "game-server/src/config/science/index.ts": [
+      "config:game-server/src/config/science/defaults.ts",
+      "config:game-server/src/config/science/effects.ts"
+    ],
+    "game-server/src/core/BuildingManager.ts": [
+      "config:game-server/src/config/construction/loader.ts",
+      "config:game-server/src/config/researchers/loader.ts",
+      "config:game-server/src/config/science/index.ts",
+      "file:game-server/src/data/buildings.ts",
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/resources.types.ts"
+    ],
+    "game-server/src/core/PopulationManager.ts": [
+      "config:game-server/src/config/resource/loader.ts",
+      "file:game-server/src/types/buildings.types.ts"
+    ],
+    "game-server/src/core/ResourceManager.ts": [
+      "config:game-server/src/config/resource/loader.ts",
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/resources.types.ts"
+    ],
+    "game-server/src/core/ScienceManager.ts": [
+      "config:game-server/src/config/science/index.ts",
+      "file:game-server/src/types/science.types.ts"
+    ],
+    "game-server/src/data/buildings.ts": [
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/resources.types.ts"
+    ],
+    "game-server/src/data/map_70x20.json": [],
+    "game-server/src/data/profiles.json": [],
+    "game-server/src/data/scienceTree.json": [],
+    "game-server/src/data/users.json": [],
+    "game-server/src/domain/missions.ts": [
+      "config:game-server/src/config/missions/loader.ts",
+      "file:game-server/src/types/missions.types.ts",
+      "file:game-server/src/types/playerProfile.types.ts"
+    ],
+    "game-server/src/domain/profile.ensure.ts": [
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/services/MapService.ts",
+      "file:game-server/src/types/playerProfile.types.ts",
+      "config:game-server/src/config/resource/loader.ts",
+      "file:game-server/src/domain/missions.ts",
+      "file:game-server/src/storage/users.store.ts",
+      "file:game-server/src/storage/profiles.store.ts"
+    ],
+    "game-server/src/middleware/index.ts": [],
+    "game-server/src/routes/auth.routes.ts": [
+      "file:game-server/src/api/controllers/AuthController.ts"
+    ],
+    "game-server/src/routes/game.routes.ts": [
+      "file:game-server/src/api/controllers/GameController.ts"
+    ],
+    "game-server/src/routes/health.routes.ts": [],
+    "game-server/src/routes/index.ts": [
+      "endpoint:game-server/src/routes/game.routes.ts",
+      "endpoint:game-server/src/routes/auth.routes.ts",
+      "endpoint:game-server/src/routes/health.routes.ts",
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/api/controllers/GameController.ts",
+      "file:game-server/src/api/controllers/AuthController.ts",
+      "endpoint:game-server/src/routes/map.routes.ts",
+      "file:game-server/src/api/controllers/ProfileController.ts",
+      "endpoint:game-server/src/routes/profile.routes.ts"
+    ],
+    "game-server/src/routes/map.routes.ts": [
+      "file:game-server/src/types/playerProfile.types.ts"
+    ],
+    "game-server/src/routes/profile.routes.ts": [
+      "file:game-server/src/api/controllers/ProfileController.ts"
+    ],
+    "game-server/src/server.ts": [
+      "file:game-server/src/app.ts"
+    ],
+    "game-server/src/services/BuildingService.ts": [
+      "file:game-server/src/types/buildings.types.ts",
+      "config:game-server/src/config/researchers/loader.ts",
+      "config:game-server/src/config/science/index.ts",
+      "file:game-server/src/types/resources.types.ts",
+      "file:game-server/src/services/ProfileService.ts"
+    ],
+    "game-server/src/services/GameService.ts": [
+      "file:game-server/src/services/ProfileService.ts",
+      "file:game-server/src/services/BuildingService.ts",
+      "file:game-server/src/services/ResourceService.ts",
+      "file:game-server/src/types/playerProfile.types.ts",
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/resources.types.ts",
+      "file:game-server/src/core/BuildingManager.ts",
+      "file:game-server/src/core/ResourceManager.ts",
+      "file:game-server/src/domain/missions.ts",
+      "file:game-server/src/storage/profiles.store.ts",
+      "file:game-server/src/types/missions.types.ts",
+      "config:game-server/src/config/science/index.ts"
+    ],
+    "game-server/src/services/MapService.ts": [
+      "file:game-server/src/types/playerProfile.types.ts"
+    ],
+    "game-server/src/services/ProfileService.ts": [
+      "file:game-server/src/core/BuildingManager.ts",
+      "file:game-server/src/core/PopulationManager.ts",
+      "file:game-server/src/core/ResourceManager.ts",
+      "file:game-server/src/core/ScienceManager.ts",
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/playerProfile.types.ts",
+      "file:game-server/src/data/buildings.ts",
+      "config:game-server/src/config/construction/loader.ts",
+      "config:game-server/src/config/science/index.ts",
+      "file:game-server/src/domain/missions.ts",
+      "file:game-server/src/storage/profiles.store.ts"
+    ],
+    "game-server/src/services/ResourceService.ts": [
+      "file:game-server/src/types/resources.types.ts",
+      "file:game-server/src/services/ProfileService.ts",
+      "file:game-server/src/core/ResourceManager.ts"
+    ],
+    "game-server/src/storage/profiles.store.ts": [
+      "file:game-server/src/types/playerProfile.types.ts"
+    ],
+    "game-server/src/storage/users.store.ts": [
+      "file:game-server/src/types/playerProfile.types.ts"
+    ],
+    "game-server/src/types/buildings.types.ts": [
+      "file:game-server/src/types/resources.types.ts"
+    ],
+    "game-server/src/types/missions.types.ts": [],
+    "game-server/src/types/playerProfile.types.ts": [
+      "file:game-server/src/core/PopulationManager.ts",
+      "file:game-server/src/types/buildings.types.ts",
+      "file:game-server/src/types/missions.types.ts",
+      "file:game-server/src/types/resources.types.ts",
+      "file:game-server/src/types/science.types.ts"
+    ],
+    "game-server/src/types/resources.types.ts": [],
+    "game-server/src/types/science.types.ts": [],
+    "game-server/src/ws/index.ts": [
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/domain/profile.ensure.ts",
+      "file:game-server/src/ws/protocol.ts"
+    ],
+    "game-server/src/ws/protocol.ts": [
+      "file:game-server/src/services/GameService.ts",
+      "file:game-server/src/ws/index.ts"
+    ],
+    "game-server/tsconfig.json": [],
+    "Server-Sturcture.txt": []
+  },
+  "filteredByIgnore": 0
+}

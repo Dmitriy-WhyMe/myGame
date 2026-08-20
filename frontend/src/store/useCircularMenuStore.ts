@@ -2,6 +2,7 @@ import {
   BuildingLevel,
   BuildingLocation,
   IResearcher,
+  ICombatUnits,
   IShadowGuard,
   ISpy,
   TypeBuilding,
@@ -27,6 +28,7 @@ export interface ICircularMenuContent {
   researchersBuilding?: IResearcher;
   spiesBuilding?: ISpy;
   shadowGuardsBuilding?: IShadowGuard;
+  combatUnitsBuilding?: ICombatUnits;
   isEmptyMapCell?: boolean;
   isEnemyMapCell?: boolean;
   targetProfileId?: number;
@@ -60,6 +62,7 @@ interface ICircularMenuStore {
     researchersBuilding?: IResearcher,
     spiesBuilding?: ISpy,
     shadowGuardsBuilding?: IShadowGuard,
+    combatUnitsBuilding?: ICombatUnits,
     isEmptyMapCell?: boolean,
     isEnemyMapCell?: boolean,
     targetProfileId?: number,
@@ -95,6 +98,7 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     researchersBuilding?: IResearcher,
     spiesBuilding?: ISpy,
     shadowGuardsBuilding?: IShadowGuard,
+    combatUnitsBuilding?: ICombatUnits,
     isEmptyMapCell?: boolean,
     isEnemyMapCell?: boolean,
     targetProfileId?: number,
@@ -124,6 +128,7 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
         researchersBuilding,
         spiesBuilding,
         shadowGuardsBuilding,
+        combatUnitsBuilding,
         isEmptyMapCell,
         isEnemyMapCell,
         targetProfileId,

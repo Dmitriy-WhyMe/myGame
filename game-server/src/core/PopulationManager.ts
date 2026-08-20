@@ -3,6 +3,7 @@ import {
 	ExtractionBuilding,
 	MunicipalBuilding,
 	SpecialBuilding,
+	CombatBuilding,
 	MainBuilding,
 	PlayerBuilding,
 	BuildingType,
@@ -24,6 +25,7 @@ type BuildingTemplate =
 	| ExtractionBuilding
 	| MunicipalBuilding
 	| SpecialBuilding
+	| CombatBuilding
 	| MainBuilding;
 
 export class PopulationManager {

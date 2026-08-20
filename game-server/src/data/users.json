@@ -155,6 +155,18 @@
       "login": "dom2",
       "password": "dom2",
       "race": "Knights"
+    },
+    {
+      "id": 27,
+      "login": "domik1",
+      "password": "domik1",
+      "race": "Knights"
+    },
+    {
+      "id": 28,
+      "login": "domik2",
+      "password": "domik2",
+      "race": "Knights"
     }
   ]
 }

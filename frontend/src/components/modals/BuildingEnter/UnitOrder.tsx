@@ -14,6 +14,9 @@ type UnitOrderProps = {
   profile: PlayerProfile | null;
   buildingId: string | null;
   maxUnits: number;
+  maxOrderCount?: number;
+  unlimitedUnits?: boolean;
+  trainingTimeSec?: number;
   aliveUnits: number;
   trainingUnits: number;
   trainingReadyAt: number;
@@ -22,6 +25,16 @@ type UnitOrderProps = {
   orderEndpoint: string;
   unitTitle: string;
   imageUrl: string;
+  trainingCost?: {
+    gold: number;
+    people: number;
+  };
+  stats?: {
+    attack: number;
+    defense: number;
+    health: number;
+    capacity?: number;
+  };
 };
 
 const readNumberField = (source: unknown, field: string) => {
@@ -34,6 +47,9 @@ const UnitOrder = ({
   profile,
   buildingId,
   maxUnits,
+  maxOrderCount,
+  unlimitedUnits = false,
+  trainingTimeSec = 30,
   aliveUnits,
   trainingUnits,
   trainingReadyAt,
@@ -42,6 +58,8 @@ const UnitOrder = ({
   orderEndpoint,
   unitTitle,
   imageUrl,
+  trainingCost,
+  stats,
 }: UnitOrderProps) => {
   const [count, setCount] = useState('1');
   const [currentAliveUnits, setCurrentAliveUnits] = useState(aliveUnits);
@@ -50,6 +68,7 @@ const UnitOrder = ({
     useState(trainingReadyAt);
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState('');
+  const effectiveTrainingCost = trainingCost ?? { gold: 1000, people: 100 };
 
   useEffect(() => {
     setCurrentAliveUnits(aliveUnits);
@@ -87,7 +106,13 @@ const UnitOrder = ({
     return unsubscribe;
   }, [buildingId, fields.alive, fields.nextReadyAt, fields.training, unitStateKey]);
 
-  const freeSlots = Math.max(0, maxUnits - currentAliveUnits - currentTrainingUnits);
+  const freeSlots = unlimitedUnits
+    ? Math.max(
+        0,
+        (maxOrderCount ?? Number.MAX_SAFE_INTEGER) - currentTrainingUnits,
+      )
+    : Math.max(0, maxUnits - currentAliveUnits - currentTrainingUnits);
+  const orderLimit = Math.min(freeSlots, maxOrderCount ?? freeSlots);
 
   const parsedCount = useMemo(() => {
     const n = Number(count);
@@ -106,8 +131,8 @@ const UnitOrder = ({
       return setErrorText('Укажите целое количество больше 0');
     }
 
-    if (parsedCount > freeSlots) {
-      return setErrorText(`Недостаточно мест. Доступно: ${freeSlots}`);
+    if (parsedCount > orderLimit) {
+      return setErrorText(`За один заказ доступно: ${orderLimit}`);
     }
 
     try {
@@ -124,8 +149,12 @@ const UnitOrder = ({
       });
 
       if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        throw new Error(text || `Ошибка запроса: ${res.status}`);
+        const payload = await res.json().catch(() => null);
+        const message =
+          payload && typeof payload === 'object' && 'error' in payload
+            ? String((payload as { error?: unknown }).error)
+            : '';
+        throw new Error(message || `Ошибка запроса: ${res.status}`);
       }
 
       const payload = await res.json().catch(() => null);
@@ -147,7 +176,7 @@ const UnitOrder = ({
     profile?.id,
     buildingId,
     parsedCount,
-    freeSlots,
+    orderLimit,
     orderEndpoint,
     unitStateKey,
     fields.alive,
@@ -161,9 +190,7 @@ const UnitOrder = ({
         <div className={styles.ResearcherBlock__img}>
           <img src={imageUrl} alt="" loading="lazy" />
           <span>{unitTitle}</span>
-          <p>
-            {currentAliveUnits}/{maxUnits}
-          </p>
+          {!unlimitedUnits && <p>{`${currentAliveUnits}/${maxUnits}`}</p>}
         </div>
 
         <div className={styles.ResearcherBlock__info}>
@@ -173,7 +200,7 @@ const UnitOrder = ({
             <input
               type="number"
               min={0}
-              max={freeSlots}
+              max={orderLimit}
               value={count}
               onChange={(e) => setCount(e.target.value)}
               disabled={isLoading}
@@ -182,13 +209,26 @@ const UnitOrder = ({
             <Button
               type="small"
               onClick={onOrder}
-              disabled={isLoading || freeSlots === 0}
+              disabled={isLoading || orderLimit === 0}
             >
               {isLoading ? '...' : 'Заказать'}
             </Button>
           </div>
-          <div>Стоимость: 1000 золота и 100 свободных людей</div>
-          <div>Время тренировки: 30 секунд</div>
+          <div>Максимальный заказ: {orderLimit}</div>
+          <div>
+            Стоимость: {effectiveTrainingCost.gold} золота и{' '}
+            {effectiveTrainingCost.people} свободных людей
+          </div>
+          <div>Время тренировки: {trainingTimeSec} секунд</div>
+          {stats && (
+            <div>
+              Атака: {stats.attack} Защита: {stats.defense} Здоровье:{' '}
+              {stats.health}
+              {typeof stats.capacity === 'number' && (
+                <> Вместимость: {stats.capacity}</>
+              )}
+            </div>
+          )}
         </div>
       </div>
       <div className={styles.ResearcherBlock__training}>

@@ -164,6 +164,7 @@ const GlobalMap = () => {
                           undefined,
                           undefined,
                           undefined,
+                          undefined,
                           !hasS,
                           hasEnemySettlement,
                           enemySettlement?.profileId,

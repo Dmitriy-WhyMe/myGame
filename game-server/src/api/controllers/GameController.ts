@@ -443,58 +443,328 @@ export class GameController {
 	};
 
 	public orderShadowGuards = (req: Request, res: Response): any => {
-		try {
-			const profileId = this.getProfileId(req, res);
-			if (profileId === null) return;
+			try {
+				const profileId = this.getProfileId(req, res);
+				if (profileId === null) return;
 
-			const { buildingId, count } = req.body;
+				const { buildingId, count } = req.body;
 
-			if (!buildingId || typeof count !== 'number') {
+				if (!buildingId || typeof count !== 'number') {
+					if (!res.headersSent) {
+						res.status(400).json({
+							success: false,
+							error: 'buildingId и count обязательны',
+						});
+					}
+					return;
+				}
+
+				const result = this.gameService.orderShadowGuards(
+					profileId,
+					buildingId,
+					count
+				);
+
+				if (!result.success) {
+					if (!res.headersSent) {
+						res.status(400).json(result);
+					}
+					return;
+				}
+
+				if (req.headers['ws-request']) {
+					return result;
+				}
+
+				res.json({
+					success: true,
+					data: result,
+				});
+
+				return result;
+			} catch (error) {
+				console.error('Ошибка при заказе теневых стражей:', error);
+
 				if (!res.headersSent) {
-					res.status(400).json({
+					res.status(500).json({
 						success: false,
-						error: 'buildingId и count обязательны',
+						error: 'Ошибка при заказе теневых стражей',
 					});
 				}
-				return;
+
+				return null;
 			}
+		};
 
-			const result = this.gameService.orderShadowGuards(
-				profileId,
-				buildingId,
-				count
-			);
+	public orderPorters = (req: Request, res: Response): any => {
+			try {
+				const profileId = this.getProfileId(req, res);
+				if (profileId === null) return;
 
-			if (!result.success) {
-				if (!res.headersSent) {
-					res.status(400).json(result);
+				const { buildingId, count } = req.body;
+
+				if (!buildingId || typeof count !== 'number') {
+					if (!res.headersSent) {
+						res.status(400).json({
+							success: false,
+							error: 'buildingId и count обязательны',
+						});
+					}
+					return;
 				}
-				return;
-			}
 
-			if (req.headers['ws-request']) {
-				return result;
-			}
+				const result = this.gameService.orderPorters(
+					profileId,
+					buildingId,
+					count
+				);
 
-			res.json({
-				success: true,
-				data: result,
-			});
+				if (!result.success) {
+					if (!res.headersSent) {
+						res.status(400).json(result);
+					}
+					return;
+				}
 
-			return result;
-		} catch (error) {
-			console.error('Ошибка при заказе теневых стражей:', error);
+				if (req.headers['ws-request']) {
+					return result;
+				}
 
-			if (!res.headersSent) {
-				res.status(500).json({
-					success: false,
-					error: 'Ошибка при заказе теневых стражей',
+				res.json({
+					success: true,
+					data: result,
 				});
-			}
 
-			return null;
-		}
-	};
+				return result;
+			} catch (error) {
+				console.error('Ошибка при заказе носильщиков:', error);
+
+				if (!res.headersSent) {
+					res.status(500).json({
+						success: false,
+						error: 'Ошибка при заказе носильщиков',
+					});
+				}
+
+				return null;
+			}
+		};
+
+	public orderWarriors = (req: Request, res: Response): any => {
+			try {
+				const profileId = this.getProfileId(req, res);
+				if (profileId === null) return;
+
+				const { buildingId, count } = req.body;
+
+				if (!buildingId || typeof count !== 'number') {
+					if (!res.headersSent) {
+						res.status(400).json({
+							success: false,
+							error: 'buildingId и count обязательны',
+						});
+					}
+					return;
+				}
+
+				const result = this.gameService.orderWarriors(
+					profileId,
+					buildingId,
+					count
+				);
+
+				if (!result.success) {
+					if (!res.headersSent) {
+						res.status(400).json(result);
+					}
+					return;
+				}
+
+				if (req.headers['ws-request']) {
+					return result;
+				}
+
+				res.json({
+					success: true,
+					data: result,
+				});
+
+				return result;
+			} catch (error) {
+				console.error('Ошибка при заказе воинов:', error);
+
+				if (!res.headersSent) {
+					res.status(500).json({
+						success: false,
+						error: 'Ошибка при заказе воинов',
+					});
+				}
+
+				return null;
+			}
+		};
+
+	public orderHorsemen = (req: Request, res: Response): any => {
+			try {
+				const profileId = this.getProfileId(req, res);
+				if (profileId === null) return;
+
+				const { buildingId, count } = req.body;
+
+				if (!buildingId || typeof count !== 'number') {
+					if (!res.headersSent) {
+						res.status(400).json({
+							success: false,
+							error: 'buildingId и count обязательны',
+						});
+					}
+					return;
+				}
+
+				const result = this.gameService.orderHorsemen(
+					profileId,
+					buildingId,
+					count
+				);
+
+				if (!result.success) {
+					if (!res.headersSent) {
+						res.status(400).json(result);
+					}
+					return;
+				}
+
+				if (req.headers['ws-request']) {
+					return result;
+				}
+
+				res.json({
+					success: true,
+					data: result,
+				});
+
+				return result;
+			} catch (error) {
+				console.error('Ошибка при заказе всадников:', error);
+
+				if (!res.headersSent) {
+					res.status(500).json({
+						success: false,
+						error: 'Ошибка при заказе всадников',
+					});
+				}
+
+				return null;
+			}
+		};
+
+	public orderArchers = (req: Request, res: Response): any => {
+			try {
+				const profileId = this.getProfileId(req, res);
+				if (profileId === null) return;
+
+				const { buildingId, count } = req.body;
+
+				if (!buildingId || typeof count !== 'number') {
+					if (!res.headersSent) {
+						res.status(400).json({
+							success: false,
+							error: 'buildingId и count обязательны',
+						});
+					}
+					return;
+				}
+
+				const result = this.gameService.orderArchers(
+					profileId,
+					buildingId,
+					count
+				);
+
+				if (!result.success) {
+					if (!res.headersSent) {
+						res.status(400).json(result);
+					}
+					return;
+				}
+
+				if (req.headers['ws-request']) {
+					return result;
+				}
+
+				res.json({
+					success: true,
+					data: result,
+				});
+
+				return result;
+			} catch (error) {
+				console.error('Ошибка при заказе лучников:', error);
+
+				if (!res.headersSent) {
+					res.status(500).json({
+						success: false,
+						error: 'Ошибка при заказе лучников',
+					});
+				}
+
+				return null;
+			}
+		};
+
+	public orderFlying = (req: Request, res: Response): any => {
+			try {
+				const profileId = this.getProfileId(req, res);
+				if (profileId === null) return;
+
+				const { buildingId, count } = req.body;
+
+				if (!buildingId || typeof count !== 'number') {
+					if (!res.headersSent) {
+						res.status(400).json({
+							success: false,
+							error: 'buildingId и count обязательны',
+						});
+					}
+					return;
+				}
+
+				const result = this.gameService.orderFlying(
+					profileId,
+					buildingId,
+					count
+				);
+
+				if (!result.success) {
+					if (!res.headersSent) {
+						res.status(400).json(result);
+					}
+					return;
+				}
+
+				if (req.headers['ws-request']) {
+					return result;
+				}
+
+				res.json({
+					success: true,
+					data: result,
+				});
+
+				return result;
+			} catch (error) {
+				console.error('Ошибка при заказе летающих:', error);
+
+				if (!res.headersSent) {
+					res.status(500).json({
+						success: false,
+						error: 'Ошибка при заказе летающих',
+					});
+				}
+
+				return null;
+			}
+		};
 
 	public spyPossession = (req: Request, res: Response): any => {
 		try {
