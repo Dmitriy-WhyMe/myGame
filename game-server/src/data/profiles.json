@@ -579,7 +579,8 @@
           }
         }
       ],
-      "exploredCells": []
+      "exploredCells": [],
+      "missions": []
     },
     {
       "id": 13,
@@ -3931,12 +3932,12 @@
                 "alive": 15,
                 "trainingInProgress": 0,
                 "stats": {
-                  "unitLevel": 1,
-                  "attack": 45,
-                  "defense": 15,
-                  "health": 70,
-                  "goldCost": 900,
-                  "peopleCost": 20,
+                  "unitLevel": 2,
+                  "attack": 90,
+                  "defense": 30,
+                  "health": 140,
+                  "goldCost": 1600,
+                  "peopleCost": 40,
                   "capacity": 0
                 }
               }
@@ -3967,36 +3968,262 @@
                   "capacity": 0
                 }
               }
+            },
+            {
+              "id": "building_1787296394155_0.9187002870749679",
+              "buildingId": 8,
+              "level": 3,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Main",
+              "cellPosition": 48,
+              "type": "Special",
+              "lastCollected": 1787296394155,
+              "isNew": false,
+              "spies": {
+                "totalSpies": 20,
+                "aliveSpies": 15,
+                "trainingInProgress": 0
+              }
+            },
+            {
+              "id": "building_1787296397614_0.4543817364522098",
+              "buildingId": 8,
+              "level": 3,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Main",
+              "cellPosition": 49,
+              "type": "Special",
+              "lastCollected": 1787296397614,
+              "isNew": false,
+              "spies": {
+                "totalSpies": 20,
+                "aliveSpies": 15,
+                "trainingInProgress": 0
+              }
+            },
+            {
+              "id": "building_1787296624021_0.2600595792439555",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 1,
+              "type": "Extraction",
+              "lastCollected": 1787296624021,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296626022_0.9842413427363244",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 2,
+              "type": "Extraction",
+              "lastCollected": 1787296626022,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296628380_0.6675828786148126",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 3,
+              "type": "Extraction",
+              "lastCollected": 1787296628380,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296630399_0.9602489046583025",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 5,
+              "type": "Extraction",
+              "lastCollected": 1787296630399,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296632380_0.60805937862734",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 7,
+              "type": "Extraction",
+              "lastCollected": 1787296632380,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296634556_0.03198413843929204",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 8,
+              "type": "Extraction",
+              "lastCollected": 1787296634556,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296636654_0.3602982534304364",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 4,
+              "type": "Extraction",
+              "lastCollected": 1787296636654,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296639294_0.7348379977390818",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 6,
+              "type": "Extraction",
+              "lastCollected": 1787296639294,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296762677_0.2561571158897009",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 17,
+              "type": "Extraction",
+              "lastCollected": 1787296762677,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296764889_0.5232476557105534",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 19,
+              "type": "Extraction",
+              "lastCollected": 1787296764889,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296766900_0.3868822638957632",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 21,
+              "type": "Extraction",
+              "lastCollected": 1787296766900,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296768998_0.6032919271530952",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 24,
+              "type": "Extraction",
+              "lastCollected": 1787296768998,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296771322_0.9605593740064164",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 18,
+              "type": "Extraction",
+              "lastCollected": 1787296771322,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296773351_0.13191238712780895",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 20,
+              "type": "Extraction",
+              "lastCollected": 1787296773351,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296775510_0.45677812434810394",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 23,
+              "type": "Extraction",
+              "lastCollected": 1787296775510,
+              "isNew": false
+            },
+            {
+              "id": "building_1787296777852_0.892907821456633",
+              "buildingId": 4,
+              "level": 2,
+              "isConstructing": false,
+              "isQueued": false,
+              "location": "Township",
+              "cellPosition": 22,
+              "type": "Extraction",
+              "lastCollected": 1787296777852,
+              "isNew": false
             }
           ],
           "cellKey": "34-12-58",
           "people": {
-            "count": 5720,
+            "count": 5560,
             "totalCount": 6000,
-            "workersOccupied": 280,
+            "workersOccupied": 440,
             "buildersOccupied": 0,
             "productionPerHour": 2530,
             "maxCapacity": 6000,
-            "lastUpdated": 1787228435189
+            "lastUpdated": 1787325864171
           },
           "resources": {
             "gold": {
-              "count": 14909.551936736021,
-              "productionPerHour": 52645.76,
+              "count": 33333.333333333336,
+              "productionPerHour": 55291.52,
               "maxCapacity": 33333.333333333336,
-              "lastUpdated": 1787228435189
+              "lastUpdated": 1787325864171
             },
             "wood": {
               "count": 33333.333333333336,
               "productionPerHour": 50000,
               "maxCapacity": 33333.333333333336,
-              "lastUpdated": 1787228435189
+              "lastUpdated": 1787325864171
             },
             "ore": {
               "count": 33333.333333333336,
               "productionPerHour": 50000,
               "maxCapacity": 33333.333333333336,
-              "lastUpdated": 1787228435189
+              "lastUpdated": 1787325864171
             }
           }
         }
@@ -4004,7 +4231,7 @@
       "exploredCells": [],
       "science": {
         "productionPerHour": 24000,
-        "lastUpdated": 1787228435189,
+        "lastUpdated": 1787325864171,
         "activeStudy": null,
         "progressByScienceId": {
           "city-building-queue:1": 150,
@@ -4030,7 +4257,12 @@
           "combat-flying-camp:1": 600,
           "special-research-construction:1": 100,
           "city-construction-speed:5": 1100,
-          "combat-porter-camp:2": 300
+          "combat-porter-camp:2": 300,
+          "combat-flying-camp:2": 900,
+          "special-spy-guild:1": 120,
+          "special-spy-guild:2": 260,
+          "special-spy-guild:3": 480,
+          "special-spy-guild:4": 780
         },
         "completedScienceLevels": {
           "city-building-queue": 3,
@@ -4042,8 +4274,9 @@
           "city-construction-speed": 5,
           "economic-merchantship": 2,
           "combat-archer-camp": 1,
-          "combat-flying-camp": 1,
-          "special-research-construction": 1
+          "combat-flying-camp": 2,
+          "special-research-construction": 1,
+          "special-spy-guild": 4
         }
       }
     }

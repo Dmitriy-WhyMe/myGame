@@ -6,13 +6,9 @@ import styles from './Header.module.sass';
 import GoldIcon from '@/assets/decor/gold.png';
 import WoddIcon from '@/assets/decor/wood.png';
 import OreIcon from '@/assets/decor/ore.png';
-import StorageIcon from '@/assets/decor/storage.png';
 
 import Decor1 from '@/assets/header/decor-1.png';
-import Decor2 from '@/assets/header/decor-2.png';
-import Decor3 from '@/assets/header/decor-3.png';
 import Decor4 from '@/assets/header/decor-5.png';
-import Decor5 from '@/assets/header/decor-6.png';
 import Decor6 from '@/assets/header/decor-7.png';
 import Tooltip from '@/components/ui/Tooltip/Tooltip';
 
@@ -42,25 +38,10 @@ const Header = () => {
 
   return (
     <header className={styles.header}>
-      <img src={Decor5} className={styles.decor11} alt="" />
       <div className={styles.overflow}>
         <img src={Decor1} className={styles.decor1} alt="" />
         <div className={styles.panel}>
-          <img src={Decor2} className={styles.decor2} alt="" />
-          <img src={Decor2} className={styles.decor3} alt="" />
-          <img src={Decor2} className={styles.decor4} alt="" />
-          <img src={Decor2} className={styles.decor5} alt="" />
-
-          <img src={Decor3} className={styles.decor6} alt="" />
-          <img src={Decor3} className={styles.decor7} alt="" />
-          <img src={Decor3} className={styles.decor8} alt="" />
-          <img src={Decor3} className={styles.decor9} alt="" />
-
           <div className={styles.leftCol}>
-            <div className={styles.emblem}>
-              <div className={styles.emblemInner}>♛</div>
-            </div>
-
             <div className={styles.resources}>
               <Tooltip
                 content={

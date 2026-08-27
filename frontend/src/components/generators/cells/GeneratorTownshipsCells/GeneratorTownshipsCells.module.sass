@@ -1,5 +1,14 @@
 @use '@/SASS/blocks/vars' as *
-    
+
+.container
+    position: absolute
+    inset: 0
+    z-index: 4
+    pointer-events: none
+
+.chunk
+    pointer-events: auto
+
 .cellRow
     display: flex
     align-items: center
@@ -15,33 +24,39 @@
     gap: 2px
 
 .topLeft
-    left: 0
-    top: 0
+    left: var(--township-top-left-x)
+    top: var(--township-top-left-y)
+    transform: translate(-50%, -50%) scale(var(--content-scale))
+    transform-origin: center
 
     .row-1, .row-3
         margin-left: calc($cellRhombusWidth / 2 + 2px)
 
 .topRight
-    right: 0
-    top: 0
+    left: var(--township-top-right-x)
+    top: var(--township-top-right-y)
+    transform: translate(-50%, -50%) scale(var(--content-scale))
+    transform-origin: center
     align-items: flex-end
 
     .row-1, .row-3
         margin-right: calc($cellRhombusWidth / 2 + 2px)
 
 .bottomLeft
-    left: 0
-    bottom: 0
+    left: var(--township-bottom-left-x)
+    bottom: var(--township-bottom-left-bottom)
+    transform: translate(-50%, 50%) scale(var(--content-scale))
+    transform-origin: center
 
     .row-0, .row-2
         margin-left: calc($cellRhombusWidth / 2 + 2px)
-    
 
 .bottomRight
-    right: 0
-    bottom: 0
+    left: var(--township-bottom-right-x)
+    bottom: var(--township-bottom-right-bottom)
+    transform: translate(-50%, 50%) scale(var(--content-scale))
+    transform-origin: center
     align-items: flex-end
 
     .row-0, .row-2
         margin-right: calc($cellRhombusWidth / 2 + 2px)
-

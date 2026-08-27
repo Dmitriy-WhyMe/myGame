@@ -2,10 +2,11 @@
 
 .troopsPanel
     position: absolute
-    left: 50%
-    bottom: 0px
+    left: var(--troops-x)
+    bottom: var(--troops-bottom)
     z-index: 10
-    transform: translateX(-50%)
+    transform: translateX(-50%) scale(var(--content-scale))
+    transform-origin: bottom center
     color: #f8ead0
     background: linear-gradient(180deg, #322219 0%, #120d09 10%, #0d0a07 76%, #24150b 100%)
     border: 4px solid #4b3a2f
