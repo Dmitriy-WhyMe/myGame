@@ -1,47 +1,280 @@
-@use '@/SASS/blocks/vars' as *
-
 .modal
-    min-width: 600px
     width: 100%
-    background: $gray
+    color: #3e2918
+    font-family: Georgia, 'Times New Roman', serif
+
+.upgradeLayout
     display: flex
     flex-direction: column
-    justify-content: center
+    gap: 17px
+
+.upgradeEyebrow
+    display: flex
     align-items: center
-    padding: 20px
+    gap: 9px
+    padding: 0 3px 11px
+    color: #8b5a2e
+    font: 700 11px system-ui, sans-serif
+    letter-spacing: .16em
+    border-bottom: 1px solid #c59b65
 
-    >h4
-        font-size: $text-lg
-        margin-bottom: $const-base
+    svg
+        color: #a77b40
 
-    .items
+.upgradeIndex
+    margin-left: auto
+    color: #4b2b17
+    font: 700 21px Georgia, 'Times New Roman', serif
+    letter-spacing: 0
+
+.upgradeComparison
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr)
+    align-items: stretch
+
+.upgradeLevel
+    min-width: 0
+    padding: 17px 20px
+    background: linear-gradient(140deg, #f8e6c7, #e9c69a)
+    border: 1px solid #bd9361
+    border-radius: 10px
+    box-shadow: inset 0 1px #fff1d5, 0 3px 8px rgba(118, 80, 44, .12)
+
+.upgradeLevelNext
+    background: linear-gradient(145deg, #f8e8c5, #edcf9e)
+    border-color: #a98342
+
+.upgradeLevelLabel
+    color: #986d40
+    font: 700 10px system-ui, sans-serif
+    letter-spacing: .13em
+
+.upgradeLevelNumber
+    margin: 4px 0 13px
+    color: #482a16
+    font: 700 39px/1.15 Georgia, 'Times New Roman', serif
+
+    small
+        margin-left: 6px
+        color: #8a6037
+        font-size: 16px
+
+.upgradeFeature
+    display: flex
+    align-items: flex-start
+    gap: 10px
+    margin: 11px 0
+    color: #9b703b
+
+    svg
+        flex-shrink: 0
+        margin-top: 2px
+
+    > div
+        display: flex
+        flex-wrap: wrap
+        align-items: baseline
+        gap: 2px 8px
+        min-width: 0
+
+    span
+        width: 100%
+        color: #866445
+        font: 12px system-ui, sans-serif
+
+    strong
+        color: #482a16
+        font-size: 17px
+
+    em
+        color: #47702d
+        font: 700 12px system-ui, sans-serif
+        font-style: normal
+
+.upgradeArrow
+    display: grid
+    place-items: center
+    color: #9e6d33
+
+    svg
+        width: 34px
+        height: 34px
+        padding: 5px
+        background: #f9e6bd
+        border: 1px solid #c8a16b
+        border-radius: 50%
+
+.upgradeBottom
+    display: flex
+    align-items: stretch
+    gap: 18px
+
+.upgradeArt
+    display: grid
+    place-items: center
+    width: 150px
+    flex-shrink: 0
+
+    img
+        max-width: 100%
+        max-height: 130px
+        object-fit: contain
+
+.upgradeRequirements
+    min-width: 0
+    flex: 1
+    padding-top: 13px
+    border-top: 1px solid #c59b65
+
+    h3
         display: flex
         align-items: center
-        gap: 40px
-        margin-bottom: $const-xs
+        gap: 8px
+        margin: 0 0 12px
+        color: #4c2c17
+        font: 700 20px Georgia, 'Times New Roman', serif
 
-        .item
-            >p
-                margin-bottom: $const-xs
-                text-align: center
+        svg
+            color: #98672e
 
-            >span
-                display: block
-                text-align: center
+.upgradeResources
+    display: grid
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+    gap: 9px
 
-    .info
-        display: flex
+    > div
+        display: grid
+        grid-template-columns: 20px 1fr
         align-items: center
-        gap: 10px
-        margin-bottom: $const-xs
+        gap: 3px 7px
+        padding: 10px 12px
+        background: #f6dfb8
+        border: 1px solid #d1ad7b
+        border-radius: 8px
 
-    .warning
-        color: $warning
+    svg
+        grid-row: span 2
+        color: #9d6c32
+
+    span
+        color: #85603c
+        font: 12px system-ui, sans-serif
+
+    strong
+        color: #4c2d16
+        font: 700 18px Georgia, 'Times New Roman', serif
+
+.upgradeMetadata
+    display: grid
+    grid-template-columns: 1fr 1.35fr
+    gap: 10px
+    margin-top: 12px
+
+    > div
+        display: flex
+        flex-wrap: wrap
+        align-items: center
+        gap: 6px
+        color: #8b5d30
+        font: 13px system-ui, sans-serif
+
+    svg
+        color: #9a6b35
+
+    strong
+        color: #442711
+
+    small
+        color: #986e44
+        font-weight: 400
+
+.upgradeQueue,
+.upgradeNotice
+    margin: 0
+    color: #6c4d2b
+    font: 13px system-ui, sans-serif
+
+.upgradeNotice
+    color: #42682b
+
+.btns
+    display: flex
+    justify-content: center
+    gap: 12px
+    margin-top: 0
+    padding: 17px 0 0
+    border-top: 1px solid #c59b65
+
+    button
+        min-width: 0
+        flex: 0 1 185px
+        font-size: 19px
+
+.subtle
+    background: linear-gradient(#785b40, #59402c 60%, #49301e)
+    border-color: #ae8653
+
+@media (max-width: 700px)
+    .upgradeComparison
+        grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr)
+
+    .upgradeLevel
+        padding: 12px
+
+    .upgradeLevelNumber
+        font-size: 31px
+
+    .upgradeFeature strong
+        font-size: 15px
+
+    .upgradeResources
+        gap: 5px
+
+        > div
+            grid-template-columns: 1fr
+            padding: 7px
+
+        svg
+            grid-row: auto
+
+        strong
+            font-size: 15px
+
+    .upgradeMetadata
+        grid-template-columns: 1fr
 
     .btns
-        display: flex
-        align-items: center
-        gap: $const-xs
+        flex-wrap: wrap
 
-    .error__maxLevel
-        margin-bottom: $const-xs
+        button
+            flex: 1 1 120px
+
+@media (max-width: 450px)
+    .upgradeEyebrow
+        font-size: 9px
+
+    .upgradeIndex
+        font-size: 16px
+
+    .upgradeLevel
+        padding: 9px
+
+    .upgradeFeature
+        gap: 4px
+
+        svg
+            width: 14px
+
+        span,
+        em
+            font-size: 10px
+
+        strong
+            font-size: 13px
+
+    .upgradeResources
+        span
+            font-size: 10px
+
+    .upgradeRequirements h3
+        font-size: 17px

@@ -1,87 +1,327 @@
-@use '@/SASS/blocks/vars' as *
-
 .ModalEnterBuilding
-    padding: 20px
+    width: 100%
+    padding: 0
+    color: #3c2617
+    font-family: Georgia, 'Times New Roman', serif
+
     & > h2
+        display: none
+
+    &__visual
+        display: flex
+        align-items: center
+        justify-content: center
+        min-height: 185px
+        margin: 2px 0 2px
+
+    &__placeholder
+        display: flex
+        flex-direction: column
+        align-items: center
+        justify-content: center
+        gap: 8px
+        width: 100%
+        min-height: 180px
+        color: #9a6c42
+        font-size: 14px
         text-align: center
-        font-size: $text-2xl
 
     &__img
-        width: 220px
-        height: auto
-        object-fit: cover
-        margin: 0 auto
-        display: flex
+        display: block
+        width: 100%
+        height: 180px
+        max-width: 290px
+        margin: 0 auto 14px
+        object-fit: contain
 
     &__cellsNumber
-        text-align: center
-        margin-bottom: $const-xs
+        display: flex
+        align-items: center
+        justify-content: center
+        gap: 8px
+        margin: 8px 0 18px
+        color: #3c2617
+        font-size: 22px
 
     &__btns
-        margin: 0 auto
-        margin-top: $const-xs
         display: flex
         justify-content: center
+        padding-top: 12px
+        padding-bottom: 12px
+        border-top: 1px solid #bc915d
+
+        button
+            min-width: 180px
 
     &__infoBlock
         display: flex
         flex-direction: column
-        gap: 4px
+        gap: 0
+        margin: 0
+        padding: 12px 10px
+        border-top: 1px solid #c99b64
+
+        p
+            display: flex
+            align-items: center
+            gap: 11px
+            margin: 0
+            color: #3c2617
+            font-size: 19px
+            line-height: 1.55
 
 .ResearcherBlock
     display: flex
     flex-direction: column
-    gap: $const-xs
+    gap: 13px
+    width: 100%
+    margin-top: 20px
 
     &__section
-        display: flex
-        gap: $const-xs
+        display: grid
+        grid-template-columns: 175px minmax(0, 1fr)
+        align-items: start
+        gap: 18px
+        margin-top: 0
 
     &__info
         display: flex
         flex-direction: column
-        gap: 8px
+        min-width: 0
+        gap: 11px
+        padding-top: 0
+
+        > div
+            color: #805c37
+            font-size: 15px
+            line-height: 1.45
+
+    &__heading
+        position: relative
+        display: flex
+        align-items: flex-start
+        justify-content: space-between
+        gap: 12px
+        padding-bottom: 8px
+        border-bottom: 1px solid #bd8e59
+
+        > div
+            display: flex
+            flex-direction: column
+            gap: 2px
+
+        span
+            color: #9a6333
+            font-size: 12px
+            font-weight: 700
+            letter-spacing: .16em
+            text-transform: uppercase
+
+        h3
+            margin: 0
+            color: #3b2113
+            font-size: 28px
+            line-height: 1.1
+
+    &__level
+        flex-shrink: 0
+        padding: 5px 10px
+        color: #8d633c
+        font-size: 12px !important
+        font-weight: 400 !important
+        letter-spacing: 0 !important
+        text-transform: none !important
+        background: rgba(248, 220, 173, .55)
+        border: 1px solid #c99d68
+        border-radius: 999px
 
     &__order
         display: flex
         align-items: center
-        gap: 4px
+        flex-wrap: wrap
+        gap: 10px
 
-        & > input
-            height: 30px
-            border: 1px solid $accent-light
-            max-width: 80px
-            padding-left: 8px
+        label
+            margin: 0
+            color: #3c2617
+            font-size: 17px
 
-        & > button
-            min-width: 120px
+    &__quantity
+        display: flex
+        align-items: center
+        height: 40px
+        overflow: hidden
+        background: #f8dfb5
+        border: 1px solid #bd8e59
+        border-radius: 8px
+
+        input
+            width: 45px
+            height: 38px
+            padding: 0 4px
+            color: #40230f
+            font: 700 16px Georgia, 'Times New Roman', serif
+            text-align: center
+            background: transparent
+            border: 0
+
+            &:focus
+                outline: 0
+
+    &__quantityButton
+        width: 38px
+        min-width: 38px
+        height: 38px
+        padding: 0
+        color: #80532f
+        background: transparent
+        border: 0
+        box-shadow: none
+
+    &__orderButton
+        min-width: 122px !important
+        min-height: 43px !important
+        padding: 8px 16px !important
+        font-size: 18px !important
+        margin-left: auto
+
+        span
+            margin-left: 4px
+
+    &__maxOrder
+        margin-top: -2px
+        color: #8c623e !important
+        font-size: 14px !important
+
+    &__details
+        display: flex
+        flex-direction: column
+        gap: 8px
+
+        > div
+            display: grid
+            grid-template-columns: 19px auto 1fr
+            align-items: center
+            gap: 8px
+            color: #6f4a2d
+
+            svg
+                color: #9b6839
+
+            strong
+                justify-self: end
+                color: #3b2113
+                font-weight: 700
+
+    &__stats
+        display: grid
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+        gap: 8px
+
+        > div
+            display: grid
+            grid-template-columns: 18px 1fr auto
+            align-items: center
+            gap: 7px
+            min-height: 38px
+            padding: 7px 10px
+            color: #805a37
+            background: rgba(250, 225, 183, .62)
+            border: 1px solid #d0a46d
+            border-radius: 8px
+
+            svg
+                color: #9b6839
+
+            strong
+                color: #3b2113
 
     &__img
-        width: 130px
-        height: 220px
-        object-fit: cover
         position: relative
-        padding: 10px
-        padding-top: 20px
+        display: flex
+        align-items: center
+        justify-content: center
+        width: 175px
+        min-height: 220px
+        padding: 12px
+        overflow: hidden
+        color: #795231
+        background: radial-gradient(circle at 50% 30%, #f9e4b9, #d4a877)
+        border: 1px solid #b68c5a
+        border-radius: 11px
+        box-shadow: inset 0 0 0 5px #f5d6a2
 
         img
-            width: 100%
-            height: 100%
+            max-width: 95%
+            max-height: 88%
             object-fit: contain
 
         & > span
             position: absolute
-            left: 0
-            right: 0
-            margin: 0 auto
-            top: 0
-            font-size: $text-base
+            right: 12px
+            bottom: 12px
+            left: 12px
+            color: #765032
+            font: 700 12px system-ui, sans-serif
+            letter-spacing: .12em
             text-align: center
-            color: white
 
         & > p
             position: absolute
-            right: 0
-            bottom: 0
-            font-size: $text-xl
-            color: white
+            right: 12px
+            bottom: 29px
+            margin: 0
+            color: #442910
+            font-size: 18px
+            font-weight: 700
+
+    &__training
+        display: flex
+        align-items: center
+        flex-wrap: wrap
+        gap: 8px 18px
+        margin-top: 0
+        padding: 13px 4px 11px
+        color: #74502d
+        border-top: 1px solid #bd8e59
+
+        p
+            display: flex
+            align-items: center
+            gap: 7px
+            margin: 0
+
+            svg
+                color: #8d5e37
+
+    &__error
+        padding: 9px 12px
+        color: #8b2d1c
+        font-weight: 700
+        background: #f5d6a6
+        border: 1px solid #c58b58
+        border-radius: 7px
+
+@media (max-width: 680px)
+    .ResearcherBlock__section
+        grid-template-columns: 1fr
+
+    .ResearcherBlock__img
+        width: 100%
+        min-height: 150px
+
+    .ResearcherBlock__order > button
+        flex: 1 1 180px
+
+    .ResearcherBlock__orderButton
+        margin-left: 0
+
+    .ResearcherBlock__stats
+        grid-template-columns: 1fr
+
+    .ResearcherBlock__heading h3
+        font-size: 24px
+
+@media (max-width: 480px)
+    .ResearcherBlock__order > button
+        flex-basis: 100%

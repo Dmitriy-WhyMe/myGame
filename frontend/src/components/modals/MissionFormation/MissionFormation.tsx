@@ -166,13 +166,14 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
         <div className={styles.MissionFormation__speed}>
           <div className={styles.MissionFormation__speedLabels}>
             {SPEED_OPTIONS.map((option) => (
-              <button
+              <Button
+                type="default"
                 className={option.key === speedMode ? styles.activeSpeed : ''}
                 key={option.key}
                 onClick={() => setSpeedMode(option.key)}
               >
                 {option.label}
-              </button>
+              </Button>
             ))}
           </div>
           <div className={styles.MissionFormation__speedTrack}>

@@ -1,13 +1,13 @@
 @use '@/SASS/blocks/vars' as *
 
 .ScienceTree
-    width: min(1240px, calc(100vw - 32px))
-    height: min(760px, calc(100vh - 72px))
-    color: #172018
-    background: radial-gradient(circle at top left, rgba(255, 255, 255, .95), transparent 420px), linear-gradient(180deg, #eef5e8 0%, #e2ead9 100%)
-    border: 1px solid rgba(82, 102, 70, .55)
-    border-radius: 18px
-    box-shadow: 0 18px 50px rgba(28, 39, 24, .24)
+    width: 100%
+    height: min(760px, calc(100vh - 120px))
+    color: #3c2617
+    background: transparent
+    border: 0
+    border-radius: 0
+    box-shadow: none
     overflow: hidden
     display: flex
     flex-direction: column
@@ -17,8 +17,8 @@
         padding: 0 24px
         display: flex
         align-items: center
-        border-bottom: 1px solid rgba(92, 112, 78, .22)
-        background: rgba(239, 247, 232, .88)
+        border-bottom: 1px solid #bc915d
+        background: rgba(247, 217, 168, .72)
 
         h2
             margin: 0
@@ -27,16 +27,16 @@
 
         p
             margin: 5px 0 0
-            color: #667260
+            color: #795839
             font-size: 14px
 
     &__current
         margin: 14px 18px 0
         padding: 14px
-        border: 1px solid rgba(102, 122, 82, .24)
+        border: 1px solid #c59b67
         border-radius: 16px
-        background: rgba(250, 253, 247, .94)
-        box-shadow: 0 10px 24px rgba(54, 72, 45, .1)
+        background: rgba(248, 228, 189, .88)
+        box-shadow: 0 4px 12px rgba(140, 94, 49, .12)
 
     &__currentMain
         display: grid

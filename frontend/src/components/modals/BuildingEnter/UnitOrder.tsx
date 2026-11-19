@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Backpack, Coins, Heart, Minus, Plus, ScrollText, Shield, Swords, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { wsService } from '@/services/wsService';
 import type { PlayerProfile } from '@/types/PlayerProfileTypes';
@@ -114,6 +115,13 @@ const UnitOrder = ({
     : Math.max(0, maxUnits - currentAliveUnits - currentTrainingUnits);
   const orderLimit = Math.min(freeSlots, maxOrderCount ?? freeSlots);
 
+  const changeCount = (delta: number) => {
+    setCount((current) => {
+      const next = Math.max(1, Math.min(orderLimit || 1, Number(current || 1) + delta));
+      return String(next);
+    });
+  };
+
   const parsedCount = useMemo(() => {
     const n = Number(count);
     return Number.isFinite(n) ? n : 0;
@@ -194,45 +202,75 @@ const UnitOrder = ({
         </div>
 
         <div className={styles.ResearcherBlock__info}>
+          <div className={styles.ResearcherBlock__heading}>
+            <div>
+              <span>Тренировка отряда</span>
+              <h3>{unitTitle}</h3>
+            </div>
+            <span className={styles.ResearcherBlock__level}>I уровень</span>
+          </div>
+
           <div className={styles.ResearcherBlock__order}>
-            <p>Количество</p>
-
-            <input
-              type="number"
-              min={0}
-              max={orderLimit}
-              value={count}
-              onChange={(e) => setCount(e.target.value)}
-              disabled={isLoading}
-            />
-
+            <label htmlFor={`unit-count-${unitStateKey}`}>Количество</label>
+            <div className={styles.ResearcherBlock__quantity}>
+              <Button
+                className={styles.ResearcherBlock__quantityButton}
+                onClick={() => changeCount(-1)}
+                disabled={isLoading || parsedCount <= 1}
+                aria-label="Уменьшить количество"
+              >
+                <Minus size={15} />
+              </Button>
+              <input
+                id={`unit-count-${unitStateKey}`}
+                type="number"
+                min={1}
+                max={orderLimit}
+                value={count}
+                onChange={(e) => setCount(e.target.value)}
+                disabled={isLoading}
+              />
+              <Button
+                className={styles.ResearcherBlock__quantityButton}
+                onClick={() => changeCount(1)}
+                disabled={isLoading || parsedCount >= orderLimit}
+                aria-label="Увеличить количество"
+              >
+                <Plus size={15} />
+              </Button>
+            </div>
             <Button
               type="small"
+              tone="success"
+              className={styles.ResearcherBlock__orderButton}
               onClick={onOrder}
               disabled={isLoading || orderLimit === 0}
             >
-              {isLoading ? '...' : 'Заказать'}
+              {isLoading ? '...' : 'Заказать'} <span aria-hidden="true">↗</span>
             </Button>
           </div>
-          <div>Максимальный заказ: {orderLimit}</div>
-          <div>
-            Стоимость: {effectiveTrainingCost.gold} золота и{' '}
-            {effectiveTrainingCost.people} свободных людей
+
+          <div className={styles.ResearcherBlock__maxOrder}>Максимальный заказ: <strong>{orderLimit}</strong></div>
+
+          <div className={styles.ResearcherBlock__details}>
+            <div><Coins size={17} /><span>Стоимость</span><strong>{effectiveTrainingCost.gold} золота · {effectiveTrainingCost.people} людей</strong></div>
+            <div><Timer size={17} /><span>Тренировка</span><strong>{trainingTimeSec} секунд</strong></div>
           </div>
-          <div>Время тренировки: {trainingTimeSec} секунд</div>
+
           {stats && (
-            <div>
-              Атака: {stats.attack} Защита: {stats.defense} Здоровье:{' '}
-              {stats.health}
+            <div className={styles.ResearcherBlock__stats}>
+              <div><Swords size={17} /><span>Атака</span><strong>{stats.attack}</strong></div>
+              <div><Shield size={17} /><span>Защита</span><strong>{stats.defense}</strong></div>
+              <div><Heart size={17} /><span>Здоровье</span><strong>{stats.health}</strong></div>
               {typeof stats.capacity === 'number' && (
-                <> Вместимость: {stats.capacity}</>
+                <div><Backpack size={17} /><span>Вместимость</span><strong>{stats.capacity}</strong></div>
               )}
             </div>
           )}
         </div>
       </div>
       <div className={styles.ResearcherBlock__training}>
-        <p>Заказано: {currentTrainingUnits}</p>
+        <p><ScrollText size={18} /> Заказано: <strong>{currentTrainingUnits}</strong></p>
         {currentTrainingReadyAt ? (
           <p>Будет готов: {new Date(currentTrainingReadyAt).toLocaleString()}</p>
         ) : (

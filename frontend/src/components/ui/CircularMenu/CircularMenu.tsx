@@ -45,14 +45,14 @@ const CircularMenu = () => {
     const cellKey = CircularMenuContent?.mapCellKey;
     if (!cellKey) return;
 
-    openModal(<MissionFormation cellKey={cellKey} />, 'default');
+    openModal(<MissionFormation cellKey={cellKey} />, 'default', 'Формирование и отправка миссии', 'large');
     closeCircularMenu();
   };
 
   const openSpyAction = () => {
     if (!CircularMenuContent) return;
 
-    openModal(<SpyMissionFormation target={CircularMenuContent} />, 'default');
+    openModal(<SpyMissionFormation target={CircularMenuContent} />, 'default', 'Разведывательная миссия', 'large');
     closeCircularMenu();
   };
 

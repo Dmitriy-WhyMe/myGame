@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { useMissions } from '@/store/useMissionsStore';
 import type { MissionLocation, playerMission } from '@/store/useMissionsStore';
 import styles from './Missions.module.sass';
@@ -124,7 +125,10 @@ const Missions = () => {
     <div className={styles.Missions}>
       {visibleMissions.length === 0 ? (
         <div className={styles.Missions__empty}>
-          {isLoading ? 'Загрузка миссий...' : 'Активных миссий нет'}
+          <ShieldCheck size={58} strokeWidth={1.2} aria-hidden="true" />
+          <h2>Активных миссий нет</h2>
+          <p>Новые задания появятся здесь</p>
+          {isLoading && <span>Загрузка миссий...</span>}
         </div>
       ) : (
         <div className={styles.Missions__table}>

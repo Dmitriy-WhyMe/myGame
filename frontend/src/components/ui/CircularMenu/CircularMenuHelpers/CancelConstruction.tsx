@@ -3,6 +3,7 @@ import { useBuildingsStore, useResourcesStore } from '@/store/stores';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import useModalStore from '@/store/useModalStore';
 import { BuildingLocation } from '@/types/GlobalTypes';
+import { Button } from '@/components/ui/button/Button';
 
 interface CancelConstructionProps {
   CircularMenuContent: ICircularMenuContent;
@@ -71,8 +72,8 @@ const CancelConstruction: React.FC<CancelConstructionProps> = ({
           {CircularMenuContent.titleBuilding} [{CircularMenuContent.lvlBuilding} ур.]?
         </p>
         <div>
-          <button onClick={handleCancelConstruction}>Да</button>
-          <button onClick={closeModal}>Нет</button>
+          <Button type="small" tone="success" onClick={handleCancelConstruction}>Да</Button>
+          <Button type="small" onClick={closeModal}>Нет</Button>
         </div>
       </div>
     );
@@ -81,7 +82,7 @@ const CancelConstruction: React.FC<CancelConstructionProps> = ({
     onClose();
   };
 
-  return <button onClick={confirmCancelConstruction}>Отменить строительство</button>;
+  return <Button onClick={confirmCancelConstruction}>Отменить строительство</Button>;
 };
 
 export default CancelConstruction;

@@ -4,6 +4,7 @@ import { BuildingLocation } from '@/types/GlobalTypes';
 import useBuildingsStore from '@/store/useBuildingsStore';
 import useResourcesStore from '@/store/useResourcesStore';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
+import { Button } from '@/components/ui/button/Button';
 
 interface BuildingRemoveProps {
   CircularMenuContent: ICircularMenuContent;
@@ -66,8 +67,8 @@ const BuildingRemove: React.FC<BuildingRemoveProps> = ({
           {CircularMenuContent.lvlBuilding} ур.]?
         </p>
         <div>
-          <button onClick={handleRemove}>Да</button>
-          <button onClick={closeModal}>Нет</button>
+          <Button type="small" tone="success" onClick={handleRemove}>Да</Button>
+          <Button type="small" onClick={closeModal}>Нет</Button>
         </div>
       </div>
     );
@@ -76,7 +77,7 @@ const BuildingRemove: React.FC<BuildingRemoveProps> = ({
     onClose();
   };
 
-  return <button onClick={confirmRemove}>Снести</button>;
+  return <Button onClick={confirmRemove}>Снести</Button>;
 };
 
 export default BuildingRemove;

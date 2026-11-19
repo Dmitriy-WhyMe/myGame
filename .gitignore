@@ -16,3 +16,6 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
+
+task-codex/
+game-server/src/data/profiles.json

@@ -12,6 +12,7 @@ import useScienceStore from '@/store/useScienceStore';
 import type { ConstructionCost } from '@/store/useBuildingsStore';
 
 import { Button } from '@/components/ui/button/Button';
+import { Hammer, Landmark, Pickaxe, Star, Swords, Users, Hourglass } from 'lucide-react';
 
 import styles from './Construction.module.sass';
 
@@ -95,6 +96,13 @@ const TABS = [
   TypeBuilding.Special,
   TypeBuilding.Combat,
 ] as const;
+
+const TAB_ICONS = {
+  [TypeBuilding.Extraction]: Pickaxe,
+  [TypeBuilding.Municipal]: Landmark,
+  [TypeBuilding.Special]: Star,
+  [TypeBuilding.Combat]: Swords,
+};
 
 const TOWNSHIP_SCIENCE_ERROR =
   'Для строительства в посёлках изучите науку "Освоение посёлков"';
@@ -307,7 +315,8 @@ const Construction = ({ number, type }: IConstructionProps) => {
     const o = toNeed(constructionCost[ResourceType.Ore]);
 
     return (
-      <p>
+      <p className="detail-row resource-row">
+        <Hammer size={19} aria-hidden="true" />
         Необходимо:
         {g > 0 && <span>Золото: {g}</span>}
         {w > 0 && <span>Дерево: {w}</span>}
@@ -345,10 +354,12 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
     return (
       <>
-        <p>
+        <p className="detail-row">
+          <Users size={19} aria-hidden="true" />
           Строители: {willAssign} / {required}
         </p>
-        <p>
+        <p className="detail-row">
+          <Hourglass size={19} aria-hidden="true" />
           Время строительства: {timeText}{' '}
           {willAssign > 0 && baseSec > 0 && (
             <span>(Базовая: {formatDuration(baseSec)})</span>
@@ -367,7 +378,15 @@ const Construction = ({ number, type }: IConstructionProps) => {
     <div className={styles.modalConstruction}>
       <div className={styles.tabs}>
         {TABS.map((tab) => (
-          <Button key={tab} onClick={() => setActiveTab(tab)}>
+          <Button
+            key={tab}
+            className={activeTab === tab ? styles.active : ''}
+            onClick={() => setActiveTab(tab)}
+          >
+            {(() => {
+              const TabIcon = TAB_ICONS[tab];
+              return <TabIcon size={19} aria-hidden="true" />;
+            })()}
             {tab}
           </Button>
         ))}
@@ -405,7 +424,8 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
       <div className={styles.info}>
         <div className={styles.row}>
-          <h4>{activeBuilding?.title ?? '—'}</h4>
+          <h2>{activeBuilding?.title ?? '—'}</h2>
+          <div className="ornament-divider" />
         </div>
 
         {renderCost}
@@ -413,7 +433,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
         <p className={styles.error}>{buildError}</p>
         <div className={styles.btns}>
-          <Button type="small" onClick={construct} disabled={isBuildDisabled}>
+          <Button type="small" tone="success" onClick={construct} disabled={isBuildDisabled}>
             Строить
           </Button>
           <Button type="small" onClick={closeModal}>

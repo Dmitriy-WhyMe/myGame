@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { ArrowUpRight, Castle, ChevronRight, Coins, Hammer, Hourglass, Mountain, TrendingUp, Trees, Users } from 'lucide-react';
 
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { useModalStore, useBuildingsStore, usePeopleStore } from '@/store/stores';
@@ -70,12 +71,17 @@ const getScienceEffectPercent = (
   return match ? Math.abs(Number(match[1].replace(',', '.'))) / 100 : 0;
 };
 
+const formatBuildingValue = (value: number) =>
+  Number.isInteger(value) ? value : Math.round(value * 100) / 100;
+
 const formatDuration = (sec: number) => {
   if (!Number.isFinite(sec) || sec < 0) return '—';
   const total = Math.ceil(sec);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return m > 0 ? `${m}м ${s.toString().padStart(2, '0')}с` : `${s}с`;
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return minutes > 0
+    ? `${minutes}м ${seconds.toString().padStart(2, '0')}с`
+    : `${seconds}с`;
 };
 
 const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
@@ -87,7 +93,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const getBuildingFromCatalog = useBuildingsStore((s) => s.getBuildingFromCatalog);
   const getConstructionCost = useBuildingsStore((s) => s.getConstructionCost);
 
-  // ✅ NEW: берем speedMultiplier и free people
+  // вњ… NEW: Р±РµСЂРµРј speedMultiplier Рё free people
   const constructionSpeedMultiplier = useBuildingsStore(
     (s) => s.constructionSpeedMultiplier,
   );
@@ -171,14 +177,14 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 
   const validateUpgrade = useCallback(
     (mode: UpgradeMode): string | null => {
-      if (!catalogBuilding) return 'Не найдено здание в каталоге';
-      if (!canUpgradeByLevel) return 'Нельзя улучшить: достигнут максимальный уровень';
+      if (!catalogBuilding) return 'РќРµ РЅР°Р№РґРµРЅРѕ Р·РґР°РЅРёРµ РІ РєР°С‚Р°Р»РѕРіРµ';
+      if (!canUpgradeByLevel) return 'РќРµР»СЊР·СЏ СѓР»СѓС‡С€РёС‚СЊ: РґРѕСЃС‚РёРіРЅСѓС‚ РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СѓСЂРѕРІРµРЅСЊ';
       if (mode === 'now' && !hasEnoughResources) {
-        return 'Недостаточно ресурсов для улучшения';
+        return 'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЂРµСЃСѓСЂСЃРѕРІ РґР»СЏ СѓР»СѓС‡С€РµРЅРёСЏ';
       }
 
       const playerBuildingId = resolvePlayerBuildingId();
-      if (!playerBuildingId) return 'Не удалось найти построенное здание';
+      if (!playerBuildingId) return 'РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°Р№С‚Рё РїРѕСЃС‚СЂРѕРµРЅРЅРѕРµ Р·РґР°РЅРёРµ';
 
       return null;
     },
@@ -197,7 +203,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 
       const playerBuildingId = resolvePlayerBuildingId();
       if (!playerBuildingId) {
-        setErrorText('Не удалось найти построенное здание');
+        setErrorText('РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°Р№С‚Рё РїРѕСЃС‚СЂРѕРµРЅРЅРѕРµ Р·РґР°РЅРёРµ');
         return;
       }
 
@@ -206,7 +212,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         const res = await upgradeBuilding(playerBuildingId);
 
         if (!res.success) {
-          setErrorText(res.error ?? 'Ошибка улучшения');
+          setErrorText(res.error ?? 'РћС€РёР±РєР° СѓР»СѓС‡С€РµРЅРёСЏ');
           return;
         }
 
@@ -218,7 +224,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     [closeModal, resolvePlayerBuildingId, upgradeBuilding, validateUpgrade],
   );
 
-  const title = CircularMenuContent.titleBuilding ?? 'Улучшение';
+  const title = CircularMenuContent.titleBuilding ?? 'РЈР»СѓС‡С€РµРЅРёРµ';
 
   const rawPrevLevelData = catalogBuilding?.levels?.[currentLevel - 1];
   const rawNextLevelData = catalogBuilding?.levels?.[nextLevel - 1];
@@ -321,301 +327,207 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   );
 
   const buildError = useMemo(() => {
-    if (!canUpgradeByLevel) return 'Нельзя улучшить: Достигнут максимальный уровень';
-    if (!hasEnoughResources) return 'Недостаточно ресурсов для улучшения';
+    if (!canUpgradeByLevel) return 'РќРµР»СЊР·СЏ СѓР»СѓС‡С€РёС‚СЊ: Р”РѕСЃС‚РёРіРЅСѓС‚ РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СѓСЂРѕРІРµРЅСЊ';
+    if (!hasEnoughResources) return 'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЂРµСЃСѓСЂСЃРѕРІ РґР»СЏ СѓР»СѓС‡С€РµРЅРёСЏ';
     return undefined;
   }, [canUpgradeByLevel, hasEnoughResources]);
 
-  const renderCost = useMemo(() => {
-    if (!catalogBuilding || !canUpgradeByLevel) return null;
+  const getFeatures = (levelData: BuildingLevel | undefined) => {
+    if (!levelData) return [];
 
-    const g = toNeed(cost[ResourceType.Gold]);
-    const w = toNeed(cost[ResourceType.Wood]);
-    const o = toNeed(cost[ResourceType.Ore]);
+    const features: Array<{
+      icon: typeof Users;
+      label: string;
+      value: string;
+    }> = [];
+
+    if (typeof levelData.accommodatesPeople === 'number') {
+      features.push({
+        icon: Users,
+        label: 'Вместимость',
+        value: `${formatBuildingValue(levelData.accommodatesPeople)} жителей`,
+      });
+    }
+
+    if (typeof levelData.populationGrowth === 'number') {
+      features.push({
+        icon: TrendingUp,
+        label: 'Прирост жителей',
+        value: `${formatBuildingValue(levelData.populationGrowth)} / час`,
+      });
+    }
+
+    if (typeof levelData.extractionSpeedPerHour === 'number' && levelData.extractionSpeedPerHour > 0) {
+      features.push({
+        icon: TrendingUp,
+        label: CircularMenuContent.resourceBuilding
+          ? `Добыча: ${translateResource(CircularMenuContent.resourceBuilding)}`
+          : 'Производство',
+        value: `${formatBuildingValue(levelData.extractionSpeedPerHour)} / час`,
+      });
+    }
+
+    if (typeof levelData.capacity === 'number' && features.length === 0) {
+      features.push({
+        icon: Users,
+        label: 'Вместимость',
+        value: `${formatBuildingValue(levelData.capacity)}`,
+      });
+    }
+
+    if (typeof levelData.numberResearchers === 'number') {
+      features.push({
+        icon: Users,
+        label: 'Исследователи',
+        value: `${levelData.numberResearchers}`,
+      });
+    }
+
+    if (typeof levelData.numberSpies === 'number') {
+      features.push({
+        icon: Users,
+        label: 'Шпионы',
+        value: `${levelData.numberSpies}`,
+      });
+    }
+
+    if (typeof levelData.numberShadowGuards === 'number') {
+      features.push({
+        icon: Users,
+        label: 'Теневые стражи',
+        value: `${levelData.numberShadowGuards}`,
+      });
+    }
+
+    if (typeof levelData.maxUnitOrderCount === 'number') {
+      features.push({
+        icon: Users,
+        label: 'Максимальный заказ',
+        value: `${levelData.maxUnitOrderCount}`,
+      });
+    }
+
+    return features.slice(0, 2);
+  };
+
+  const currentFeatures = getFeatures(prevLevelData);
+  const nextFeatures = getFeatures(nextLevelData);
+  const requiredBuilders = toNeed(cost.population);
+  const assignedBuilders = clamp(Math.floor(freePeople || 0), 0, Math.floor(requiredBuilders));
+  const baseDurationSec = toNeed(nextLevelData?.upgradeTimeSec);
+  const speed = constructionSpeedMultiplier > 0 ? constructionSpeedMultiplier : 1;
+  const durationSec =
+    assignedBuilders > 0 && requiredBuilders > 0
+      ? baseDurationSec * requiredBuilders / (assignedBuilders * speed)
+      : Number.POSITIVE_INFINITY;
+  const goldCost = toNeed(cost[ResourceType.Gold]);
+  const woodCost = toNeed(cost[ResourceType.Wood]);
+  const stoneCost = toNeed(cost[ResourceType.Ore]);
+
+  const renderFeature = (
+    feature: ReturnType<typeof getFeatures>[number],
+    nextFeature?: ReturnType<typeof getFeatures>[number],
+  ) => {
+    const FeatureIcon = feature.icon;
+    const currentValue = Number(feature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'));
+    const nextValue = nextFeature
+      ? Number(nextFeature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'))
+      : NaN;
+    const delta = Number.isFinite(currentValue) && Number.isFinite(nextValue)
+      ? nextValue - currentValue
+      : 0;
 
     return (
-      <p className={styles.info}>
-        Необходимо для улучшения:
-        {g > 0 && <span>Золото: {g}</span>}
-        {w > 0 && <span>Дерево: {w}</span>}
-        {o > 0 && <span>Камень: {o}</span>}
-      </p>
+      <div className={styles.upgradeFeature}>
+        <FeatureIcon size={18} aria-hidden="true" />
+        <div>
+          <span>{feature.label}</span>
+          <strong>{feature.value}</strong>
+          {delta !== 0 && <em>{delta > 0 ? '+' : ''}{formatBuildingValue(delta)}</em>}
+        </div>
+      </div>
     );
-  }, [catalogBuilding, canUpgradeByLevel, cost]);
-
-  const buildersInfo = useMemo(() => {
-    if (!catalogBuilding || !canUpgradeByLevel) return null;
-
-    const required = toNeed(cost.population);
-    if (required <= 0) return null;
-
-    const lvl = nextLevelData as BuildingLevel;
-
-    const baseSec =
-      (typeof lvl?.upgradeTimeSec === 'number' ? lvl.upgradeTimeSec : undefined) ?? 0;
-
-    const free = Math.max(0, freePeople || 0);
-    const willAssign = clamp(Math.floor(free), 0, Math.floor(required));
-
-    const speed =
-      typeof constructionSpeedMultiplier === 'number' && constructionSpeedMultiplier > 0
-        ? constructionSpeedMultiplier
-        : 1;
-
-    const totalWork = baseSec * required;
-    const timeSec =
-      willAssign > 0 ? totalWork / (willAssign * speed) : Number.POSITIVE_INFINITY;
-
-    const timeText =
-      willAssign > 0 ? formatDuration(timeSec) : 'Нет свободных строителей';
-
-    return (
-      <>
-        <p>
-          Строители: {willAssign} / {required}
-        </p>
-        <p>
-          Время улучшения: {timeText}{' '}
-          {willAssign > 0 && baseSec > 0 && (
-            <span>(Базовое: {formatDuration(baseSec)})</span>
-          )}
-        </p>
-      </>
-    );
-  }, [
-    catalogBuilding,
-    canUpgradeByLevel,
-    cost.population,
-    nextLevelData,
-    freePeople,
-    constructionSpeedMultiplier,
-  ]);
-
-  const canShowNext = Boolean(canUpgradeByLevel && nextLevelData);
+  };
 
   return (
     <div className={styles.modal}>
-      <h4>{title}</h4>
+      <div className={styles.upgradeLayout}>
+        <div className={styles.upgradeEyebrow}>
+          <Castle size={17} aria-hidden="true" />
+          <span>УЛУЧШЕНИЕ ПОСТРОЙКИ</span>
+          <span className={styles.upgradeIndex}>{title}</span>
+        </div>
 
-      {catalogBuilding?.type === TypeBuilding.Main && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Размер склада: ' + prevLevelData?.capacity}</p>
-              <p>{'Вместимость жилищ: ' + prevLevelData?.accommodatesPeople}</p>
-              <p>
-                {'Прирост населения: ' +
-                  (prevLevelData as BuildingLevel)?.populationGrowth +
-                  ' в/час'}
-              </p>
-            </div>
+        <div className={styles.upgradeComparison}>
+          <section className={styles.upgradeLevel} aria-label={`Текущий уровень ${currentLevel}`}>
+            <div className={styles.upgradeLevelLabel}>ТЕКУЩИЙ УРОВЕНЬ</div>
+            <div className={styles.upgradeLevelNumber}>{currentLevel}<small>ур.</small></div>
+            {currentFeatures.map((feature) => renderFeature(feature))}
+          </section>
+
+          <div className={styles.upgradeArrow} aria-hidden="true">
+            <ChevronRight size={27} />
           </div>
 
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Размер склада: ' + nextLevelData?.capacity}</p>
-                <p>{'Вместимость жилищ: ' + nextLevelData?.accommodatesPeople}</p>
-                <p>
-                  {'Прирост населения: ' + nextLevelData?.populationGrowth + ' в/час'}
-                </p>
-              </div>
+          <section className={`${styles.upgradeLevel} ${styles.upgradeLevelNext}`} aria-label={`Следующий уровень ${nextLevel}`}>
+            <div className={styles.upgradeLevelLabel}>ПОСЛЕ УЛУЧШЕНИЯ</div>
+            <div className={styles.upgradeLevelNumber}>{nextLevel}<small>ур.</small></div>
+            {nextFeatures.map((feature, index) => renderFeature(feature, currentFeatures[index]))}
+          </section>
+        </div>
+
+        <div className={styles.upgradeBottom}>
+          {CircularMenuContent.imageUrlBuilding && (
+            <div className={styles.upgradeArt}>
+              <img src={CircularMenuContent.imageUrlBuilding} alt={title} />
             </div>
           )}
-        </div>
-      )}
 
-      {catalogBuilding?.type === TypeBuilding.Extraction && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>
-                {translateResource(catalogBuilding.resource)}{' '}
-                {prevLevelData?.extractionSpeedPerHour} в/час
-              </p>
+          <div className={styles.upgradeRequirements}>
+            <h3><Hammer size={18} aria-hidden="true" /> Требуется для улучшения</h3>
+            <div className={styles.upgradeResources}>
+              <div><Coins size={19} /><span>Золото</span><strong>{goldCost.toLocaleString('ru-RU')}</strong></div>
+              <div><Trees size={19} /><span>Дерево</span><strong>{woodCost.toLocaleString('ru-RU')}</strong></div>
+              <div><Mountain size={19} /><span>Камень</span><strong>{stoneCost.toLocaleString('ru-RU')}</strong></div>
+            </div>
+            <div className={styles.upgradeMetadata}>
+              <div><Users size={17} /><span>Строители</span><strong>{assignedBuilders} / {requiredBuilders}</strong></div>
+              <div><Hourglass size={17} /><span>Время улучшения</span><strong>{Number.isFinite(durationSec) ? formatDuration(durationSec) : 'Нет свободных строителей'} <small>(базовое: {formatDuration(baseDurationSec)})</small></strong></div>
             </div>
           </div>
-
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>
-                  {translateResource(catalogBuilding.resource)}{' '}
-                  {nextLevelData?.extractionSpeedPerHour} в/час
-                </p>
-              </div>
-            </div>
-          )}
         </div>
-      )}
 
-      {title === 'Склад' && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Вмещает ' + getEffectiveStorageCapacity(rawPrevLevelData)}</p>
-            </div>
-          </div>
+        {errorText && <p className={styles.upgradeNotice} role="alert">{errorText}</p>}
 
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Вмещает ' + getEffectiveStorageCapacity(rawNextLevelData)}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {title === 'Жилище' && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Вмещает ' + prevLevelData?.accommodatesPeople + ' жителей'}</p>
-              <p>{'Прирост жителей ' + prevLevelData?.populationGrowth + ' в/час'}</p>
-            </div>
-          </div>
-
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Вмещает ' + nextLevelData?.accommodatesPeople + ' жителей'}</p>
-                <p>{'Прирост жителей ' + nextLevelData?.populationGrowth + ' в/час'}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {title === 'Исследовательский корпус' && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Количество исследователей: ' + prevLevelData?.numberResearchers}</p>
-            </div>
-          </div>
-
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Количество исследователей: ' + nextLevelData?.numberResearchers}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {title === 'Шпионская гильдия' && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Количество шпионов: ' + prevLevelData?.numberSpies}</p>
-            </div>
-          </div>
-
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Количество шпионов: ' + nextLevelData?.numberSpies}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {title === 'Штаб Теневой стражи' && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Количество антишпионов: ' + prevLevelData?.numberShadowGuards}</p>
-            </div>
-          </div>
-
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Количество антишпионов: ' + nextLevelData?.numberShadowGuards}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {catalogBuilding?.type === TypeBuilding.Combat && (
-        <div className={styles.items}>
-          <div className={styles.item}>
-            <p>Уровень {currentLevel}</p>
-            <div className={styles.infoUpdage}>
-              <p>{'Макс. заказ: ' + (prevLevelData?.maxUnitOrderCount ?? 0)}</p>
-              <p>
-                {'Обучение: ' +
-                  formatDuration(prevLevelData?.unitTrainingTimeSec ?? 0)}
-              </p>
-            </div>
-          </div>
-
-          {canShowNext && (
-            <div className={styles.item}>
-              <p>Уровень {nextLevel}</p>
-              <div className={styles.infoUpdage}>
-                <p>{'Макс. заказ: ' + (nextLevelData?.maxUnitOrderCount ?? 0)}</p>
-                <p>
-                  {'Обучение: ' +
-                    formatDuration(nextLevelData?.unitTrainingTimeSec ?? 0)}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {renderCost}
-      {buildersInfo}
-
-      {buildError && <p className={styles.warning}>{buildError}</p>}
-      {errorText && <p className={styles.warning}>{errorText}</p>}
-
-      {canUpgradeByLevel && (
         <div className={styles.btns}>
           <Button
             type="small"
+            tone="success"
             onClick={() => handleUpgrade('now')}
-            disabled={isLoading || !hasEnoughResources}
+            disabled={isLoading || !hasEnoughResources || !canUpgradeByLevel}
           >
             Улучшить
           </Button>
-
           <Button
             type="small"
             onClick={() => handleUpgrade('queue')}
+            disabled={isLoading || !canUpgradeByLevel}
+          >
+            В очередь
+          </Button>
+          <Button
+            type="small"
+            className={styles.subtle}
+            onClick={closeModal}
             disabled={isLoading}
           >
-            В&nbsp;очередь
-          </Button>
-
-          <Button type="small" onClick={closeModal} disabled={isLoading}>
             Отмена
           </Button>
         </div>
-      )}
+      </div>
     </div>
   );
 };
 
 export default Improvements;
-
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { useModalStore, useBuildingsStore, useResourcesStore } from '@/store/stores';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { BuildingLocation, StatusBuilding } from '@/types/GlobalTypes';
+import { Button } from '@/components/ui/button/Button';
 
 interface RemoveFromQueueProps {
   CircularMenuContent: ICircularMenuContent;
@@ -82,8 +83,8 @@ const RemoveFromQueue: React.FC<RemoveFromQueueProps> = ({
           Убрать <b>{CircularMenuContent.titleBuilding}</b> из очереди?
         </p>
         <div>
-          <button onClick={handleRemoveFromQueue}>Да</button>
-          <button onClick={closeModal}>Нет</button>
+          <Button type="small" tone="success" onClick={handleRemoveFromQueue}>Да</Button>
+          <Button type="small" onClick={closeModal}>Нет</Button>
         </div>
       </div>
     );
@@ -92,7 +93,7 @@ const RemoveFromQueue: React.FC<RemoveFromQueueProps> = ({
     onClose();
   };
 
-  return <button onClick={confirmRemoveFromQueue}>Убрать из очереди</button>;
+  return <Button onClick={confirmRemoveFromQueue}>Убрать из очереди</Button>;
 };
 
 export default RemoveFromQueue;

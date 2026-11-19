@@ -1,82 +1,178 @@
-@use '@/SASS/blocks/vars' as *
-
 .modalConstruction
-    padding: 8px 0
-    max-width: 600px
     width: 100%
+    color: #3c2617
+    font-family: Georgia, 'Times New Roman', serif
 
 .tabs
-    min-width: 600px
-    display: flex
-    align-items: center
-    background: $gray
-    height: 40px
-    width: 100%
-    margin-bottom: $const-base
-    padding: 0 $const-base
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    gap: 3px
+    margin-bottom: 23px
+    padding: 5px
+    background: linear-gradient(#513321, #281a13)
+    border: 1px solid #956f46
+    border-radius: 10px
+    box-shadow: inset 0 2px 7px #150b08, 0 3px 0 #c69c62
 
-    >button
-        height: 100%
-        width: 100%
-        padding: 0 $const-base
-        font-size: $text-xl
-
-.tabContet
-    padding: 0 10px
-    min-width: 600px
-    width: 100%
-    display: flex
-    gap: $const-xs
-    margin-bottom: $const-base
-    flex-wrap: wrap
-    max-width: 640px
-
-    >button
-        width: calc( (100% / 5) - 10px )
-        height: 80px
+    > button
+        position: relative
         display: flex
         align-items: center
         justify-content: center
-        background: $gray
-        padding: 6px
+        min-width: 0
+        padding: 12px 5px
+        color: #d5b782
+        font-family: inherit
+        font-size: 17px
+        white-space: nowrap
+        background: transparent
+        border: 1px solid transparent
+        border-radius: 6px
+        transition: background .2s, color .2s
+
+        &:not(:last-child)::after
+            content: ''
+            position: absolute
+            top: 22%
+            right: -3px
+            height: 56%
+            border-right: 1px solid #8b603d
+
+        &:hover
+            color: #fff1c7
+            background: #79502e
+
+        &.active
+            color: #fff1d0
+            text-shadow: 0 1px 2px #24140d
+            background: linear-gradient(180deg, #ae6a30, #77401e 60%, #4b281a)
+            border-color: #f2c578
+            box-shadow: inset 0 1px #ffe2a0, 0 0 13px rgba(226, 162, 71, .4)
+
+            &::before
+                content: ''
+                position: absolute
+                bottom: -6px
+                left: 18%
+                width: 64%
+                height: 3px
+                border-radius: 3px
+                background: #ffcd65
+                box-shadow: 0 0 9px #ffb739
+
+.tabContet
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    gap: 14px
+    width: 100%
+    margin-bottom: 0
+    padding: 0
+
+    > button
+        position: relative
+        min-width: 0
+        width: 100%
+        height: 155px
+        overflow: hidden
+        padding: 7px
+        background: linear-gradient(150deg, #fff0cc, #e6bf89)
+        border: 1px solid #936a43
+        border-radius: 9px
+        box-shadow: inset 0 0 0 3px #f8e0b2, inset 0 0 0 5px #bc8d59, 0 4px 4px rgba(103, 67, 34, .27)
+        transition: filter .18s ease, box-shadow .18s ease
+
+        &:hover
+            filter: brightness(.9)
+
+        &.active
+            border-color: #ffd075
+            box-shadow: inset 0 0 0 3px #fff1bb, inset 0 0 0 6px #e6a844, 0 0 0 3px #ffc563, 0 0 17px rgba(232, 163, 62, .6)
 
         &.blocked
-            background: $warning
+            filter: saturate(.55)
 
         img
-            width: 90px
-            height: 90px
-            object-fit: cover
+            width: 100%
+            height: 100%
+            object-fit: contain
 
 .info
-    padding: 0 10px
-    min-width: 600px
     width: 100%
+    padding: 18px 3px 8px
 
     .row
-        display: flex
-        align-items: center
-        gap: $const-xs
-        margin-bottom: $const-xs
+        margin-bottom: 4px
 
-        h4
-            font-size: $text-xl
+        h2
+            margin: 0 0 4px
+            color: #40200e
+            font-family: Georgia, 'Times New Roman', serif
+            font-size: 35px
 
     p
-        font-size: $text-base
         display: flex
         align-items: center
         gap: 6px
+        flex-wrap: wrap
+        margin: 8px 0
+        color: #3c2617
+        font-family: Georgia, 'Times New Roman', serif
+        font-size: 19px
 
         &.error
-            color: $primary
+            justify-content: center
+            margin: 12px auto 0
+            color: #8b2d1c
             text-align: center
-            max-width: 400px
-            margin: 0 auto
-            margin-top: 12px
 
     .btns
         display: flex
         align-items: center
-        gap: $const-xs
-        margin-top: $const-xs
+        justify-content: center
+        gap: 16px
+        margin-top: 16px
+        padding: 16px 0 0
+        border-top: 1px solid #bc915d
+
+        > button
+            min-width: 180px
+
+@media (max-width: 680px)
+    .tabs, .tabContet
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    .tabs > button
+        font-size: 14px
+        padding: 10px 3px
+
+    .tabContet
+        gap: 12px
+
+        > button
+            height: 135px
+
+    .info
+        padding-top: 12px
+
+        .row h4
+            font-size: 27px
+
+        p
+            font-size: 16px
+
+        .btns
+            gap: 10px
+
+            > button
+                min-width: 0
+                flex: 1
+
+@media (max-height: 600px)
+    .tabContet > button
+        height: 115px
+
+    .info
+        padding-top: 10px
+
+        p
+            margin: 5px 0

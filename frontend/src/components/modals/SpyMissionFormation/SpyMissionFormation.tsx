@@ -206,6 +206,8 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
             spySuccess={payload.data.spySuccess}
           />,
           'info',
+          'Отчёт разведки',
+          'small',
         );
       }
     } finally {

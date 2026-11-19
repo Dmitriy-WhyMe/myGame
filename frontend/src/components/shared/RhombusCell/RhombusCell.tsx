@@ -145,7 +145,7 @@ const RhombusCell = ({
       }
 
       // Иначе — модалка строительства
-      openModal(<Construction number={number} type={type} />, 'default');
+      openModal(<Construction number={number} type={type} />, 'default', 'Строительство', 'large');
     },
     [
       idBuilding,

@@ -1,88 +1,150 @@
-//types: 'infoModal' | 'warningModal' | 'errorModal' | 'defaultModal' | 'enterBuilding'
-
 .modalOverlay
-    .modalContent
+    position: fixed
+    inset: 0
+    z-index: 100
+    display: grid
+    place-items: center
+    padding: 78px 24px 24px
+    overflow: auto
+    background: radial-gradient(ellipse at center, rgba(85, 64, 42, .52) 0%, rgba(32, 25, 16, .64) 100%)
+
+.modalContent
+    position: relative
+    display: flex
+    flex-direction: column
+    isolation: isolate
+    width: min(960px, 100%)
+    max-height: min(750px, calc(100vh - 110px))
+    min-height: 0
+    color: #352012
+    font-family: Georgia, 'Times New Roman', serif
+    background: radial-gradient(ellipse at 20% 8%, #fff0cb 0%, transparent 55%), linear-gradient(135deg, #f7d9a8, #e4b981 95%)
+    border: 1px solid #d2a66b
+    border-radius: 15px
+    box-shadow: 0 0 0 4px #342318, 0 0 0 6px #b38a50, 0 22px 55px rgba(0, 0, 0, .6), inset 0 0 0 7px #f9e0b5, inset 0 0 0 8px #b7864f
+
+    &::before
+        content: ''
         position: absolute
-        top: 0
-        right: 0
-        left: 0
-        bottom: 0
-        margin: auto
-        display: flex
-        flex-direction: column
-        align-items: center
-        justify-content: center
-        background: gray
-        max-width: fit-content
-        width: 100%
-        height: fit-content
-        z-index: 100
-        padding: 12px
-        overflow: hidden
+        inset: 15px
+        pointer-events: none
+        border: 1px solid #b78a55
+        border-radius: 6px
 
-        &.infoModal
-            max-width: 800px
+.modalSmall
+    width: min(465px, 100%)
 
-        .modalClose
-            position: absolute
-            right: 16px
-            top: 20px
-            width: 36px
-            height: 36px
-            font-size: 30px
-            background: gray
+.modalLarge
+    width: min(960px, 100%)
 
-        .ModalDecor
-            img
-                position: absolute
+.modalWide
+    width: min(1100px, 100%)
+    min-height: min(560px, calc(100vh - 110px))
 
-            .decor2
-                top: 0
-                height: 20px
-                left: 0
-                width: 100%
+.modalTraining
+    width: min(760px, 100%)
+    max-height: calc(100vh - 44px)
 
-            .decor3
-                height: 20px
-                width: 100%
-                left: 0
-                bottom: 0
-                transform: rotate(180deg)
+    .modalBody
+        overflow-y: hidden
 
-            .decor4
-                height: 20px
-                width: 100%
-                left: calc( -50% + 5px )
-                top: 50%
-                transform: rotate(90deg)
+.modalUpgrade
+    width: min(880px, 100%)
 
-            .decor5
-                height: 20px
-                width: 100%
-                right: calc( -50% + 5px )
-                top: 50%
-                transform: rotate(-90deg)
+    .modalBody
+        padding: 60px 34px 30px
 
-            .decor6
-                height: 20px
-                z-index: 2
-                top: 0
-                left: 0
+.modalTitle
+    position: absolute
+    z-index: 2
+    top: 0
+    left: 50%
+    display: flex
+    align-items: center
+    justify-content: center
+    min-width: min(300px, 72%)
+    max-width: calc(100% - 76px)
+    padding: 11px 24px 12px
+    color: #ffedbf
+    font-size: clamp(20px, 2.6vw, 29px)
+    font-weight: 700
+    line-height: 1.1
+    text-shadow: 0 2px 2px #140d0a
+    white-space: nowrap
+    background: linear-gradient(#7b4928 0%, #45291b 35%, #261710 100%)
+    border: 1px solid #edc87b
+    border-radius: 9px
+    box-shadow: inset 0 2px #f2c77a, inset 0 -3px #100b08, 0 5px 12px rgba(40, 20, 9, .44)
+    transform: translate(-50%, -50%)
 
-            .decor7
-                height: 20px
-                z-index: 2
-                top: 0
-                right: 0
+.modalClose
+    position: absolute
+    z-index: 5
+    top: 0
+    right: 0
+    display: grid
+    place-items: center
+    width: 40px
+    height: 40px
+    padding: 0
+    color: #fff0c4
+    font-size: 27px
+    line-height: 1
+    cursor: pointer
+    background: linear-gradient(145deg, #a6422e, #5e1d18)
+    border: 2px solid #f4cf86
+    border-radius: 50%
+    box-shadow: 0 3px 0 #35100d, 0 6px 14px rgba(0, 0, 0, .53)
+    transition: filter .18s ease
+    transform: translate(50%, -50%)
 
-            .decor8
-                height: 20px
-                z-index: 2
-                bottom: 0
-                left: 0
+    &:hover
+        filter: brightness(.9)
 
-            .decor9
-                height: 20px
-                z-index: 2
-                bottom: 0
-                right: 0
+.modalBody
+    min-height: 0
+    flex: 1 1 auto
+    overflow: auto
+    padding: 58px 30px 12px
+    font-family: Georgia, 'Times New Roman', serif
+    scrollbar-color: #b98b54 transparent
+    scrollbar-width: thin
+
+    > p
+        margin: 24px auto
+        color: #442512
+        font-size: 22px
+        text-align: center
+
+    input
+        color: #3c2617
+        font-family: inherit
+        background: #f8e7c6
+        border: 1px solid #a77c3b
+
+@media (max-width: 680px)
+    .modalOverlay
+        padding: 80px 12px 15px
+
+    .modalContent
+        max-height: calc(100vh - 105px)
+
+    .modalBody
+        padding: 52px 18px 10px
+
+    .modalTitle
+        min-width: 0
+        max-width: calc(100% - 54px)
+        padding: 9px 13px
+        font-size: 19px
+
+    .modalClose
+        width: 35px
+        height: 35px
+
+@media (max-height: 600px)
+    .modalOverlay
+        place-items: start center
+
+    .modalBody
+        padding-top: 43px

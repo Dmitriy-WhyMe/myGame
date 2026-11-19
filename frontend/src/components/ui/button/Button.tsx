@@ -7,14 +7,20 @@ interface Props extends HtmlHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
   disabled?: boolean;
   type?: 'default' | 'small';
+  tone?: 'default' | 'success';
 }
 
-export function Button({ children, disabled, type, ...rest }: Props) {
+export function Button({ children, disabled, type, tone = 'default', className, ...rest }: Props) {
   return (
     <button
-      className={cn(styles.button, rest.className, type === 'small' && styles.small)}
-      disabled={disabled}
+      className={cn(
+        styles.button,
+        className,
+        type === 'small' && styles.small,
+        tone === 'success' && styles.success,
+      )}
       {...rest}
+      disabled={disabled}
     >
       {children}
     </button>

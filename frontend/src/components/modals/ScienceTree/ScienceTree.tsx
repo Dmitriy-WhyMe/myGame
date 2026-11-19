@@ -1,6 +1,7 @@
 import { useScience } from '@/store/useScienceStore';
 import { ActiveScienceStudy, ScienceLevel, ScienceNode } from '@/types/ScienceTypes';
 import Tooltip from '@/components/ui/Tooltip/Tooltip';
+import { Button } from '@/components/ui/button/Button';
 import styles from './ScienceTree.module.sass';
 
 const formatDateTime = (timestamp: number | null) => {
@@ -167,12 +168,12 @@ const ScienceCard = ({
               preferredPlacement="bottom"
               maxWidth={280}
             >
-              <button
-                type="button"
+              <Button
+                type="default"
                 className={styles.ScienceTree__effectsDetails}
               >
                 Характеристики
-              </button>
+              </Button>
             </Tooltip>
           )}
         </div>
@@ -197,7 +198,8 @@ const ScienceCard = ({
         <span style={{ width: `${progressPercent}%` }} />
       </div>
 
-      <button
+      <Button
+        type="default"
         className={styles.ScienceTree__select}
         disabled={isDisabled}
         onClick={() => onSelect(science.id)}
@@ -216,7 +218,7 @@ const ScienceCard = ({
             : !requirementsCompleted
               ? 'Недоступно'
               : 'Изучать'}
-      </button>
+      </Button>
     </article>
   );
 };

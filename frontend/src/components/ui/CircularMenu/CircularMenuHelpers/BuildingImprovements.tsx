@@ -1,6 +1,7 @@
 import Improvements from '@/components/modals/Improvements/Improvements';
 import { useModalStore } from '@/store/stores';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
+import { Button } from '@/components/ui/button/Button';
 
 interface BuildingImprovementsProps {
   CircularMenuContent: ICircularMenuContent;
@@ -14,14 +15,14 @@ const BuildingImprovements = ({
   const { openModal } = useModalStore();
 
   return (
-    <button
+    <Button
       onClick={() => {
-        openModal(<Improvements CircularMenuContent={CircularMenuContent} />, 'default');
+        openModal(<Improvements CircularMenuContent={CircularMenuContent} />, 'default', 'Улучшение здания', 'upgrade');
         onClose();
       }}
     >
       Улучшить
-    </button>
+    </Button>
   );
 };
 

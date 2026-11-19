@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Castle, Gem, Home, MapPin, Pickaxe, Users, Warehouse } from 'lucide-react';
 import { useAuthStore, useModalStore } from '@/store/stores';
 import useScienceStore from '@/store/useScienceStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
@@ -311,16 +312,26 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
         {titleBuilding} [{lvlBuilding} ур]
       </h2>
 
-      {imageUrlBuilding && (
-        <img
-          src={imageUrlBuilding}
-          alt=""
-          loading="lazy"
-          className={styles.ModalEnterBuilding__img}
-        />
-      )}
+      <div className={styles.ModalEnterBuilding__visual}>
+        {imageUrlBuilding ? (
+          <img
+            src={imageUrlBuilding}
+            alt=""
+            loading="lazy"
+            className={styles.ModalEnterBuilding__img}
+          />
+        ) : (
+          <div className={styles.ModalEnterBuilding__placeholder}>
+            <Castle size={55} strokeWidth={1.2} aria-hidden="true" />
+            <span>Изображение здания из игры</span>
+          </div>
+        )}
+      </div>
 
-      <div className={styles.ModalEnterBuilding__cellsNumber}>Ячейка {numberCell}</div>
+      <div className={styles.ModalEnterBuilding__cellsNumber}>
+        <MapPin size={18} aria-hidden="true" />
+        Ячейка {numberCell}
+      </div>
 
       <ExtractionInfo
         typeBuilding={typeBuilding}
@@ -368,7 +379,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
       })}
 
       <div className={styles.ModalEnterBuilding__btns}>
-        <Button type="small" onClick={closeModal}>
+        <Button type="small" tone="success" onClick={closeModal}>
           ОК
         </Button>
       </div>
@@ -393,8 +404,8 @@ const ExtractionInfo = ({
 
   return (
     <div className={styles.ModalEnterBuilding__infoBlock}>
-      <p>Добывает: {formatBuildingValue(extractionSpeedPerHour)} / час</p>
-      <p>Работает людей: {numberOfWorkers}</p>
+      <p className="detail-row"><Pickaxe size={20} aria-hidden="true" /> Добывает: {formatBuildingValue(extractionSpeedPerHour)} / час</p>
+      <p className="detail-row"><Users size={20} aria-hidden="true" /> Работает людей: {numberOfWorkers}</p>
     </div>
   );
 };
@@ -409,7 +420,7 @@ const StorageInfo = ({ titleBuilding, capacity }: StorageInfoProps) => {
 
   return (
     <div className={styles.ModalEnterBuilding__infoBlock}>
-      <p>Вмещает ресурсы: {formatBuildingValue(capacity)}</p>
+      <p><Warehouse size={20} aria-hidden="true" /> Вмещает ресурсы: {formatBuildingValue(capacity)}</p>
     </div>
   );
 };
@@ -429,8 +440,8 @@ const HomeInfo = ({
 
   return (
     <div className={styles.ModalEnterBuilding__infoBlock}>
-      <p>Жилых мест: {accommodatesPeople}</p>
-      <p>Прирост: {populationGrowth} / час</p>
+      <p><Home size={20} aria-hidden="true" /> Жилых мест: {accommodatesPeople}</p>
+      <p><Gem size={20} aria-hidden="true" /> Прирост: {populationGrowth} / час</p>
     </div>
   );
 };

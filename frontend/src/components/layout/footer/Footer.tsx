@@ -48,10 +48,10 @@ const Footer = ({ page }: FooterProps) => {
       <div className={styles.row}>
         <div className={styles.mainBtns}>
           <button disabled={isSpyView}>Сообщения</button>
-          <button disabled={isSpyView} onClick={() => openModal(<Missions />, 'default')}>
+          <button disabled={isSpyView} onClick={() => openModal(<Missions />, 'default', 'Миссии', 'wide')}>
             Миссии {activeMissionsCount} / 10
           </button>
-          <button disabled={isSpyView} onClick={() => openModal(<ScienceTree />, 'default')}>
+          <button disabled={isSpyView} onClick={() => openModal(<ScienceTree />, 'default', 'Дерево науки', 'wide')}>
             Наука
           </button>
           {isSpyView ? (

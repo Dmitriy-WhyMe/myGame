@@ -1,11 +1,11 @@
 @use '@/SASS/blocks/vars' as *
 
 .Missions
-    width: min(1120px, calc(100vw - 40px))
-    height: min(620px, calc(100vh - 96px))
-    color: black
-    background: #eee9d8
-    border: 2px solid #a0823a
+    width: 100%
+    height: min(620px, calc(100vh - 120px))
+    color: #3c2617
+    background: transparent
+    border: 0
     overflow: hidden
 
     &__empty
@@ -26,14 +26,15 @@
         align-items: center
         min-height: 48px
         padding: 0 $const-xs
-        background: #ddd6c3
-        border-bottom: 1px solid #b9b19f
+        color: #5b3b20
+        background: linear-gradient(#f6dfb5, #e5bd87)
+        border-bottom: 1px solid #b58a55
         font-weight: 700
 
     &__body
         overflow-y: auto
         flex: 1
-        background: #f8f8f8
+        background: rgba(255, 238, 204, .32)
 
     &__row
         display: grid
@@ -41,7 +42,7 @@
         align-items: center
         min-height: 62px
         padding: 0 $const-xs
-        border-bottom: 1px solid #c6c0b4
+        border-bottom: 1px solid #c6a070
         font-size: $text-base
 
         >span
