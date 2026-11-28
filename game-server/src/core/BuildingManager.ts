@@ -1,7 +1,7 @@
 import { getConstruction } from '../config/construction/loader';
 import { getResearchersConfig } from '../config/researchers/loader';
 import {
-	getCitySettlementExtractionProductionMultiplier,
+	getCitySettlementProductionMultiplier,
 	getEconomicResourceProductionMultiplier,
 	getEconomicWarehouseCapacityMultiplier,
 } from '../config/science';
@@ -1000,7 +1000,7 @@ export class BuildingManager {
 			resourceType
 		);
 		const settlementProductionMultiplier =
-			getCitySettlementExtractionProductionMultiplier(completedScienceLevels);
+			getCitySettlementProductionMultiplier(completedScienceLevels);
 
 		const extraction = this.getExtractionBuildingsForResource(resourceType);
 
@@ -1049,6 +1049,9 @@ export class BuildingManager {
 
 	public calculateScienceProduction(): number {
 		let totalProduction = 0;
+		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
+		const settlementProductionMultiplier =
+			getCitySettlementProductionMultiplier(completedScienceLevels);
 
 		for (const pb of this.playerBuildings) {
 			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
@@ -1059,7 +1062,11 @@ export class BuildingManager {
 
 			const levelData = template.levels.find((l) => l.level === pb.level);
 			if (levelData?.sciencePerHour) {
-				totalProduction += levelData.sciencePerHour;
+				const locationMultiplier =
+					pb.location === BuildingLocation.Township
+						? settlementProductionMultiplier
+						: 1;
+				totalProduction += levelData.sciencePerHour * locationMultiplier;
 			}
 		}
 

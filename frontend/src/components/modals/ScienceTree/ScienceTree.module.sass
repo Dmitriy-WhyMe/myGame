@@ -1,250 +1,220 @@
-@use '@/SASS/blocks/vars' as *
-
 .ScienceTree
     width: 100%
-    height: min(760px, calc(100vh - 120px))
-    color: #3c2617
-    background: transparent
-    border: 0
-    border-radius: 0
-    box-shadow: none
+    height: 100%
+    min-width: 0
+    min-height: 0
     overflow: hidden
     display: flex
     flex-direction: column
-
-    &__header
-        min-height: 72px
-        padding: 0 24px
-        display: flex
-        align-items: center
-        border-bottom: 1px solid #bc915d
-        background: rgba(247, 217, 168, .72)
-
-        h2
-            margin: 0
-            font-size: 24px
-            font-weight: 800
-
-        p
-            margin: 5px 0 0
-            color: #795839
-            font-size: 14px
+    color: #452c19
+    font: 14px/1.45 system-ui, sans-serif
 
     &__current
-        margin: 14px 18px 0
-        padding: 14px
-        border: 1px solid #c59b67
-        border-radius: 16px
-        background: rgba(248, 228, 189, .88)
-        box-shadow: 0 4px 12px rgba(140, 94, 49, .12)
-
-    &__currentMain
+        flex: none
         display: grid
-        grid-template-columns: 1fr 1.6fr 1fr
-        gap: 10px
-        margin-bottom: 12px
+        grid-template-columns: 1fr 1.5fr 1fr
+        gap: 0
+        margin-bottom: 16px
+        padding: 10px 14px
+        border: 1px solid #b68a53
+        border-radius: 9px
+        background: linear-gradient(110deg, #fff0d1, #e8c28b)
+        box-shadow: inset 0 1px #fff8e6
 
     &__speedCard,
     &__studyCard,
     &__finishCard
         min-width: 0
-        padding: 10px 12px
-        border: 1px solid rgba(101, 121, 88, .2)
-        border-radius: 13px
-        background: linear-gradient(180deg, #ffffff 0%, #f4f8ef 100%)
+        padding: 5px 15px
 
         span
             display: block
-            margin-bottom: 4px
-            color: #667260
+            color: #88623b
             font-size: 12px
 
         strong
             display: block
             overflow: hidden
-            color: #1f331a
-            font-size: 16px
-            font-weight: 800
+            color: #51331c
+            font: 700 19px Georgia, serif
             white-space: nowrap
             text-overflow: ellipsis
             font-variant-numeric: tabular-nums
 
-    &__speedCard
-        strong
-            color: #2f7d23
-
-    &__studyCard
-        strong
-            color: #214c8f
+    &__studyCard,
+    &__finishCard
+        border-left: 1px solid #c9a474
 
     &__progress
         position: relative
-        width: 100%
-        height: 24px
+        grid-column: 1 / -1
+        height: 7px
+        margin-top: 9px
         overflow: hidden
-        display: flex
-        align-items: center
-        justify-content: center
-        border: 1px solid rgba(74, 93, 64, .28)
-        border-radius: 999px
-        background: #dfe8d7
+        background: #d7b88b
+        box-shadow: inset 0 1px 2px rgba(148, 99, 45, .27)
 
         span
             position: absolute
             inset: 0 auto 0 0
-            border-radius: inherit
-            background: linear-gradient(90deg, #77bf55, #4fa5d8)
+            background: linear-gradient(90deg, #a96a28, #e7b85d)
             transition: width .25s ease
-
-        strong
-            position: relative
-            z-index: 1
-            color: #12200f
-            font-size: 13px
-            font-weight: 800
-            font-variant-numeric: tabular-nums
 
     &__branches
         flex: 1
-        overflow: auto
+        min-height: 0
+        overflow-y: auto
+        overflow-x: hidden
         display: flex
         flex-direction: column
-        gap: 14px
-        padding: 18px
+        gap: 18px
+        padding: 2px 9px 8px 2px
         scrollbar-width: thin
-        scrollbar-color: rgba(82, 105, 69, .55) rgba(222, 232, 214, .8)
+        scrollbar-color: #9a693c #e7c79b
 
         &::-webkit-scrollbar
             width: 10px
-            height: 10px
 
         &::-webkit-scrollbar-track
-            background: rgba(222, 232, 214, .8)
-            border-radius: 999px
+            border-radius: 8px
+            background: #e7c79b
 
         &::-webkit-scrollbar-thumb
-            background: rgba(82, 105, 69, .55)
-            border-radius: 999px
+            border: 2px solid #e7c79b
+            border-radius: 8px
+            background: #9a693c
 
     &__branch
-        display: grid
-        grid-template-columns: 260px minmax(0, 1fr)
-        gap: 14px
-        align-items: stretch
+        display: block
+        min-width: 0
 
     &__branchHead
-        min-height: 210px
-        padding: 16px
-        display: flex
-        flex-direction: column
-        justify-content: space-between
-        border: 1px solid rgba(92, 112, 78, .24)
-        border-radius: 16px
-        background: linear-gradient(160deg, rgba(255, 255, 255, .96), rgba(235, 244, 227, .96)), #f4f8ef
-        box-shadow: 0 8px 22px rgba(54, 72, 45, .08)
+        min-height: 0
+        display: grid
+        grid-template-columns: 38px minmax(0, 1fr) auto
+        align-items: center
+        gap: 2px 12px
+        margin-bottom: 9px
+        padding: 9px 12px
+        border: 1px solid #b68a53
+        border-radius: 7px
+        background: linear-gradient(100deg, #e1bc86, #f5dfb8)
 
         h3
-            margin: 0 0 7px
-            font-size: 20px
-            font-weight: 800
+            margin: 0
+            color: #412719
+            font: 700 20px Georgia, serif
 
         p
+            grid-column: 2
+            grid-row: 2
             margin: 0
-            color: #5b6856
-            font-size: 15px
-            line-height: 1.42
+            color: #735034
 
         > span
-            width: fit-content
-            margin-top: 14px
-            padding: 5px 10px
-            border-radius: 999px
-            background: #e4eedb
-            color: #4c6442
-            font-size: 13px
-            font-weight: 800
+            grid-column: 3
+            grid-row: 1 / 3
+            color: #76502e
+            white-space: nowrap
+
+    &__branchIcon
+        grid-row: 1 / 3
+        width: 38px
+        height: 38px
+        display: grid
+        place-items: center
+        border: 1px solid #a77b46
+        border-radius: 8px
+        background: #714a2b
+        color: #ffe0a1
 
     &__nodes
         min-width: 0
-        display: flex
-        align-items: stretch
-        gap: 12px
+        display: grid
+        grid-auto-flow: column
+        grid-auto-columns: calc((100% - 20px) / 3)
+        gap: 10px
         overflow-x: auto
         overflow-y: hidden
-        padding: 2px 2px 10px
-        cursor: grab
-        user-select: none
-        scrollbar-width: none
-        -ms-overflow-style: none
+        padding: 2px 2px 12px
+        scrollbar-width: auto
+        scrollbar-color: #a6763d #e8c99a
 
         &::-webkit-scrollbar
+            height: 10px
+
+        &::-webkit-scrollbar-track
+            border-radius: 8px
+            background: #e8c99a
+
+        &::-webkit-scrollbar-thumb
+            border: 2px solid #e8c99a
+            border-radius: 8px
+            background: #a6763d
+
+        &::-webkit-scrollbar-button
             display: none
+            width: 0
+            height: 0
 
-        &:active
-            cursor: grabbing
+        &:focus-visible
+            outline: 2px solid #925e24
+            outline-offset: 2px
 
-    &__nodes_dragging
-        cursor: grabbing
+    &__nodes_canGrab
+        cursor: grab
         user-select: none
 
+        button:not(:disabled)
+            cursor: pointer
+
+        button:disabled
+            cursor: default
+
+    &__nodes_dragging,
+    &__nodes_dragging *
+        cursor: grabbing !important
+
     &__node
-        position: relative
-        flex: 0 0 285px
-        min-height: 210px
+        min-width: 0
+        min-height: 260px
         padding: 14px
-        display: grid
-        grid-template-rows: auto auto auto 1fr auto auto auto
-        scroll-snap-align: start
-        border: 1px solid rgba(98, 118, 84, .22)
-        border-radius: 16px
-        transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease
+        display: flex
+        flex-direction: column
+        border: 1px solid #b88e59
+        border-radius: 8px
+        background: linear-gradient(145deg, #fff1d4, #efd1a0)
+        box-shadow: inset 0 1px #fff8e6, 0 2px 5px rgba(119, 81, 43, .13)
 
-        &:hover
-            transform: translateY(-2px)
-            border-color: rgba(64, 124, 50, .45)
-
-        p
-            margin: 8px 0 10px
-            color: #43503f
-            font-size: 14px
-            line-height: 1.36
+        > p
+            margin: 10px 0
+            color: #674b32
+            font-size: 13px
 
     &__node_active
-        border-color: rgba(47, 126, 212, .55)
-        background: linear-gradient(180deg, #ffffff 0%, #eef7ff 100%)
+        border-color: #8ca9bd
+        background: linear-gradient(145deg, #f3edf0, #d9e3dc)
 
     &__node_maxed
-        border-color: rgba(62, 151, 70, .48)
-        background: linear-gradient(180deg, #ffffff 0%, #eef9eb 100%)
+        border-color: #9a9b6a
+        background: linear-gradient(145deg, #f3ecd2, #dedbb6)
 
     &__node_locked
-        background: linear-gradient(180deg, #ffffff 0%, #f5f3ee 100%)
-        opacity: .82
+        border-color: #b4a087
+        background: linear-gradient(145deg, #e9dcc5, #d8c3a4)
 
     &__nodeStatus
-        min-height: 24px
-        display: flex
-        gap: 6px
-        margin-bottom: 4px
+        min-height: 16px
+        margin-bottom: 8px
+        color: #626b36
+        font-size: 11px
+        font-weight: 700
 
-        span
-            padding: 5px 9px
-            border-radius: 999px
-            font-size: 12px
-            font-weight: 800
-            line-height: 1
+    &__node_locked &__nodeStatus
+        color: #82603b
 
-    &__activeBadge
-        color: #15518e
-        background: #dceeff
-
-    &__completedBadge
-        color: #2f6d2e
-        background: #def3d8
-
-    &__lockedBadge
-        color: #725d25
-        background: #f4ead0
+    &__node_active &__nodeStatus
+        color: #355f7b
 
     &__nodeTop
         display: flex
@@ -254,22 +224,23 @@
 
         h4
             margin: 0
-            color: #182416
-            font-size: 18px
-            font-weight: 800
-            line-height: 1.15
+            color: #412719
+            font: 700 19px/1.2 Georgia, serif
 
-        strong
-            flex: 0 0 auto
-            min-width: 52px
-            padding: 6px 8px
-            border-radius: 10px
-            background: #eef4e8
-            color: #24381f
-            text-align: center
-            font-size: 14px
-            font-weight: 900
-            font-variant-numeric: tabular-nums
+    &__cost
+        flex: 0 0 auto
+        min-height: 30px
+        padding: 5px 8px
+        display: flex
+        align-items: center
+        gap: 4px
+        border: 1px solid #c9a16a
+        border-radius: 999px
+        background: #e8c48b
+        color: #65421f
+        font-size: 12px
+        font-weight: 700
+        font-variant-numeric: tabular-nums
 
     &__effects
         display: flex
@@ -279,50 +250,121 @@
         margin-bottom: 8px
 
         span
-            padding: 5px 9px
-            border-radius: 999px
-            background: #edf7e9
-            color: #35682f
-            font-size: 13px
-            line-height: 1.2
+            padding: 7px 9px
+            border: 1px solid #c9c89e
+            border-radius: 5px
+            background: #e7e6c2
+            color: #465527
+            font-size: 12px
+            line-height: 1.25
 
     &__effectsDetails
-        padding: 5px 9px
-        border: 0
-        border-radius: 999px
-        background: #edf7e9
-        color: #35682f
-        cursor: help
-        font-size: 13px
-        line-height: 1.2
+        min-height: 0
+        padding: 7px 9px
+        border: 1px solid #c9c89e
+        border-radius: 5px
+        background: #e7e6c2
+        color: #465527
+        font-size: 12px
+        font-weight: 400
+        line-height: 1.25
+        text-shadow: none
+        box-shadow: none
 
     &__effectsTooltip
         display: flex
         flex-direction: column
-        gap: 5px
+        gap: 12px
 
-        p
-            margin: 0
-            color: #ffffff
+    &__tooltip
+        min-width: 290px
+        padding: 14px
+        border-color: rgba(236, 204, 148, .72)
+        background: linear-gradient(160deg, rgba(46, 31, 28, .98), rgba(24, 18, 24, .98))
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .48)
+
+    &__tooltipSection
+        display: flex
+        flex-direction: column
+        gap: 8px
+
+        > strong
+            color: #f0c978
+            font: 700 13px Georgia, serif
+            letter-spacing: .03em
+
+        & + &
+            padding-top: 11px
+            border-top: 1px solid rgba(240, 201, 120, .24)
+
+    &__tooltipStats
+        display: grid
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+        gap: 7px
+
+        > div
+            min-width: 0
+            padding: 7px 9px
+            display: flex
+            align-items: center
+            justify-content: space-between
+            gap: 10px
+            border: 1px solid rgba(255, 255, 255, .1)
+            border-radius: 5px
+            background: rgba(255, 255, 255, .06)
+
+        span
+            color: #c9b9aa
+            font-size: 11px
+
+        b
+            color: #fff4d6
+            font-size: 13px
+            font-variant-numeric: tabular-nums
+
+    &__tooltipCost
+        padding: 8px 10px
+        display: flex
+        flex-direction: column
+        gap: 3px
+        border: 1px solid rgba(240, 201, 120, .22)
+        border-radius: 5px
+        background: rgba(240, 201, 120, .08)
+
+        span
+            color: #c9b9aa
+            font-size: 11px
+
+        b
+            color: #fff4d6
             font-size: 13px
             line-height: 1.35
 
+
     &__requires
-        align-self: end
-        margin-top: 8px
-        padding: 8px 9px
-        border-radius: 10px
-        background: #fff7df
-        color: #755f22
-        font-size: 13px
-        line-height: 1.35
+        display: flex
+        align-items: flex-start
+        gap: 5px
+        margin-bottom: 8px
+        padding: 7px 9px
+        border-radius: 5px
+        background: #f5e1b8
+        color: #795020
+        font-size: 12px
+        overflow-wrap: anywhere
+
+        svg
+            flex: 0 0 auto
+            margin-top: 2px
+
+    &__nodeBottom
+        margin-top: auto
 
     &__nodeProgressText
-        margin-top: 10px
         margin-bottom: 7px
-        color: #4e5a49
-        font-size: 13px
-        font-weight: 800
+        color: #6a4a2d
+        font-size: 11px
+        font-weight: 700
         font-variant-numeric: tabular-nums
 
     &__nodeProgressBar
@@ -331,84 +373,72 @@
         margin-bottom: 10px
         overflow: hidden
         border-radius: 999px
-        background: #dfe8d7
+        background: #d6b88c
 
         span
             position: absolute
             inset: 0 auto 0 0
             border-radius: inherit
-            background: linear-gradient(90deg, #8bcf61, #4fa5d8)
+            background: linear-gradient(90deg, #a96a28, #e7b85d)
             transition: width .25s ease
 
     &__select
         width: 100%
-        min-height: 34px
+        min-height: 38px
         padding: 0 13px
-        border: 1px solid rgba(58, 126, 48, .45)
-        border-radius: 10px
-        background: linear-gradient(180deg, #ffffff 0%, #edf7e9 100%)
-        color: #39742f
-        cursor: pointer
-        font-size: 13px
-        font-weight: 900
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7)
-        transition: transform .14s ease, box-shadow .14s ease, background .14s ease, color .14s ease
+        border: 1px solid #a5a568
+        border-radius: 6px
+        background: linear-gradient(#789641, #385a20)
+        color: #fff4d6
+        font-size: 14px
+        font-weight: 700
+        text-shadow: none
+        box-shadow: inset 0 1px #cbd58e
 
         &:hover:not(:disabled)
-            transform: translateY(-1px)
-            background: linear-gradient(180deg, #4f8f3f 0%, #39742f 100%)
-            color: #ffffff
-            box-shadow: 0 8px 15px rgba(57, 116, 47, .22)
-
-        &:active:not(:disabled)
-            transform: translateY(0)
+            background: linear-gradient(#91ab50, #486d26)
 
         &:disabled
-            cursor: default
-            color: #6b7666
-            border-color: rgba(120, 135, 112, .25)
-            background: #d6ded1
+            border-color: #b8ae91
+            background: #d4ccb1
+            color: #625e48
             box-shadow: none
-            opacity: .85
+            opacity: 1
 
 @media (max-width: 900px)
     .ScienceTree
-        width: calc(100vw - 20px)
+        &__nodes
+            grid-auto-columns: calc((100% - 10px) / 2)
 
-        &__currentMain
-            grid-template-columns: 1fr
-
-        &__branch
-            grid-template-columns: 220px minmax(0, 1fr)
-
-        &__node
-            flex-basis: 260px
-
-@media (max-width: 640px)
+@media (max-width: 600px)
     .ScienceTree
-        height: calc(100vh - 32px)
-        border-radius: 12px
-
-        &__header
-            min-height: 64px
-            padding: 0 16px
-
-            h2
-                font-size: 21px
-
         &__current
-            margin: 10px 10px 0
-            padding: 10px
+            grid-template-columns: 1fr 1fr 1fr
+            padding: 6px
 
-        &__branches
-            padding: 12px
-            gap: 12px
+        &__speedCard,
+        &__studyCard,
+        &__finishCard
+            padding: 4px
 
-        &__branch
-            grid-template-columns: 1fr
+            span
+                font-size: 10px
+
+            strong
+                font-size: 14px
 
         &__branchHead
-            min-height: auto
+            grid-template-columns: 32px minmax(0, 1fr)
+
+            > span
+                display: none
+
+        &__branchIcon
+            width: 32px
+            height: 32px
+
+        &__nodes
+            grid-auto-columns: 100%
 
         &__node
-            flex-basis: 250px
+            min-height: 240px

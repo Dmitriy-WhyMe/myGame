@@ -31,6 +31,44 @@
         border: 1px solid #b78a55
         border-radius: 6px
 
+    &:has(> .modalBody > [data-modal-scroll='inner'])
+        width: min(1180px, 100%)
+        height: min(820px, calc(100dvh - 85px))
+        max-height: calc(100dvh - 85px)
+
+        .modalTitle
+            min-width: min(350px, 72%)
+
+    &:has(> .modalBody > [data-modal-kind='demolition'])
+        width: min(520px, calc(100vw - 48px))
+
+        &::before
+            inset: 8px
+
+        .modalTitle
+            min-width: 0
+            padding: 12px 28px
+            font-size: 25px
+
+    &:has(> .modalBody > [data-modal-kind='recon'])
+        width: min(760px, calc(100vw - 48px))
+
+        .modalTitle
+            min-width: min(430px, 75%)
+
+    &:has(> .modalBody > [data-modal-kind='exploration'])
+        width: min(1080px, calc(100vw - 48px))
+        max-height: min(800px, calc(100dvh - 85px))
+
+        .modalTitle
+            min-width: min(390px, 75%)
+
+    &:has(> .modalBody > [data-modal-kind='recon-report'])
+        width: min(760px, calc(100vw - 48px))
+
+        .modalTitle
+            min-width: min(330px, 72%)
+
 .modalSmall
     width: min(465px, 100%)
 
@@ -110,6 +148,27 @@
     scrollbar-color: #b98b54 transparent
     scrollbar-width: thin
 
+    &:has(> [data-modal-scroll='inner'])
+        display: flex
+        overflow: hidden
+        padding: 42px 24px 22px
+
+    &:has(> [data-modal-kind='demolition'])
+        overflow: visible
+        padding: 48px 30px 26px
+
+    &:has(> [data-modal-kind='recon'])
+        overflow-y: auto
+        padding: 52px 28px 24px
+
+    &:has(> [data-modal-kind='exploration'])
+        overflow-y: auto
+        padding: 58px 36px 28px
+
+    &:has(> [data-modal-kind='recon-report'])
+        overflow-y: auto
+        padding: 52px 28px 24px
+
     > p
         margin: 24px auto
         color: #442512
@@ -132,11 +191,54 @@
     .modalBody
         padding: 52px 18px 10px
 
+        &:has(> [data-modal-scroll='inner'])
+            padding: 40px 12px 12px
+
     .modalTitle
         min-width: 0
         max-width: calc(100% - 54px)
         padding: 9px 13px
         font-size: 19px
+
+    .modalContent:has(> .modalBody > [data-modal-kind='demolition'])
+        width: min(520px, calc(100vw - 24px))
+
+        .modalTitle
+            padding-inline: 18px
+            font-size: 21px
+
+    .modalContent:has(> .modalBody > [data-modal-kind='recon'])
+        width: min(760px, calc(100vw - 24px))
+
+        .modalTitle
+            min-width: 0
+            font-size: 19px
+
+    .modalContent:has(> .modalBody > [data-modal-kind='exploration'])
+        width: min(1080px, calc(100vw - 24px))
+
+        .modalTitle
+            min-width: 0
+            font-size: 19px
+
+    .modalContent:has(> .modalBody > [data-modal-kind='recon-report'])
+        width: min(760px, calc(100vw - 24px))
+
+        .modalTitle
+            min-width: 0
+            font-size: 19px
+
+    .modalBody:has(> [data-modal-kind='demolition'])
+        padding-inline: 20px
+
+    .modalBody:has(> [data-modal-kind='recon'])
+        padding: 48px 16px 18px
+
+    .modalBody:has(> [data-modal-kind='exploration'])
+        padding: 48px 16px 18px
+
+    .modalBody:has(> [data-modal-kind='recon-report'])
+        padding: 48px 14px 18px
 
     .modalClose
         width: 35px

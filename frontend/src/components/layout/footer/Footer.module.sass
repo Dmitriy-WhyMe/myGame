@@ -1,44 +1,139 @@
 @use '@/SASS/blocks/vars' as *
 
 .footer
-    height: $footerHeight
-    border-top: 1px solid black
-    max-width: 100%
-    width: 100%
     position: relative
+    width: 100%
+    max-width: 100%
+    height: $footerHeight
     overflow: hidden
+    background: radial-gradient(ellipse at 50% 45%, rgba(151, 98, 42, .34) 0%, rgba(82, 48, 25, .15) 22%, transparent 43%), linear-gradient(180deg, #4b2d1d 0%, #301b12 48%, #1b0f0a 100%)
+    border-top: 1px solid #9b6936
+    box-shadow: inset 0 1px rgba(244, 193, 112, .17), inset 0 -3px rgba(10, 5, 3, .48), 0 -4px 14px rgba(20, 10, 5, .35)
 
-    .decor1
-        position: absolute
-        height: $footerHeight
-        width: 100%
-        z-index: -1
+.row
+    position: relative
+    z-index: 1
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr)
+    align-items: center
+    gap: 12px
+    width: 100%
+    max-width: 1920px
+    height: 100%
+    margin: 0 auto
+    padding: 0 8px
 
-    .row
-        max-width: 1920px
-        width: 100%
-        margin: 0 auto
-        height: 100%
-        display: flex
+.mainBtns,
+.settingsBtns
+    display: flex
+    align-items: center
+    gap: 8px
+    min-width: 0
+
+    button,
+    a
+        display: inline-flex
         align-items: center
-        justify-content: space-between
-        padding: 0 $const-xs
-        color: white
+        justify-content: center
+        gap: 7px
+        min-width: 0
+        height: 44px
+        padding: 0 12px
+        color: #f7dfaa
+        font: 700 13px Georgia, 'Times New Roman', serif
+        line-height: 1
+        white-space: nowrap
+        cursor: pointer
+        background: linear-gradient(180deg, rgba(91, 55, 31, .88), rgba(40, 23, 14, .95))
+        border: 1px solid #8e6233
+        border-radius: 6px
+        box-shadow: inset 0 1px rgba(248, 207, 133, .2), 0 2px 4px rgba(0, 0, 0, .32)
+        transition: color .15s ease, border-color .15s ease, filter .15s ease, transform .15s ease
 
-        @media (max-width: $media-1440)
-            max-width: calc( 100vw - 10% )
+        svg
+            flex: 0 0 auto
+            width: 17px
+            height: 17px
+            color: #e4b65d
+            stroke-width: 1.8
 
-        @media (max-width: $lg)
-            max-width: calc( 100vw - 1% )
+        &:hover:not(:disabled)
+            color: #fff1c8
+            border-color: #c28b42
+            filter: brightness(1.13)
 
-        .mainBtns, .settingsBtns
-            display: flex
-            align-items: center
-            gap: 20px
+        &:active:not(:disabled)
+            transform: translateY(1px)
 
-            button, a
-                color: white
+        &:focus-visible
+            outline: 2px solid #e6b766
+            outline-offset: 2px
 
-            button:disabled
-                opacity: .45
-                cursor: not-allowed
+    button:disabled
+        cursor: not-allowed
+        opacity: .42
+        filter: saturate(.55)
+
+.settingsBtns
+    justify-content: flex-end
+
+.crest
+    position: relative
+    justify-self: center
+    width: 170px
+    height: 68px
+    overflow: hidden
+    pointer-events: none
+
+    img
+        position: absolute
+        top: 50%
+        left: 50%
+        width: 166px
+        max-width: none
+        height: 111px
+        object-fit: fill
+        mix-blend-mode: screen
+        filter: saturate(1.15) contrast(1.05) drop-shadow(0 1px 3px rgba(221, 158, 56, .32))
+        transform: translate(-50%, -50%)
+
+@media (max-width: 1440px)
+    .row
+        grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr)
+        gap: 7px
+        padding-inline: 5px
+
+    .mainBtns,
+    .settingsBtns
+        gap: 5px
+
+        button,
+        a
+            gap: 5px
+            padding-inline: 8px
+            font-size: 12px
+
+    .crest
+        width: 120px
+
+        img
+            width: 140px
+            height: 94px
+
+@media (max-width: 1180px)
+    .row
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+
+    .crest
+        display: none
+
+@media (max-width: 850px)
+    .mainBtns,
+    .settingsBtns
+        button,
+        a
+            width: 36px
+            padding: 0
+
+            span
+                display: none

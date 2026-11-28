@@ -198,7 +198,7 @@ export function hasCitySettlementConstruction(
 	return (completedScienceLevels[scienceId] ?? 0) >= requiredLevel;
 }
 
-export function getCitySettlementExtractionProductionMultiplier(
+export function getCitySettlementProductionMultiplier(
 	completedScienceLevels: Record<string, number>
 ): number {
 	const { scienceId, productionBonusByLevel } =

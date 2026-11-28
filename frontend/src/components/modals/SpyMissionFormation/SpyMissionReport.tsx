@@ -1,5 +1,14 @@
+import {
+  Binoculars,
+  CheckCircle2,
+  Heart,
+  Shield,
+  Skull,
+  XCircle,
+} from 'lucide-react';
 import { useModalStore } from '@/store/stores';
 import { Button } from '@/components/ui/button/Button';
+import styles from './SpyMissionReport.module.sass';
 
 export type SpyReport = {
   targetTitle?: string;
@@ -17,6 +26,56 @@ type SpyMissionReportProps = {
   spySuccess: boolean;
 };
 
+type LossCardProps = {
+  title: string;
+  imageUrl: string;
+  imageAlt: string;
+  before: number;
+  lost: number;
+  after: number;
+};
+
+const LossCard = ({
+  title,
+  imageUrl,
+  imageAlt,
+  before,
+  lost,
+  after,
+}: LossCardProps) => (
+  <section className={styles.lossCard}>
+    <h3>{title}</h3>
+    <div className={styles.lossCardBody}>
+      <div className={styles.unitImage}>
+        <img src={imageUrl} alt={imageAlt} loading="lazy" />
+      </div>
+      <dl className={styles.stats}>
+        <div>
+          <dt>
+            <Shield size={18} aria-hidden="true" />
+            Было
+          </dt>
+          <dd>{before}</dd>
+        </div>
+        <div className={styles.lost}>
+          <dt>
+            <Skull size={18} aria-hidden="true" />
+            Потеряно
+          </dt>
+          <dd>{lost}</dd>
+        </div>
+        <div className={styles.remaining}>
+          <dt>
+            <Heart size={18} aria-hidden="true" />
+            Осталось
+          </dt>
+          <dd>{after}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+);
+
 const SpyMissionReport = ({ report, spySuccess }: SpyMissionReportProps) => {
   const closeModal = useModalStore((state) => state.closeModal);
   const spiesBefore = report?.spiesBefore ?? 0;
@@ -28,100 +87,68 @@ const SpyMissionReport = ({ report, spySuccess }: SpyMissionReportProps) => {
   const noResistance = guardsBefore <= 0;
 
   return (
-    <div
-      style={{
-        width: 'min(560px, calc(100vw - 32px))',
-        minHeight: 430,
-        padding: '34px 22px 22px',
-        background: '#d8d1bd',
-        color: '#050505',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 22,
-        fontSize: 16,
-        lineHeight: 1.45,
-      }}
-    >
-      <p>
-        Во владении <strong>{report?.targetTitle ?? 'Владение'}</strong> [
-        {report?.targetCellKey ?? '-'}]{' '}
-        {noResistance
-          ? 'ваши шпионы не встретили сопротивления со стороны антишпионов противника'
-          : 'ваши шпионы вступили в бой с антишпионами противника'}
-      </p>
+    <div className={styles.report} data-modal-kind="recon-report">
+      <div className={styles.intro}>
+        <div className={styles.introIcon}>
+          <Binoculars size={29} aria-hidden="true" />
+        </div>
+        <p>
+          Во владении <strong>{report?.targetTitle ?? 'Владение'}</strong>{' '}
+          <span>[{report?.targetCellKey ?? '—'}]</span>{' '}
+          {noResistance
+            ? 'ваши шпионы не встретили сопротивления со стороны антишпионов противника.'
+            : 'ваши шпионы вступили в бой с антишпионами противника.'}
+        </p>
+      </div>
 
-      <h3 style={{ textAlign: 'center', margin: 0 }}>Потери</h3>
+      <div className={styles.sectionTitle}>
+        <span />
+        <h2>Потери</h2>
+        <span />
+      </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 34,
-          justifyItems: 'center',
-          alignItems: 'start',
-        }}
-      >
-        <UnitLossCard
+      <div className={styles.comparison}>
+        <LossCard
+          title="Ваши шпионы"
           imageUrl="/assets/units/Шпион-1-Раса.png"
+          imageAlt="Шпион"
           before={spiesBefore}
           lost={spiesLost}
           after={spiesAfter}
         />
-        <UnitLossCard
+        <LossCard
+          title="Противник"
           imageUrl="/assets/buildings/Special/Шпионы-1-Раса.png"
+          imageAlt="Антишпионы противника"
           before={guardsBefore}
           lost={guardsLost}
           after={guardsAfter}
         />
       </div>
 
-      <p>
-        {spySuccess
-          ? 'Ваши шпионы получили доступ во владение'
-          : 'Ваши шпионы не смогли получить доступ во владение'}
-      </p>
+      <div
+        className={`${styles.result} ${spySuccess ? styles.success : styles.failure}`}
+        role="status"
+      >
+        {spySuccess ? (
+          <CheckCircle2 size={27} aria-hidden="true" />
+        ) : (
+          <XCircle size={27} aria-hidden="true" />
+        )}
+        <strong>
+          {spySuccess
+            ? 'Ваши шпионы получили доступ во владение.'
+            : 'Ваши шпионы не смогли получить доступ во владение.'}
+        </strong>
+      </div>
 
-      <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'center' }}>
-        <Button type="small" onClick={closeModal}>
-          OK
+      <div className={styles.actions}>
+        <Button type="small" tone="success" onClick={closeModal} autoFocus>
+          ОК
         </Button>
       </div>
     </div>
   );
 };
-
-type UnitLossCardProps = {
-  imageUrl: string;
-  before: number;
-  lost: number;
-  after: number;
-};
-
-const UnitLossCard = ({ imageUrl, before, lost, after }: UnitLossCardProps) => (
-  <div style={{ position: 'relative', width: 104, height: 104 }}>
-    <img
-      src={imageUrl}
-      alt=""
-      loading="lazy"
-      style={{ width: 104, height: 104, objectFit: 'cover' }}
-    />
-    <div
-      style={{
-        position: 'absolute',
-        right: 4,
-        bottom: 4,
-        color: 'white',
-        fontWeight: 700,
-        textAlign: 'right',
-        textShadow:
-          '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
-      }}
-    >
-      <div>{before}</div>
-      <div>{lost}</div>
-      <div>{after}</div>
-    </div>
-  </div>
-);
 
 export default SpyMissionReport;

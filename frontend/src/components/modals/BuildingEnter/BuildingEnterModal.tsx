@@ -1,5 +1,14 @@
 import { useMemo } from 'react';
-import { Castle, Gem, Home, MapPin, Pickaxe, Users, Warehouse } from 'lucide-react';
+import {
+  Castle,
+  FlaskConical,
+  Gem,
+  Home,
+  MapPin,
+  Pickaxe,
+  Users,
+  Warehouse,
+} from 'lucide-react';
 import { useAuthStore, useModalStore } from '@/store/stores';
 import useScienceStore from '@/store/useScienceStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
@@ -21,6 +30,11 @@ const RESOURCE_PRODUCTION_SCIENCE: Record<ResourceType, string> = {
 
 const WAREHOUSE_LOGISTICS_SCIENCE_ID = 'economic-warehouse-logistics';
 const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
+const SETTLEMENT_PRODUCTION_BONUS_BY_LEVEL = {
+  2: 0.1,
+  3: 0.2,
+  4: 0.3,
+};
 const COMMON_UNIT_ORDER_FIELDS = {
   trainingField: 'trainingInProgress',
   nextReadyAtField: 'nextReadyAt',
@@ -151,8 +165,7 @@ const getScienceEffectPercent = (
   return match ? Math.abs(Number(match[1].replace(',', '.'))) / 100 : 0;
 };
 
-const formatBuildingValue = (value: number) =>
-  Number.isInteger(value) ? value : Math.round(value * 100) / 100;
+const formatBuildingValue = (value: number) => Math.trunc(value);
 
 const getNumberField = (source: unknown, field: string) => {
   if (!source || typeof source !== 'object') return 0;
@@ -270,11 +283,11 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     });
     const settlementBonus =
       typeCell === BuildingLocation.Township
-        ? getScienceBonus(completedScienceLevels, SETTLEMENT_CONSTRUCTION_SCIENCE_ID, {
-            2: 0.1,
-            3: 0.2,
-            4: 0.3,
-          })
+        ? getScienceBonus(
+            completedScienceLevels,
+            SETTLEMENT_CONSTRUCTION_SCIENCE_ID,
+            SETTLEMENT_PRODUCTION_BONUS_BY_LEVEL,
+          )
         : 0;
 
     return baseSpeed * (1 + resourceBonus) * (1 + settlementBonus);
@@ -284,6 +297,21 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     resourceBuilding,
     typeCell,
   ]);
+
+  const effectiveScienceProduction = useMemo(() => {
+    const baseProduction = currentLevel?.sciencePerHour ?? 0;
+    if (baseProduction <= 0 || typeCell !== BuildingLocation.Township) {
+      return baseProduction;
+    }
+
+    const settlementBonus = getScienceBonus(
+      completedScienceLevels,
+      SETTLEMENT_CONSTRUCTION_SCIENCE_ID,
+      SETTLEMENT_PRODUCTION_BONUS_BY_LEVEL,
+    );
+
+    return baseProduction * (1 + settlementBonus);
+  }, [currentLevel?.sciencePerHour, completedScienceLevels, typeCell]);
 
   const effectiveStorageCapacity = useMemo(() => {
     const baseCapacity = currentLevel?.capacity ?? 0;
@@ -336,6 +364,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
       <ExtractionInfo
         typeBuilding={typeBuilding}
         extractionSpeedPerHour={effectiveExtractionSpeed}
+        sciencePerHour={effectiveScienceProduction}
         numberOfWorkers={currentLevel?.numberOfWorkers ?? 0}
       />
 
@@ -392,19 +421,31 @@ export default BuildingEnterModal;
 type ExtractionInfoProps = {
   typeBuilding: TypeBuilding | undefined;
   extractionSpeedPerHour: number;
+  sciencePerHour: number;
   numberOfWorkers: number;
 };
 
 const ExtractionInfo = ({
   typeBuilding,
   extractionSpeedPerHour,
+  sciencePerHour,
   numberOfWorkers,
 }: ExtractionInfoProps) => {
   if (typeBuilding !== TypeBuilding.Extraction) return null;
 
   return (
     <div className={styles.ModalEnterBuilding__infoBlock}>
-      <p className="detail-row"><Pickaxe size={20} aria-hidden="true" /> Добывает: {formatBuildingValue(extractionSpeedPerHour)} / час</p>
+      {sciencePerHour > 0 ? (
+        <p className="detail-row">
+          <FlaskConical size={20} aria-hidden="true" /> Производит науку:{' '}
+          {formatBuildingValue(sciencePerHour)} / час
+        </p>
+      ) : (
+        <p className="detail-row">
+          <Pickaxe size={20} aria-hidden="true" /> Добывает:{' '}
+          {formatBuildingValue(extractionSpeedPerHour)} / час
+        </p>
+      )}
       <p className="detail-row"><Users size={20} aria-hidden="true" /> Работает людей: {numberOfWorkers}</p>
     </div>
   );

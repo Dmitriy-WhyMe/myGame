@@ -1,35 +1,72 @@
-@use '@/SASS/blocks/vars' as *
+.settlements
+    position: absolute
+    z-index: 1
+    inset: 0
+    pointer-events: none
 
 .mainBuilding
     position: absolute
-    left: 0
-    right: 0
-    bottom: 0
-    top: -45px
+    inset: 0
+    display: flex
+    align-items: center
+    justify-content: center
+    transition: transform .15s ease
 
-    @media (max-width: 1440px)
-        top: -50px
+    &:nth-child(2)
+        transform: translateX(24px) scale(.82)
 
-    @media (max-height: $media-1024)
-        top: -60px
+    &:nth-child(3)
+        transform: translateX(-24px) scale(.82)
 
-    & > img
-        width: 135px
-        height: auto
-        margin: auto
-        display: flex
+    &:nth-child(4)
+        transform: translateY(-8px) scale(.7)
 
-        @media (max-width: 1440px)
-            width: 120px
+    > img
+        display: block
+        width: 120px
+        height: 115px
+        margin-bottom: 25px
+        object-fit: contain
+        filter: drop-shadow(0 6px 4px rgba(14, 8, 4, .52))
 
     &__Text
-        text-align: center
-        margin: 0 auto
         position: absolute
-        left: 0
-        right: 0
-        bottom: 5px
-        text-shadow: -1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000
+        right: 5px
+        bottom: 4px
+        left: 5px
+        display: flex
+        align-items: center
+        justify-content: center
+        gap: 5px
+        width: fit-content
+        max-width: calc(100% - 10px)
+        min-height: 20px
+        margin: auto
+        padding: 2px 6px
+        color: #fff0ca
+        font: 700 10px Arial, sans-serif
+        text-align: center
+        text-shadow: 0 1px 2px #100906
+        white-space: nowrap
+        background: rgba(40, 23, 14, .78)
+        border: 1px solid rgba(229, 184, 105, .55)
+        border-radius: 5px
 
         p
-            white-space: nowrap
+            overflow: hidden
+            text-overflow: ellipsis
+
+.mainBuildingOwn
+    .mainBuilding__Text
+        color: #ffdf72
+        border-color: #d8aa3d
+
+.mainBuildingEnemy
+    .mainBuilding__Text
+        color: #fff0ca
+
+@media (max-height: 900px)
+    .mainBuilding
+        > img
+            width: 92px
+            height: 66px

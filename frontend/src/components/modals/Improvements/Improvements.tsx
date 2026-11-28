@@ -1,5 +1,17 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowUpRight, Castle, ChevronRight, Coins, Hammer, Hourglass, Mountain, TrendingUp, Trees, Users } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Castle,
+  ChevronRight,
+  Coins,
+  FlaskConical,
+  Hammer,
+  Hourglass,
+  Mountain,
+  TrendingUp,
+  Trees,
+  Users,
+} from 'lucide-react';
 
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { useModalStore, useBuildingsStore, usePeopleStore } from '@/store/stores';
@@ -21,6 +33,11 @@ interface ImprovementsProps {
 const CENTRAL_BUILDING_TEMPLATE_ID = 0;
 const WAREHOUSE_LOGISTICS_SCIENCE_ID = 'economic-warehouse-logistics';
 const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
+const SETTLEMENT_PRODUCTION_BONUS_BY_LEVEL = {
+  2: 0.1,
+  3: 0.2,
+  4: 0.3,
+};
 
 const RESOURCE_PRODUCTION_SCIENCE: Record<ResourceType, string> = {
   [ResourceType.Gold]: 'economic-merchantship',
@@ -71,8 +88,7 @@ const getScienceEffectPercent = (
   return match ? Math.abs(Number(match[1].replace(',', '.'))) / 100 : 0;
 };
 
-const formatBuildingValue = (value: number) =>
-  Number.isInteger(value) ? value : Math.round(value * 100) / 100;
+const formatBuildingValue = (value: number) => Math.trunc(value);
 
 const formatDuration = (sec: number) => {
   if (!Number.isFinite(sec) || sec < 0) return '—';
@@ -249,11 +265,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
           ? getScienceBonus(
               completedScienceLevels,
               SETTLEMENT_CONSTRUCTION_SCIENCE_ID,
-              {
-                2: 0.1,
-                3: 0.2,
-                4: 0.3,
-              },
+              SETTLEMENT_PRODUCTION_BONUS_BY_LEVEL,
             )
           : 0;
 
@@ -278,6 +290,27 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     [completedScienceLevels, scienceTree],
   );
 
+  const getEffectiveScienceProduction = useCallback(
+    (levelData: BuildingLevel | undefined) => {
+      const baseProduction = levelData?.sciencePerHour ?? 0;
+      if (
+        baseProduction <= 0 ||
+        CircularMenuContent.typeCell !== BuildingLocation.Township
+      ) {
+        return baseProduction;
+      }
+
+      const settlementBonus = getScienceBonus(
+        completedScienceLevels,
+        SETTLEMENT_CONSTRUCTION_SCIENCE_ID,
+        SETTLEMENT_PRODUCTION_BONUS_BY_LEVEL,
+      );
+
+      return baseProduction * (1 + settlementBonus);
+    },
+    [completedScienceLevels, CircularMenuContent.typeCell],
+  );
+
   const prevLevelData = useMemo(
     () =>
       rawPrevLevelData
@@ -287,6 +320,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
               catalogBuilding?.type === TypeBuilding.Extraction
                 ? getEffectiveExtractionSpeed(rawPrevLevelData)
                 : rawPrevLevelData.extractionSpeedPerHour,
+            sciencePerHour: getEffectiveScienceProduction(rawPrevLevelData),
             capacity:
               title === 'РЎРєР»Р°Рґ'
                 ? getEffectiveStorageCapacity(rawPrevLevelData)
@@ -296,6 +330,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     [
       catalogBuilding?.type,
       getEffectiveExtractionSpeed,
+      getEffectiveScienceProduction,
       getEffectiveStorageCapacity,
       rawPrevLevelData,
       title,
@@ -311,6 +346,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
               catalogBuilding?.type === TypeBuilding.Extraction
                 ? getEffectiveExtractionSpeed(rawNextLevelData)
                 : rawNextLevelData.extractionSpeedPerHour,
+            sciencePerHour: getEffectiveScienceProduction(rawNextLevelData),
             capacity:
               title === 'РЎРєР»Р°Рґ'
                 ? getEffectiveStorageCapacity(rawNextLevelData)
@@ -320,6 +356,7 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     [
       catalogBuilding?.type,
       getEffectiveExtractionSpeed,
+      getEffectiveScienceProduction,
       getEffectiveStorageCapacity,
       rawNextLevelData,
       title,
@@ -354,6 +391,14 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         icon: TrendingUp,
         label: 'Прирост жителей',
         value: `${formatBuildingValue(levelData.populationGrowth)} / час`,
+      });
+    }
+
+    if (typeof levelData.sciencePerHour === 'number' && levelData.sciencePerHour > 0) {
+      features.push({
+        icon: FlaskConical,
+        label: 'Производство науки',
+        value: `${formatBuildingValue(levelData.sciencePerHour)} / час`,
       });
     }
 
@@ -426,16 +471,17 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 
   const renderFeature = (
     feature: ReturnType<typeof getFeatures>[number],
-    nextFeature?: ReturnType<typeof getFeatures>[number],
+    previousFeature?: ReturnType<typeof getFeatures>[number],
   ) => {
     const FeatureIcon = feature.icon;
-    const currentValue = Number(feature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'));
-    const nextValue = nextFeature
-      ? Number(nextFeature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'))
+    const value = Number(feature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'));
+    const previousValue = previousFeature
+      ? Number(previousFeature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'))
       : NaN;
-    const delta = Number.isFinite(currentValue) && Number.isFinite(nextValue)
-      ? nextValue - currentValue
+    const delta = Number.isFinite(value) && Number.isFinite(previousValue)
+      ? value - previousValue
       : 0;
+    const displayDelta = Math.trunc(delta);
 
     return (
       <div className={styles.upgradeFeature}>
@@ -443,7 +489,12 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         <div>
           <span>{feature.label}</span>
           <strong>{feature.value}</strong>
-          {delta !== 0 && <em>{delta > 0 ? '+' : ''}{formatBuildingValue(delta)}</em>}
+          {displayDelta !== 0 && (
+            <em>
+              {displayDelta > 0 ? '+' : ''}
+              {displayDelta}
+            </em>
+          )}
         </div>
       </div>
     );
@@ -472,7 +523,12 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
           <section className={`${styles.upgradeLevel} ${styles.upgradeLevelNext}`} aria-label={`Следующий уровень ${nextLevel}`}>
             <div className={styles.upgradeLevelLabel}>ПОСЛЕ УЛУЧШЕНИЯ</div>
             <div className={styles.upgradeLevelNumber}>{nextLevel}<small>ур.</small></div>
-            {nextFeatures.map((feature, index) => renderFeature(feature, currentFeatures[index]))}
+            {nextFeatures.map((feature) =>
+              renderFeature(
+                feature,
+                currentFeatures.find((currentFeature) => currentFeature.label === feature.label),
+              ),
+            )}
           </section>
         </div>
 

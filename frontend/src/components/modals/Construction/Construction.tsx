@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 
 import useTabs from '@/hooks/useTabs';
 import {
@@ -222,22 +222,13 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
   const [activeBuildingId, setActiveBuildingId] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (buildingsByTab.length === 0) {
-      setActiveBuildingId(null);
-      return;
-    }
-
-    setActiveBuildingId((prev) =>
-      prev != null && buildingsByTab.some((b) => b.id === prev)
-        ? prev
-        : buildingsByTab[0].id,
-    );
-  }, [buildingsByTab]);
-
   const activeBuilding = useMemo(() => {
-    if (activeBuildingId == null) return null;
-    return buildingsByTab.find((b) => b.id === activeBuildingId) ?? null;
+    if (buildingsByTab.length === 0) return null;
+
+    return (
+      buildingsByTab.find((building) => building.id === activeBuildingId) ??
+      buildingsByTab[0]
+    );
   }, [buildingsByTab, activeBuildingId]);
 
   const constructionCost: ConstructionCost = useMemo(() => {
@@ -394,7 +385,7 @@ const Construction = ({ number, type }: IConstructionProps) => {
 
       <div className={styles.tabContet}>
         {buildingsByTab.map((building) => {
-          const isActive = building.id === activeBuildingId;
+          const isActive = building.id === activeBuilding?.id;
           const cardError =
             getBuildingCardTownshipError(
               type,

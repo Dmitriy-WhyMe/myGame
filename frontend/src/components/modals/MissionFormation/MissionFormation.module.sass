@@ -1,128 +1,287 @@
-@use '@/SASS/blocks/vars' as *
+.exploration
+    --ink: #422819
+    width: 100%
+    color: var(--ink)
+    font-family: Georgia, 'Times New Roman', serif
 
-.MissionFormation
-    width: min(820px, calc(100vw - 48px))
-    min-height: 520px
+    &,
+    *
+        box-sizing: border-box
+
+    button
+        font: inherit
+
+        &:focus-visible
+            outline: 2px solid #815522
+            outline-offset: 3px
+
+        &:disabled
+            cursor: not-allowed
+            opacity: .5
+
+.layout
+    display: grid
+    grid-template-columns: minmax(220px, 27%) minmax(0, 1fr)
+    align-items: stretch
+    gap: 30px
+
+.agent
+    position: relative
     display: flex
     flex-direction: column
-    gap: $const-base
-    color: white
-    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
-    background: rgba(12, 12, 8, 0.82)
-    border: 1px solid #d7c879
-    padding: $const-base
+    justify-content: flex-end
+    align-items: center
+    min-height: 400px
+    padding: 18px 18px 25px
+    overflow: hidden
+    color: #fff0c8
+    text-align: center
+    background: radial-gradient(circle at 50% 34%, #86623d 0%, #4a301f 55%, #291a12 100%)
+    border: 3px solid #9d6d39
+    border-radius: 16px
+    box-shadow: inset 0 0 0 2px #e2b56c, inset 0 0 0 6px #3d281a, 0 5px 10px rgba(64, 39, 20, .28)
+
+    &::after
+        content: ''
+        position: absolute
+        inset: 9px
+        pointer-events: none
+        border: 1px solid rgba(239, 198, 126, .45)
+        border-radius: 10px
+
+    img
+        position: absolute
+        inset: 18px 10px 92px
+        z-index: 0
+        width: calc(100% - 20px)
+        height: calc(100% - 110px)
+        object-fit: contain
+        filter: drop-shadow(0 8px 7px rgba(10, 6, 3, .48))
+
+    > strong
+        position: relative
+        z-index: 1
+        margin-bottom: 9px
+        font-size: clamp(20px, 2.3vw, 29px)
+        line-height: 1.1
+        text-shadow: 0 2px #29170e
+
+.count
+    position: relative
+    z-index: 1
+    display: flex
+    align-items: baseline
+    justify-content: center
+    gap: 7px
+    width: calc(100% - 24px)
+    min-height: 44px
+    padding: 8px 10px
+    font-size: 15px
+    white-space: nowrap
+    background: rgba(34, 20, 12, .68)
+    border: 1px solid rgba(225, 177, 100, .62)
+    border-radius: 7px
+
+    b
+        font-size: 24px
+
+.details
+    min-width: 0
+
+.destination
+    min-height: 105px
+    padding: 8px 0 20px
+    border-bottom: 1px solid rgba(196, 154, 93, .45)
 
     h2
-        text-align: center
-        color: #b8ccff
-        font-size: $text-xl
+        margin: 0 0 8px
+        font-size: clamp(30px, 4vw, 47px)
+        line-height: 1.15
 
-    &__grid
-        display: grid
-        grid-template-columns: 230px 1fr
-        align-items: center
-        gap: 22px $const-base
+.coordinates
+    font-size: 21px
+    font-weight: 700
 
-        >p
-            font-weight: 700
+.speedHeading
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 14px
+    margin: 22px 0 16px
+    font-size: clamp(22px, 2.6vw, 29px)
+    font-weight: 700
 
-    &__target
-        display: flex
-        gap: $const-base
-        align-items: center
+.risk
+    display: flex
+    align-items: center
+    gap: 9px
+    font-size: 18px
+    white-space: nowrap
 
-    &__speed
-        display: flex
-        flex-direction: column
-        gap: $const-xs
+    b
+        padding: 3px 12px
+        color: #942e17
+        font-size: 31px
+        background: rgba(223, 173, 106, .34)
+        border-radius: 5px
 
-    &__speedLabels
-        display: grid
-        grid-template-columns: repeat(4, 1fr)
-        text-align: center
+.speeds
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    gap: 9px
 
-        button
-            color: white
-            background: transparent
-            text-shadow: inherit
-
-            &.activeSpeed
-                color: #f6df45
-
-    &__speedTrack
+    button
         position: relative
-        height: 8px
-        background: #d8d48d
-        border-top: 2px solid #f7f3b6
-        border-bottom: 2px solid #797531
-
-        span
-            position: absolute
-            top: -8px
-            width: 22px
-            height: 22px
-            margin-left: -11px
-            transform: rotate(45deg)
-            background: #b80013
-            border: 2px solid #f6df45
-
-    &__timeRow
-        display: flex
-        align-items: center
-        gap: $const-xs
-        flex-wrap: wrap
-
-        strong
-            display: inline-flex
-            align-items: center
-            justify-content: center
-            min-width: 86px
-            min-height: 34px
-            border: 3px solid #f12222
-            background: rgba(0, 0, 0, 0.35)
-            font-size: $text-base
-
-    &__performer
-        min-height: 122px
-        display: flex
-        align-items: center
-
-    &__portrait
-        width: 104px
-        height: 122px
-        position: relative
-        display: flex
-        align-items: center
-        justify-content: center
-        background: linear-gradient(135deg, #263c64, #0e1529)
-        border: 1px solid #526ca4
-
-        span
-            width: 54px
-            height: 74px
-            border-radius: 45% 45% 18% 18%
-            background: linear-gradient(#e64b35 0 18%, #d9d9d9 18% 34%, #1d2230 34%)
-            box-shadow: 0 0 0 3px #111
-
-        strong
-            position: absolute
-            right: 8px
-            bottom: 4px
-            font-size: $text-xl
-
-    &__actions
-        margin-top: auto
-        display: flex
-        flex-direction: column
-        align-items: center
-        justify-content: center
-        gap: $const-xs
-
-        button
-            max-width: 180px
-
-    &__error
-        color: #ffdf6b
+        min-width: 0
+        padding: 14px 5px
+        color: #654326
+        font-size: clamp(14px, 1.55vw, 20px)
         font-weight: 700
-        text-align: center
-        text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+        cursor: pointer
+        background: linear-gradient(180deg, #f9e7c4, #e7c58f)
+        border: 1px solid #b68c53
+        border-radius: 8px
+        box-shadow: inset 0 1px #fff5dd, 0 2px 3px rgba(128, 81, 38, .13)
+        transition: filter .15s ease, box-shadow .15s ease
+
+        &:hover:not(:disabled)
+            filter: brightness(1.06)
+
+        &[aria-pressed='true']
+            color: #fff0cc
+            text-shadow: 0 1px #3d2515
+            background: linear-gradient(180deg, #956335, #67401f)
+            border-color: #b98740
+            box-shadow: inset 0 1px #eac07b, 0 2px 4px rgba(128, 81, 38, .27)
+
+            &::after
+                content: ''
+                position: absolute
+                right: 38%
+                bottom: 4px
+                left: 38%
+                height: 2px
+                background: #f5cf83
+                border-radius: 2px
+
+.timeline
+    display: grid
+    grid-template-columns: 1fr 1fr
+    gap: 30px
+    margin-top: 34px
+
+.time
+    display: grid
+    gap: 8px
+    padding-right: 20px
+
+    + .time
+        padding-right: 0
+        padding-left: 42px
+        border-left: 1px solid rgba(199, 154, 91, .5)
+
+    strong
+        font-size: clamp(31px, 3.5vw, 43px)
+        line-height: 1
+
+    small
+        font-size: 17px
+
+.error
+    margin-top: 14px
+    color: #9c3524
+    font: 700 14px Arial, sans-serif
+    text-align: center
+
+.actions
+    display: flex
+    justify-content: center
+    gap: 20px
+    margin: 24px 0 0 calc(27% + 30px)
+
+.action
+    min-width: 180px
+    padding: 13px 22px
+    color: #fff0c8
+    font-size: 21px
+    font-weight: 700
+    text-shadow: 0 2px #30200e
+    cursor: pointer
+    background: linear-gradient(#795032, #382319)
+    border: 2px solid #c49a50
+    border-radius: 10px
+    box-shadow: inset 0 0 0 1px #533719, inset 0 3px rgba(255, 255, 255, .2), 0 3px 0 #66401d, 0 6px 8px rgba(88, 53, 27, .33)
+
+    &:hover:not(:disabled)
+        filter: brightness(1.12)
+
+.primary
+    min-width: 230px
+    background: linear-gradient(#65821e, #304a0c 60%, #233909)
+    border-color: #d7a94c
+
+@media (max-width: 760px)
+    .layout
+        grid-template-columns: 180px minmax(0, 1fr)
+        gap: 18px
+
+    .agent
+        min-height: 350px
+
+    .speedHeading
+        align-items: flex-start
+        flex-direction: column
+
+    .speeds
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    .timeline
+        gap: 15px
+        margin-top: 22px
+
+    .time + .time
+        padding-left: 18px
+
+    .actions
+        margin-left: 0
+
+@media (max-width: 540px)
+    .layout
+        grid-template-columns: 1fr
+
+    .agent
+        width: 180px
+        min-height: 245px
+        margin: auto
+
+        img
+            bottom: 86px
+
+    .destination
+        min-height: 0
+
+    .speedHeading
+        margin-top: 17px
+
+    .risk
+        white-space: normal
+
+    .timeline
+        gap: 10px
+
+    .time
+        padding-right: 0
+
+        + .time
+            padding-left: 12px
+
+        small
+            font-size: 14px
+
+    .actions
+        flex-wrap: wrap
+        gap: 12px
+
+    .action,
+    .primary
+        min-width: min(180px, 100%)

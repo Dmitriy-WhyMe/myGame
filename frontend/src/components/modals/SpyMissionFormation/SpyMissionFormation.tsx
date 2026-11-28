@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
 import usePeopleStore from '@/store/usePeopleStore';
 import useResourcesStore from '@/store/useResourcesStore';
@@ -9,6 +10,7 @@ import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { ResourceType } from '@/types/ResourceTypes';
 import { Button } from '@/components/ui/button/Button';
 import SpyMissionReport from './SpyMissionReport';
+import styles from './SpyMissionFormation.module.sass';
 
 type SpyMissionFormationProps = {
   target: ICircularMenuContent;
@@ -121,6 +123,11 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
     !target.targetProfileId ||
     !target.targetPossessionId;
 
+  const changeCount = (value: number) => {
+    const minimum = availableSpies > 0 ? 1 : 0;
+    setCount(String(clamp(Math.floor(value) || minimum, minimum, availableSpies)));
+  };
+
   const enterTargetPossession = (snapshot: SpySnapshot) => {
     enterSpyView(snapshot);
     if (Array.isArray(snapshot.buildings)) {
@@ -216,102 +223,107 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
   };
 
   return (
-    <div
-      style={{
-        width: 'min(560px, calc(100vw - 32px))',
-        minHeight: 460,
-        color: 'white',
-        textShadow:
-          '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
-        background: 'rgba(10, 10, 8, 0.86)',
-        border: '1px solid #d7c879',
-        padding: 12,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 18,
-      }}
-    >
-      <h2 style={{ textAlign: 'center', color: '#b8ccff' }}>
-        Формирование и отправка миссии
-      </h2>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '170px 1fr',
-          gap: '16px 14px',
-          alignItems: 'center',
-        }}
-      >
-        <strong>Откуда</strong>
-        <div>
-          {activePossession?.title ?? 'Владение'} [{activePossession?.cellKey ?? '-'}]
+    <div className={styles.recon} data-modal-kind="recon">
+      <div className={styles.route}>
+        <div className={styles.routePanel}>
+          <span className={styles.label}>Откуда</span>
+          <strong>{activePossession?.title ?? 'Владение'}</strong>
+          <span className={styles.coordinates}>
+            Координаты: {activePossession?.cellKey ?? '—'}
+          </span>
         </div>
 
-        <strong>Куда</strong>
-        <div>
-          {target.targetPossessionTitle ?? 'Владение'} [{target.mapCellKey ?? '-'}]{' '}
-          <strong>{target.targetOwnerLogin ?? ''}</strong>
-        </div>
+        <ArrowRight className={styles.routeArrow} size={25} aria-hidden="true" />
 
-        <strong>Цель</strong>
-        <div>Шпионаж</div>
-
-        <strong>Количество</strong>
-        <div>
-          <input
-            type="number"
-            min={0}
-            max={availableSpies}
-            value={count}
-            onChange={(event) => setCount(event.target.value)}
-            disabled={isSending || availableSpies <= 0}
-            style={{ width: 92, minHeight: 34, fontSize: 18 }}
-          />
-          <span style={{ marginLeft: 8 }}>из {availableSpies}</span>
-        </div>
-
-        <strong>Миссию выполняет</strong>
-        <div>
-          <div
-            style={{
-              width: 104,
-              minHeight: 124,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <img
-              src="/assets/units/Шпион-1-Раса.png"
-              alt=""
-              loading="lazy"
-              style={{ width: 104, height: 104, objectFit: 'cover' }}
-            />
-            <strong>
-              {parsedCount}/{availableSpies}
-            </strong>
-          </div>
+        <div className={styles.routePanel}>
+          <span className={styles.label}>Куда</span>
+          <strong>{target.targetPossessionTitle ?? 'Владение'}</strong>
+          <span className={styles.coordinates}>
+            Координаты: {target.mapCellKey ?? '—'}
+            {target.targetOwnerLogin ? ` · ${target.targetOwnerLogin}` : ''}
+          </span>
         </div>
       </div>
 
-      <div
-        style={{
-          marginTop: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
+      <div className={styles.objective}>
+        <strong>Цель миссии</strong>
+        <span>Шпионаж</span>
+      </div>
+
+      <div className={styles.unit}>
+        <div className={styles.portrait}>
+          <img
+            src="/assets/units/Шпион-1-Раса.png"
+            alt="Шпион"
+            loading="lazy"
+          />
+        </div>
+
+        <div className={styles.unitControls}>
+          <span className={styles.label}>Миссию выполняет</span>
+          <h2>Шпион</h2>
+          <span className={styles.label}>Количество исполнителей</span>
+
+          <div className={styles.stepper}>
+            <button
+              type="button"
+              aria-label="Уменьшить количество"
+              onClick={() => changeCount(parsedCount - 1)}
+              disabled={isSending || parsedCount <= 1}
+            >
+              <Minus size={16} aria-hidden="true" />
+            </button>
+            <input
+              type="number"
+              aria-label="Количество шпионов"
+              min={availableSpies > 0 ? 1 : 0}
+              max={availableSpies}
+              value={count}
+              onChange={(event) => changeCount(Number(event.target.value))}
+              disabled={isSending || availableSpies <= 0}
+            />
+            <button
+              type="button"
+              aria-label="Увеличить количество"
+              onClick={() => changeCount(parsedCount + 1)}
+              disabled={isSending || parsedCount >= availableSpies}
+            >
+              <Plus size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.maxButton}
+              onClick={() => changeCount(availableSpies)}
+              disabled={isSending || availableSpies <= 0}
+            >
+              Макс.
+            </button>
+          </div>
+          <span className={styles.coordinates}>
+            {parsedCount} из {availableSpies} доступных
+          </span>
+        </div>
+      </div>
+
+      <div className={styles.status} aria-live="polite">
         {availableSpies <= 0 && <strong>Нет доступных шпионов</strong>}
         {spyRangeError && <strong>{spyRangeError}</strong>}
         {errorText && <strong>{errorText}</strong>}
-        <Button type="small" onClick={startSpyMission} disabled={isStartDisabled}>
-          {isSending ? '...' : 'Начать миссию'}
-        </Button>
       </div>
+
+      <footer className={styles.actions}>
+        <Button
+          type="small"
+          tone="success"
+          onClick={startSpyMission}
+          disabled={isStartDisabled}
+        >
+          {isSending ? 'Отправка...' : 'Начать миссию'}
+        </Button>
+        <Button type="small" onClick={closeModal} disabled={isSending}>
+          Отмена
+        </Button>
+      </footer>
     </div>
   );
 };

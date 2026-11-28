@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactElement } from 'react';
 import { useModalStore } from '@/store/stores';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import BuildingEnterModal from '@/components/modals/BuildingEnter/BuildingEnterModal';
@@ -7,9 +7,14 @@ import { Button } from '@/components/ui/button/Button';
 interface BuildingEnterProps {
   CircularMenuContent: ICircularMenuContent;
   onClose: () => void;
+  renderTrigger?: (onClick: () => void) => ReactElement;
 }
 
-const BuildingEnter = ({ CircularMenuContent, onClose }: BuildingEnterProps) => {
+const BuildingEnter = ({
+  CircularMenuContent,
+  onClose,
+  renderTrigger,
+}: BuildingEnterProps) => {
   const openModal = useModalStore((state) => state.openModal);
 
   const enterToBuilding = useCallback(() => {
@@ -31,7 +36,11 @@ const BuildingEnter = ({ CircularMenuContent, onClose }: BuildingEnterProps) => 
     onClose();
   }, [CircularMenuContent, onClose, openModal]);
 
-  return <Button onClick={enterToBuilding}>Войти</Button>;
+  return renderTrigger ? (
+    renderTrigger(enterToBuilding)
+  ) : (
+    <Button onClick={enterToBuilding}>Войти</Button>
+  );
 };
 
 export default BuildingEnter;

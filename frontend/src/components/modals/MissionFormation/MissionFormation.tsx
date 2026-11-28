@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button/Button';
 import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
 import useScienceStore from '@/store/useScienceStore';
 import { useMissions } from '@/store/useMissionsStore';
@@ -24,12 +23,11 @@ const SPEED_OPTIONS: Array<{
   label: string;
   speedMultiplier: number;
   deathChance: number;
-  markerLeft: string;
 }> = [
-  { key: 'slow', label: 'Медленно', speedMultiplier: 0.25, deathChance: 2.5, markerLeft: '0%' },
-  { key: 'normal', label: 'Нормально', speedMultiplier: 0.5, deathChance: 5, markerLeft: '33%' },
-  { key: 'fast', label: 'Ускоренно', speedMultiplier: 0.75, deathChance: 7.5, markerLeft: '66%' },
-  { key: 'veryFast', label: 'Быстро', speedMultiplier: 1, deathChance: 10, markerLeft: '100%' },
+  { key: 'slow', label: 'Медленно', speedMultiplier: 0.25, deathChance: 2.5 },
+  { key: 'normal', label: 'Нормально', speedMultiplier: 0.5, deathChance: 5 },
+  { key: 'fast', label: 'Ускоренно', speedMultiplier: 0.75, deathChance: 7.5 },
+  { key: 'veryFast', label: 'Быстро', speedMultiplier: 1, deathChance: 10 },
 ];
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -149,71 +147,91 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
   };
 
   return (
-    <div className={styles.MissionFormation}>
-      <h2>Формирование и отправка миссии</h2>
+    <div className={styles.exploration} data-modal-kind="exploration">
+      <div className={styles.layout}>
+        <aside className={styles.agent}>
+          <img
+            src="/assets/units/Исследователь-1-Раса.png"
+            alt="Исследователь"
+            loading="lazy"
+          />
+          <strong>Исследователь</strong>
+          <div className={styles.count}>
+            <b>{freeResearchers > 0 ? 1 : 0} / {freeResearchers}</b>
+            <span>доступно</span>
+          </div>
+        </aside>
 
-      <div className={styles.MissionFormation__grid}>
-        <p>Куда</p>
-        <div className={styles.MissionFormation__target}>
-          <span>[{cellKey}]</span>
-          <strong>Ничейная земля</strong>
-        </div>
+        <div className={styles.details}>
+          <div className={styles.destination}>
+            <h2>Ничейная земля</h2>
+            <div className={styles.coordinates}>Координаты: {cellKey}</div>
+          </div>
 
-        <p>Цель</p>
-        <div>Исследование местности</div>
+          <div className={styles.speedHeading}>
+            <strong>Скорость миссии</strong>
+            <span className={styles.risk}>
+              Шанс гибели <b>{effectiveDeathChance}%</b>
+            </span>
+          </div>
 
-        <p>Скорость</p>
-        <div className={styles.MissionFormation__speed}>
-          <div className={styles.MissionFormation__speedLabels}>
+          <div
+            className={styles.speeds}
+            role="group"
+            aria-label="Скорость миссии"
+          >
             {SPEED_OPTIONS.map((option) => (
-              <Button
-                type="default"
-                className={option.key === speedMode ? styles.activeSpeed : ''}
+              <button
+                type="button"
                 key={option.key}
+                aria-pressed={option.key === speedMode}
                 onClick={() => setSpeedMode(option.key)}
+                disabled={isSending}
               >
                 {option.label}
-              </Button>
+              </button>
             ))}
           </div>
-          <div className={styles.MissionFormation__speedTrack}>
-            <span style={{ left: selectedSpeed.markerLeft }} />
+
+          <div className={styles.timeline}>
+            <div className={styles.time}>
+              <small>Прибытие</small>
+              <strong>{times.arrivalClock}</strong>
+              <small>через {formatDuration(times.getThereSec)}</small>
+            </div>
+            <div className={styles.time}>
+              <small>Возвращение</small>
+              <strong>{times.returnClock}</strong>
+              <small>через {formatDuration(times.totalSec)}</small>
+            </div>
           </div>
-        </div>
 
-        <p>Шанс гибели</p>
-        <div>{effectiveDeathChance}%</div>
-
-        <p>Время прибытия\возврата</p>
-        <div className={styles.MissionFormation__timeRow}>
-          <strong>{times.arrivalClock}</strong>
-          <span>через {formatDuration(times.getThereSec)}</span>
-          <span>\</span>
-          <strong>{times.returnClock}</strong>
-          <span>через {formatDuration(times.totalSec)}</span>
-        </div>
-
-        <p>Миссию выполняет</p>
-        <div className={styles.MissionFormation__performer}>
-          <div className={styles.MissionFormation__portrait}>
-            <span />
-            <strong>1/{freeResearchers}</strong>
-          </div>
+          {validationMessage && (
+            <div className={styles.error} role="alert">
+              {validationMessage}
+            </div>
+          )}
         </div>
       </div>
 
-      <div className={styles.MissionFormation__actions}>
-        {validationMessage && (
-          <div className={styles.MissionFormation__error}>{validationMessage}</div>
-        )}
-        <Button
-          type="small"
+      <footer className={styles.actions}>
+        <button
+          type="button"
+          className={`${styles.action} ${styles.primary}`}
           onClick={startMission}
           disabled={isStartDisabled}
         >
-          {isSending ? '...' : 'Начать миссию'}
-        </Button>
-      </div>
+          {isSending ? 'Отправка...' : 'Исследовать'}
+        </button>
+        <button
+          type="button"
+          className={styles.action}
+          onClick={closeModal}
+          disabled={isSending}
+        >
+          Отмена
+        </button>
+      </footer>
     </div>
   );
 };

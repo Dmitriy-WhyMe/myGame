@@ -3,7 +3,7 @@ export {
 	SCIENCE_EFFECTS,
 	getCityBuildingQueueAdditionalSlots,
 	getCityConstructionSpeedMultiplier,
-	getCitySettlementExtractionProductionMultiplier,
+	getCitySettlementProductionMultiplier,
 	getEconomicResourceProductionMultiplier,
 	getEconomicWarehouseCapacityMultiplier,
 	getCombatArcherUnitStats,

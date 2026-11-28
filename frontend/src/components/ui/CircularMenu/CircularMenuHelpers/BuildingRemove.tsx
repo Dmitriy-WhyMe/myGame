@@ -5,15 +5,18 @@ import useBuildingsStore from '@/store/useBuildingsStore';
 import useResourcesStore from '@/store/useResourcesStore';
 import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { Button } from '@/components/ui/button/Button';
+import DemolitionModal from '@/components/modals/Demolition/DemolitionModal';
 
 interface BuildingRemoveProps {
   CircularMenuContent: ICircularMenuContent;
   onClose: () => void;
+  renderTrigger?: (onClick: () => void) => React.ReactElement;
 }
 
 const BuildingRemove: React.FC<BuildingRemoveProps> = ({
   CircularMenuContent,
   onClose,
+  renderTrigger,
 }) => {
   const { closeModal, openModal } = useModalStore();
 
@@ -61,23 +64,23 @@ const BuildingRemove: React.FC<BuildingRemoveProps> = ({
 
   const confirmRemove = () => {
     const modalContent = (
-      <div>
-        <p>
-          Вы действительно хотите снести здание {CircularMenuContent.titleBuilding} [
-          {CircularMenuContent.lvlBuilding} ур.]?
-        </p>
-        <div>
-          <Button type="small" tone="success" onClick={handleRemove}>Да</Button>
-          <Button type="small" onClick={closeModal}>Нет</Button>
-        </div>
-      </div>
+      <DemolitionModal
+        buildingName={CircularMenuContent.titleBuilding ?? 'Здание'}
+        level={CircularMenuContent.lvlBuilding ?? 1}
+        onConfirm={handleRemove}
+        onCancel={closeModal}
+      />
     );
 
-    openModal(modalContent, 'info');
+    openModal(modalContent, 'warning', 'Снос здания', 'small');
     onClose();
   };
 
-  return <Button onClick={confirmRemove}>Снести</Button>;
+  return renderTrigger ? (
+    renderTrigger(confirmRemove)
+  ) : (
+    <Button onClick={confirmRemove}>Снести</Button>
+  );
 };
 
 export default BuildingRemove;

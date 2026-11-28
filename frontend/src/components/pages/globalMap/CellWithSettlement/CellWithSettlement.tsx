@@ -10,12 +10,14 @@ const CellWithSettlement = ({ sc }: CellWithSettlementProps) => {
   const profile = useAuthStore((s) => s.profile);
 
   return (
-    <div>
+    <div className={styles.settlements}>
       {sc.settlements.slice(0, 4).map((s) => (
         <div
           key={`${s.profileId}-${s.possessionId}`}
           title={`Владелец: ${s.login} • profileId=${s.profileId} • possessionId=${s.possessionId}`}
-          className={styles.mainBuilding}
+          className={`${styles.mainBuilding} ${
+            s.profileId === profile?.id ? styles.mainBuildingOwn : styles.mainBuildingEnemy
+          }`}
         >
           <img
             src={`/assets/buildings/Main/Главное здание - ${s.mainBuildingLvl} Уровень 1 Раса.webp`}
@@ -24,9 +26,6 @@ const CellWithSettlement = ({ sc }: CellWithSettlementProps) => {
           />
           <div
             className={styles.mainBuilding__Text}
-            style={{
-              color: s.profileId === profile?.id ? 'yellow' : 'white',
-            }}
           >
             <p>
               {s.title}[{s.mainBuildingLvl}]

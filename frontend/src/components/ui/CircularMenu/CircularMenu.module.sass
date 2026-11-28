@@ -1,32 +1,112 @@
 .CircularMenu
     position: absolute
     z-index: 100
-    background: gray
-    width: 160px
-    height: 160px
-    border-radius: 100%
-    display: flex
-    align-items: center
-    justify-content: center
+    width: 176px
+    height: 176px
+    isolation: isolate
+    color: #f9dfaa
+    filter: drop-shadow(0 5px 7px rgba(22, 14, 9, .73))
 
-    .modalClose
-        position: absolute
-        right: 0
-        top: -10px
-        color: red
-        font-size: 40px
-        width: 30px
-        height: 30px
-        display: flex
-        align-items: center
-        justify-content: center
+.wheel
+    position: absolute
+    inset: 0
+    width: 100%
+    height: 100%
+    overflow: visible
 
-    .btns
-        display: flex
-        flex-direction: column
-        gap: 6px
+.rim
+    fill: #39271b
+    stroke: #c8a16a
+    stroke-width: 2
 
-        >button
-            transition: all 0.7s ease
-            &:hover
-                color: white
+.rimLine,
+.hubLine
+    fill: none
+    stroke: #d1a66a
+    stroke-width: 1.4
+    pointer-events: none
+
+.sector
+    cursor: pointer
+    outline: none
+
+    > path
+        fill: #67462c
+        stroke: #a47b49
+        stroke-width: .75
+        transition: fill .16s ease, stroke .16s ease
+
+    &:not(.empty) > path
+        fill: #795437
+
+    &:nth-of-type(even):not(.empty) > path
+        fill: #704b30
+
+    &:not(.empty):hover > path,
+    &:not(.empty):focus-visible > path
+        fill: #b17b38
+        stroke: #ffe2a0
+        stroke-width: 1.5
+
+    &.danger:hover > path,
+    &.danger:focus-visible > path
+        fill: #a14330
+
+    foreignObject
+        pointer-events: none
+
+.empty
+    pointer-events: none
+
+    > path
+        fill: #493526
+        stroke: #806344
+
+.glyph
+    width: 100%
+    height: 100%
+    display: grid
+    place-items: center
+    color: #ffe6b2
+    filter: drop-shadow(0 2px 1px #24160e)
+
+.close
+    position: absolute
+    top: 50%
+    left: 50%
+    width: 49px
+    height: 49px
+    padding: 0
+    display: grid
+    place-items: center
+    border: 2px solid #d2aa70
+    border-radius: 50%
+    background: radial-gradient(circle at 35% 20%, #815337, #382219 75%)
+    color: #ffe4b4
+    cursor: pointer
+    box-shadow: inset 0 0 0 2px #39261a, 0 2px 5px rgba(0, 0, 0, .53)
+    transform: translate(-50%, -50%)
+
+    &:hover
+        background: #8c3427
+
+    &:focus-visible
+        outline: 2px solid #fff0bc
+
+.tip
+    position: absolute
+    z-index: 2
+    top: calc(100% + 8px)
+    left: 50%
+    padding: 6px 10px
+    border: 1px solid #b58b4e
+    border-radius: 5px
+    background: #302017
+    color: #ffe5b6
+    font: 14px Georgia, serif
+    white-space: nowrap
+    pointer-events: none
+    transform: translateX(-50%)
+
+    &:empty
+        display: none

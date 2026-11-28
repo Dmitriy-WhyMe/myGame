@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button/Button';
 interface RemoveFromQueueProps {
   CircularMenuContent: ICircularMenuContent;
   onClose: () => void;
+  renderTrigger?: (onClick: () => void) => React.ReactElement;
 }
 
 const RemoveFromQueue: React.FC<RemoveFromQueueProps> = ({
   CircularMenuContent,
   onClose,
+  renderTrigger,
 }) => {
   const { closeModal, openModal } = useModalStore();
 
@@ -93,7 +95,11 @@ const RemoveFromQueue: React.FC<RemoveFromQueueProps> = ({
     onClose();
   };
 
-  return <Button onClick={confirmRemoveFromQueue}>Убрать из очереди</Button>;
+  return renderTrigger ? (
+    renderTrigger(confirmRemoveFromQueue)
+  ) : (
+    <Button onClick={confirmRemoveFromQueue}>Убрать из очереди</Button>
+  );
 };
 
 export default RemoveFromQueue;

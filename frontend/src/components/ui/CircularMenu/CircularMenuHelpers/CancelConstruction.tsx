@@ -4,15 +4,18 @@ import { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import useModalStore from '@/store/useModalStore';
 import { BuildingLocation } from '@/types/GlobalTypes';
 import { Button } from '@/components/ui/button/Button';
+import DemolitionModal from '@/components/modals/Demolition/DemolitionModal';
 
 interface CancelConstructionProps {
   CircularMenuContent: ICircularMenuContent;
   onClose: () => void;
+  renderTrigger?: (onClick: () => void) => React.ReactElement;
 }
 
 const CancelConstruction: React.FC<CancelConstructionProps> = ({
   CircularMenuContent,
   onClose,
+  renderTrigger,
 }) => {
   const { closeModal, openModal } = useModalStore();
 
@@ -66,23 +69,26 @@ const CancelConstruction: React.FC<CancelConstructionProps> = ({
 
   const confirmCancelConstruction = () => {
     const modalContent = (
-      <div>
-        <p>
-          Вы действительно хотите отменить строительство/улучшение{' '}
-          {CircularMenuContent.titleBuilding} [{CircularMenuContent.lvlBuilding} ур.]?
-        </p>
-        <div>
-          <Button type="small" tone="success" onClick={handleCancelConstruction}>Да</Button>
-          <Button type="small" onClick={closeModal}>Нет</Button>
-        </div>
-      </div>
+      <DemolitionModal
+        buildingName={CircularMenuContent.titleBuilding}
+        level={CircularMenuContent.lvlBuilding}
+        prompt="Вы действительно хотите отменить строительство или улучшение?"
+        confirmLabel="Отменить"
+        pendingLabel="Отмена..."
+        onConfirm={handleCancelConstruction}
+        onCancel={closeModal}
+      />
     );
 
-    openModal(modalContent, 'info');
+    openModal(modalContent, 'info', 'Отмена строительства', 'small');
     onClose();
   };
 
-  return <Button onClick={confirmCancelConstruction}>Отменить строительство</Button>;
+  return renderTrigger ? (
+    renderTrigger(confirmCancelConstruction)
+  ) : (
+    <Button onClick={confirmCancelConstruction}>Отменить строительство</Button>
+  );
 };
 
 export default CancelConstruction;

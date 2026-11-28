@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import CellWithSettlement from './CellWithSettlement/CellWithSettlement';
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuthStore, useCircularMenuStore } from '@/store/stores';
+import { Compass, LoaderCircle, MapPin, TriangleAlert } from 'lucide-react';
 
 import styles from './globalMap.module.sass';
 
@@ -38,8 +39,6 @@ const GlobalMap = () => {
   const profile = useAuthStore((s) => s.profile);
   const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
 
-  console.log(profile);
-
   const didAutoSelectRef = useRef(false);
 
   useEffect(() => {
@@ -70,18 +69,18 @@ const GlobalMap = () => {
   const gridWidth = meta?.bigWidth || FALLBACK_BIG_W;
   const gridHeight = meta?.bigHeight || FALLBACK_BIG_H;
 
-  function terrainColor(t: Terrain) {
+  function terrainClass(t: Terrain) {
     switch (t) {
       case 'Forest':
-        return '#4caf50';
+        return styles.terrainForest;
       case 'Desert':
-        return '#f4d35e';
+        return styles.terrainDesert;
       case 'Mountains':
-        return '#9e9e9e';
+        return styles.terrainMountains;
       case 'Dead Land':
-        return '#6d4c41';
+        return styles.terrainDeadLand;
       default:
-        return '#ffffff';
+        return '';
     }
   }
 
@@ -104,14 +103,29 @@ const GlobalMap = () => {
   };
 
   if (isLoading) {
-    return <div style={{ padding: 20, fontFamily: 'sans-serif' }}>Загрузка карты...</div>;
+    return (
+      <MainLayout type="Advanced" page="Map">
+        <div className={styles.statePage}>
+          <div className={styles.stateCard}>
+            <LoaderCircle className={styles.stateSpinner} size={42} aria-hidden="true" />
+            <strong>Загрузка карты...</strong>
+          </div>
+        </div>
+      </MainLayout>
+    );
   }
 
   if (error) {
     return (
-      <div style={{ padding: 20, fontFamily: 'sans-serif', color: 'red' }}>
-        Ошибка: {error}
-      </div>
+      <MainLayout type="Advanced" page="Map">
+        <div className={styles.statePage}>
+          <div className={`${styles.stateCard} ${styles.stateCardError}`}>
+            <TriangleAlert size={42} aria-hidden="true" />
+            <strong>Не удалось загрузить карту</strong>
+            <span>{error}</span>
+          </div>
+        </div>
+      </MainLayout>
     );
   }
 
@@ -120,18 +134,25 @@ const GlobalMap = () => {
       <div className={styles.mainScreen}>
         <div className={styles.globalMap}>
           <div className={styles.globalMap__Header}>
-            <div style={{ fontSize: 18, fontWeight: 700 }}>
-              Выбрана клетка: X={selected.x}, Y={selected.y}
+            <div className={styles.globalMap__Title}>
+              <span className={styles.globalMap__TitleIcon}>
+                <Compass size={27} aria-hidden="true" />
+              </span>
+              <div>
+                <span>Глобальная карта</span>
+                <strong>Сектор {selected.x}:{selected.y}</strong>
+              </div>
+            </div>
+
+            <div className={styles.globalMap__Legend} aria-label="Типы местности">
+              <span><i className={styles.terrainForest} />Лес</span>
+              <span><i className={styles.terrainDesert} />Пустыня</span>
+              <span><i className={styles.terrainMountains} />Горы</span>
+              <span><i className={styles.terrainDeadLand} />Мёртвые земли</span>
             </div>
           </div>
 
-          <div
-            style={{
-              minHeight: 0,
-              background: 'rgba(0,0,0,0.02)',
-            }}
-            className={styles.globalMap__Grid}
-          >
+          <div className={styles.globalMap__Grid}>
             {selectedCell ? (
               <div className={styles.globalMap__Grid__Block}>
                 {selectedCell.subCells.map((sc) => {
@@ -142,7 +163,8 @@ const GlobalMap = () => {
                   const hasEnemySettlement = Boolean(enemySettlement);
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={sc.key}
                       onClick={(event) => {
                         openCircularMenu(
@@ -174,11 +196,8 @@ const GlobalMap = () => {
                           sc.key,
                         );
                       }}
-                      style={{
-                        background: terrainColor(sc.terrain),
-                        cursor: 'pointer',
-                      }}
-                      className={styles.globalMap__Cell}
+                      className={`${styles.globalMap__Cell} ${terrainClass(sc.terrain)}`}
+                      aria-label={`Клетка ${sc.innerIndex}, ${sc.terrain}`}
                     >
                       <div className={styles.globalMap__Cell__Number}>
                         {sc.innerIndex}
@@ -191,78 +210,64 @@ const GlobalMap = () => {
                       </div>
 
                       {hasS && <CellWithSettlement sc={sc} />}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             ) : (
-              <div style={{ padding: 20 }}>Данные для выбранной клетки отсутствуют.</div>
+              <div className={styles.globalMap__NoData}>
+                Данные для выбранного сектора отсутствуют.
+              </div>
             )}
           </div>
 
           {/* Низ: миникарта */}
           <div className={styles.smallMap}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <div style={{ fontWeight: 700 }}>
-                Главная карта ({gridWidth}×{gridHeight})
+            <div className={styles.smallMap__Header}>
+              <div className={styles.smallMap__Title}>
+                <MapPin size={18} aria-hidden="true" />
+                <strong>Карта мира</strong>
+                <span>{gridWidth}×{gridHeight}</span>
               </div>
-              <div style={{ fontSize: 12, opacity: 0.75 }}>
-                Синий контур = выбранная. Жёлтая рамка = есть города. Наведи курсор —
-                увидишь логины.
+              <div className={styles.smallMap__Hint}>
+                <span><i className={styles.smallMap__SelectedMark} />Выбранный сектор</span>
+                <span><i className={styles.smallMap__CityMark} />Есть города</span>
               </div>
             </div>
 
-            <div
-              style={{
-                marginTop: 10,
-                width: gridWidth * MINI_CELL_PX,
-                height: gridHeight * MINI_CELL_PX,
-                display: 'grid',
-                gridTemplateColumns: `repeat(${gridWidth}, ${MINI_CELL_PX}px)`,
-                gridTemplateRows: `repeat(${gridHeight}, ${MINI_CELL_PX}px)`,
-                gap: 0,
-                imageRendering: 'pixelated',
-                userSelect: 'none',
-              }}
-            >
-              {map.map((cell) => {
-                const isSelected = cell.x === selected.x && cell.y === selected.y;
-                const hasS = hasSettlementsInBigCell(cell);
-                const ownersLabel = hasS ? getOwnersLabelForBigCell(cell) : '';
+            <div className={styles.smallMap__Viewport}>
+              <div
+                className={styles.smallMap__Grid}
+                style={{
+                  width: gridWidth * MINI_CELL_PX,
+                  height: gridHeight * MINI_CELL_PX,
+                  gridTemplateColumns: `repeat(${gridWidth}, ${MINI_CELL_PX}px)`,
+                  gridTemplateRows: `repeat(${gridHeight}, ${MINI_CELL_PX}px)`,
+                }}
+              >
+                {map.map((cell) => {
+                  const isSelected = cell.x === selected.x && cell.y === selected.y;
+                  const hasS = hasSettlementsInBigCell(cell);
+                  const ownersLabel = hasS ? getOwnersLabelForBigCell(cell) : '';
 
-                return (
-                  <div
-                    key={cell.key}
-                    onClick={() => setSelected({ x: cell.x, y: cell.y })}
-                    title={
-                      hasS
-                        ? `Клетка ${cell.x}-${cell.y} • города: ${ownersLabel}`
-                        : `Клетка ${cell.x}-${cell.y}`
-                    }
-                    style={{
-                      width: MINI_CELL_PX,
-                      height: MINI_CELL_PX,
-                      background: 'rgba(255,255,255,0.1)',
-                      boxSizing: 'border-box',
-                      cursor: 'pointer',
-                      border: isSelected
-                        ? '2px solid #1976d2'
-                        : hasS
-                          ? '1px solid #f57f17'
-                          : '1px solid rgba(0,0,0,0.15)',
-                      boxShadow: hasS
-                        ? 'inset 0 0 0 1px rgba(255,255,255,0.35)'
-                        : undefined,
-                    }}
-                  />
-                );
-              })}
+                  return (
+                    <button
+                      type="button"
+                      key={cell.key}
+                      onClick={() => setSelected({ x: cell.x, y: cell.y })}
+                      title={
+                        hasS
+                          ? `Клетка ${cell.x}-${cell.y} • города: ${ownersLabel}`
+                          : `Клетка ${cell.x}-${cell.y}`
+                      }
+                      aria-label={`Сектор ${cell.x}:${cell.y}${hasS ? `, города: ${ownersLabel}` : ''}`}
+                      className={`${styles.smallMap__Cell} ${
+                        isSelected ? styles.smallMap__CellSelected : ''
+                      } ${hasS ? styles.smallMap__CellWithCity : ''}`}
+                    />
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
