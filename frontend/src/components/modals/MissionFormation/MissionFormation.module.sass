@@ -1,8 +1,9 @@
+@use '@/SASS/blocks/vars' as *
+
 .exploration
-    --ink: #422819
+    --ink: #{$modalText}
     width: 100%
     color: var(--ink)
-    font-family: Georgia, 'Times New Roman', serif
 
     &,
     *
@@ -11,8 +12,11 @@
     button
         font: inherit
 
+        &:active:not(:disabled)
+            filter: brightness(.9)
+
         &:focus-visible
-            outline: 2px solid #815522
+            outline: 2px solid $modalSuccess
             outline-offset: 3px
 
         &:disabled
@@ -32,39 +36,39 @@
     justify-content: flex-end
     align-items: center
     min-height: 400px
-    padding: 18px 18px 25px
+    padding: $const-lg $const-lg 25px
     overflow: hidden
-    color: #fff0c8
+    color: $modalSurface
     text-align: center
-    background: radial-gradient(circle at 50% 34%, #86623d 0%, #4a301f 55%, #291a12 100%)
-    border: 3px solid #9d6d39
-    border-radius: 16px
-    box-shadow: inset 0 0 0 2px #e2b56c, inset 0 0 0 6px #3d281a, 0 5px 10px rgba(64, 39, 20, .28)
+    background: radial-gradient(circle at 50% 34%, $modalSuccess 0%, $modalText 55%, $gameUiBackground 100%)
+    border: 3px solid $modalBorder
+    border-radius: $const-base
+    box-shadow: inset 0 0 0 2px $modalAccent, inset 0 0 0 6px $modalText, 0 5px $const-xs rgba($modalText, .28)
 
     &::after
         content: ''
         position: absolute
         inset: 9px
         pointer-events: none
-        border: 1px solid rgba(239, 198, 126, .45)
-        border-radius: 10px
+        border: 1px solid rgba($modalAccent, .45)
+        border-radius: $const-xs
 
     img
         position: absolute
-        inset: 18px 10px 92px
+        inset: $const-lg $const-xs 92px
         z-index: 0
-        width: calc(100% - 20px)
+        width: calc(100% - $const-xl)
         height: calc(100% - 110px)
         object-fit: contain
-        filter: drop-shadow(0 8px 7px rgba(10, 6, 3, .48))
+        filter: drop-shadow(0 8px 7px rgba($black, .48))
 
     > strong
         position: relative
         z-index: 1
         margin-bottom: 9px
-        font-size: clamp(20px, 2.3vw, 29px)
+        font-size: clamp($text-xl, 2.3vw, $text-2xl)
         line-height: 1.1
-        text-shadow: 0 2px #29170e
+        text-shadow: 0 2px $gameUiBackground
 
 .count
     position: relative
@@ -75,54 +79,54 @@
     gap: 7px
     width: calc(100% - 24px)
     min-height: 44px
-    padding: 8px 10px
-    font-size: 15px
+    padding: 8px $const-xs
+    font-size: $text-sm
     white-space: nowrap
-    background: rgba(34, 20, 12, .68)
-    border: 1px solid rgba(225, 177, 100, .62)
+    background: rgba($gameUiDark, .68)
+    border: 1px solid rgba($modalAccent, .62)
     border-radius: 7px
 
     b
-        font-size: 24px
+        font-size: $text-2xl
 
 .details
     min-width: 0
 
 .destination
     min-height: 105px
-    padding: 8px 0 20px
-    border-bottom: 1px solid rgba(196, 154, 93, .45)
+    padding: 8px 0 $const-xl
+    border-bottom: 1px solid rgba($modalBorder, .45)
 
     h2
         margin: 0 0 8px
-        font-size: clamp(30px, 4vw, 47px)
+        font-size: clamp($text-2xl, 4vw, $text-2xl)
         line-height: 1.15
 
 .coordinates
-    font-size: 21px
+    font-size: $text-xl
     font-weight: 700
 
 .speedHeading
     display: flex
     align-items: center
     justify-content: space-between
-    gap: 14px
-    margin: 22px 0 16px
-    font-size: clamp(22px, 2.6vw, 29px)
+    gap: $const-sm
+    margin: $const-xl 0 $const-base
+    font-size: clamp($text-xl, 2.6vw, $text-2xl)
     font-weight: 700
 
 .risk
     display: flex
     align-items: center
     gap: 9px
-    font-size: 18px
+    font-size: $text-lg
     white-space: nowrap
 
     b
-        padding: 3px 12px
-        color: #942e17
-        font-size: 31px
-        background: rgba(223, 173, 106, .34)
+        padding: 3px $const-xs
+        color: $primary
+        font-size: $text-2xl
+        background: rgba($modalAccent, .34)
         border-radius: 5px
 
 .speeds
@@ -133,26 +137,26 @@
     button
         position: relative
         min-width: 0
-        padding: 14px 5px
-        color: #654326
-        font-size: clamp(14px, 1.55vw, 20px)
+        padding: $const-sm 5px
+        color: $modalText
+        font-size: clamp($text-sm, 1.55vw, $text-xl)
         font-weight: 700
         cursor: pointer
-        background: linear-gradient(180deg, #f9e7c4, #e7c58f)
-        border: 1px solid #b68c53
+        background: $modalSurface
+        border: 1px solid $modalBorder
         border-radius: 8px
-        box-shadow: inset 0 1px #fff5dd, 0 2px 3px rgba(128, 81, 38, .13)
+        box-shadow: inset 0 1px $accent-light, 0 2px 3px rgba($primary, .13)
         transition: filter .15s ease, box-shadow .15s ease
 
         &:hover:not(:disabled)
             filter: brightness(1.06)
 
         &[aria-pressed='true']
-            color: #fff0cc
-            text-shadow: 0 1px #3d2515
-            background: linear-gradient(180deg, #956335, #67401f)
-            border-color: #b98740
-            box-shadow: inset 0 1px #eac07b, 0 2px 4px rgba(128, 81, 38, .27)
+            color: $modalSurface
+            text-shadow: 0 1px $modalText
+            background: $modalText
+            border-color: $modalBorder
+            box-shadow: inset 0 1px $modalAccent, 0 2px 4px rgba($primary, .27)
 
             &::after
                 content: ''
@@ -161,7 +165,7 @@
                 bottom: 4px
                 left: 38%
                 height: 2px
-                background: #f5cf83
+                background: $gameUiText
                 border-radius: 2px
 
 .timeline
@@ -173,57 +177,37 @@
 .time
     display: grid
     gap: 8px
-    padding-right: 20px
+    padding-right: $const-xl
 
     + .time
         padding-right: 0
         padding-left: 42px
-        border-left: 1px solid rgba(199, 154, 91, .5)
+        border-left: 1px solid rgba($modalBorder, .5)
 
     strong
-        font-size: clamp(31px, 3.5vw, 43px)
+        font-size: clamp($text-2xl, 3.5vw, $text-2xl)
         line-height: 1
 
     small
-        font-size: 17px
+        font-size: $text-base
 
 .error
-    margin-top: 14px
-    color: #9c3524
-    font: 700 14px Arial, sans-serif
+    margin-top: $const-sm
+    color: $primary
+    font-size: $text-sm
+    font-weight: 700
     text-align: center
 
 .actions
     display: flex
     justify-content: center
-    gap: 20px
+    gap: $const-xl
     margin: 24px 0 0 calc(27% + 30px)
 
-.action
-    min-width: 180px
-    padding: 13px 22px
-    color: #fff0c8
-    font-size: 21px
-    font-weight: 700
-    text-shadow: 0 2px #30200e
-    cursor: pointer
-    background: linear-gradient(#795032, #382319)
-    border: 2px solid #c49a50
-    border-radius: 10px
-    box-shadow: inset 0 0 0 1px #533719, inset 0 3px rgba(255, 255, 255, .2), 0 3px 0 #66401d, 0 6px 8px rgba(88, 53, 27, .33)
-
-    &:hover:not(:disabled)
-        filter: brightness(1.12)
-
-.primary
-    min-width: 230px
-    background: linear-gradient(#65821e, #304a0c 60%, #233909)
-    border-color: #d7a94c
-
-@media (max-width: 760px)
+@media (max-width: $sm)
     .layout
         grid-template-columns: 180px minmax(0, 1fr)
-        gap: 18px
+        gap: $const-lg
 
     .agent
         min-height: 350px
@@ -236,16 +220,16 @@
         grid-template-columns: repeat(2, minmax(0, 1fr))
 
     .timeline
-        gap: 15px
-        margin-top: 22px
+        gap: $const-sm
+        margin-top: $const-xl
 
     .time + .time
-        padding-left: 18px
+        padding-left: $const-lg
 
     .actions
         margin-left: 0
 
-@media (max-width: 540px)
+@media (max-width: $sm)
     .layout
         grid-template-columns: 1fr
 
@@ -261,27 +245,23 @@
         min-height: 0
 
     .speedHeading
-        margin-top: 17px
+        margin-top: $const-base
 
     .risk
         white-space: normal
 
     .timeline
-        gap: 10px
+        gap: $const-xs
 
     .time
         padding-right: 0
 
         + .time
-            padding-left: 12px
+            padding-left: $const-xs
 
         small
-            font-size: 14px
+            font-size: $text-sm
 
     .actions
         flex-wrap: wrap
-        gap: 12px
-
-    .action,
-    .primary
-        min-width: min(180px, 100%)
+        gap: $const-xs

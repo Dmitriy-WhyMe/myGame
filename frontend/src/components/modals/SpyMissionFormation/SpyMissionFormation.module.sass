@@ -1,70 +1,71 @@
+@use '@/SASS/blocks/vars' as *
+
 .recon
     width: 100%
-    color: #432918
-    font-family: Georgia, 'Times New Roman', serif
+    color: $modalText
 
 .route
     display: grid
     grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr)
     align-items: center
-    gap: 10px
+    gap: $const-xs
 
 .routePanel
     min-width: 0
-    padding: 15px
-    background: rgba(255, 243, 213, .34)
-    border: 1px solid #bd925c
+    padding: $const-sm
+    background: rgba($modalSurface, .34)
+    border: 1px solid $modalBorder
     border-radius: 9px
 
     strong
         display: block
-        font-size: 21px
+        font-size: $text-xl
         overflow-wrap: anywhere
 
 .label
     display: block
     margin-bottom: 7px
-    color: #89643e
-    font: 12px Arial, sans-serif
+    color: $modalText
+    font-size: $text-xs
 
 .coordinates
     display: block
     margin-top: 5px
-    color: #795737
-    font: 13px Arial, sans-serif
+    color: $modalText
+    font-size: $text-xs
     overflow-wrap: anywhere
 
 .routeArrow
     justify-self: center
-    color: #9b703c
+    color: $modalBorder
 
 .objective
     display: flex
     align-items: center
-    gap: 10px
-    margin: 18px 0
-    padding: 10px 0
-    font-size: 18px
-    border-bottom: 1px solid #bc925e
+    gap: $const-xs
+    margin: $const-lg 0
+    padding: $const-xs 0
+    font-size: $text-lg
+    border-bottom: 1px solid $modalBorder
 
     span
         margin-left: auto
-        color: #765333
-        font-size: 15px
+        color: $modalText
+        font-size: $text-sm
 
 .unit
     display: grid
     grid-template-columns: 150px minmax(0, 1fr)
     align-items: center
-    gap: 22px
+    gap: $const-xl
 
 .portrait
     display: grid
     place-items: center
     height: 156px
-    color: #946b3e
-    background: radial-gradient(#f8e7c6, #d6b17c)
-    border: 1px solid #b78a52
+    color: $modalText
+    background: radial-gradient($modalSurface, $modalAccent)
+    border: 1px solid $modalBorder
     border-radius: 9px
 
     img
@@ -77,23 +78,23 @@
 
     h2
         margin: 0 0 8px
-        font-size: 23px
+        font-size: $text-2xl
 
 .stepper
     display: flex
     align-items: center
     gap: 6px
-    margin: 12px 0
+    margin: $const-xs 0
 
     input
         width: 68px
         min-height: 37px
         padding: 8px
-        color: #432918
-        font: 16px Georgia, serif
+        color: $modalText
+        font-size: $text-base
         text-align: center
-        background: #fff0d1
-        border: 1px solid #ad814b
+        background: $modalSurface
+        border: 1px solid $modalBorder
         border-radius: 5px
 
     button
@@ -101,16 +102,19 @@
         place-items: center
         min-width: 37px
         min-height: 37px
-        padding: 8px 10px
-        color: #57371e
-        font: 15px Georgia, serif
+        padding: 8px $const-xs
+        color: $modalText
+        font-size: $text-sm
         cursor: pointer
-        background: #f3d8ac
-        border: 1px solid #b48a53
+        background: $gameUiText
+        border: 1px solid $modalBorder
         border-radius: 5px
 
         &:hover:not(:disabled)
             filter: brightness(1.08)
+
+        &:active:not(:disabled)
+            filter: brightness(.9)
 
         &:disabled
             cursor: not-allowed
@@ -121,31 +125,31 @@
 
 .stepper button:focus-visible,
 .stepper input:focus-visible
-    outline: 2px solid #a46b20
+    outline: 2px solid $modalText
     outline-offset: 2px
 
 .status
     display: flex
     flex-direction: column
     align-items: center
-    min-height: 18px
-    margin-top: 12px
-    color: #943c29
-    font: 13px Arial, sans-serif
+    min-height: $const-lg
+    margin-top: $const-xs
+    color: $primary
+    font-size: $text-xs
     text-align: center
 
 .actions
     display: flex
     justify-content: center
-    gap: 12px
+    gap: $const-xs
     margin-top: 6px
-    padding-top: 17px
-    border-top: 1px solid #b98d55
+    padding-top: $const-base
+    border-top: 1px solid $modalBorder
 
     > button
         min-width: 180px
 
-@media (max-width: 560px)
+@media (max-width: $sm)
     .route
         grid-template-columns: 1fr
 
@@ -154,7 +158,7 @@
 
     .unit
         grid-template-columns: 105px minmax(0, 1fr)
-        gap: 12px
+        gap: $const-xs
 
     .portrait
         height: 115px
@@ -171,7 +175,7 @@
         > button
             min-width: min(180px, 100%)
 
-@media (max-width: 390px)
+@media (max-width: $sm)
     .unit
         grid-template-columns: 1fr
 

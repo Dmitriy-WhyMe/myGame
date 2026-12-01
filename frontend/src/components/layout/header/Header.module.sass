@@ -1,236 +1,152 @@
 @use '@/SASS/blocks/vars' as *
+@use '@/SASS/blocks/general' as *
 
 .header
+    @include game-ui-shell
+    min-height: $headerHeight
+
+.hud
+    @include game-ui-row
+    display: grid
+    grid-template-columns: minmax(0, 174fr) minmax(0, 159fr) minmax(0, 158fr) minmax(0, 670fr) minmax(0, 330fr)
+
+.hud > .tooltipTrigger
+    display: block
+    min-width: 0
     width: 100%
-    height: $headerHeight
-    position: relative
-    z-index: 20
-    display: flex
-    align-items: center
-    justify-content: center
-
-    .overflow
-        position: relative
-        overflow: hidden
-        width: 100%
-        display: flex
-        align-items: center
-        justify-content: center
-
-    .decor1
-        position: absolute
-        top: -2px
-        height: 70px
-        width: 100%
-
-    .decor6
-        top: 0
-        right: -5px
-        z-index: 4
-        position: absolute
-        height: 20px
-
-    .decor10
-        position: absolute
-        height: 100%
-        width: 100%
-        object-fit: fill
+    height: 100%
 
 .panel
-    position: relative
-    width: 100%
-    max-width: 1920px
-    height: $headerHeight
-    display: flex
-    justify-content: space-between
-    padding-top: 12px
-    padding-bottom: 12px
-
-    @media (max-width: $media-1440)
-        max-width: calc( 100vw - 10% )
-
-    @media (max-width: $lg)
-        max-width: calc( 100vw - 1% )
-
-    .leftCol
-        display: flex
-
-.resources
-    display: flex
-    width: 100%
-
-    & > span
-        height: 100%
-
-.item
-    position: relative
-    display: flex
+    @include game-ui-panel
+    display: grid
     align-items: center
-    justify-content: center
-    gap: 4px
-    width: 100%
-    min-width: 150px
-    max-width: 150px
 
-.icon
-    width: 38px
-    max-height: 38px
+.resourceIcon
+    width: 50px
+    height: 40px
     object-fit: contain
-    filter: drop-shadow(0 2px 1px rgba(0,0,0,.35))
+    justify-self: center
+    filter: drop-shadow(0 2px 2px rgba($black, .67))
 
-.text
-    display: flex
-    flex-direction: column
-    align-items: flex-start
-    justify-content: center
+.resourceData
+    display: grid
+    gap: 0
     line-height: 1.05
-    z-index: 1
+    white-space: nowrap
+    text-shadow: 0 1px 2px $black
 
-.value
-    color: #3c3015
-    font-size: 18px
-    font-weight: 800
-    letter-spacing: .3px
-    text-shadow: 0 1px 0 rgba(255,255,255,.4)
+.resourceLabel
+    font-size: $text-sm
+    font-weight: 600
 
-    &.danger
-        color: #6b2621
+.resourceValue
+    font-size: $text-2xl
+    font-weight: 700
+    font-variant-numeric: lining-nums tabular-nums
 
-    &.error
-        color: #b62b22
+.danger
+    color: mix($gameUiText, $warning, 70%)
 
-.people
-    display: flex
-    align-items: center
-    flex-direction: column
-    gap: 12px
-    position: relative
-    width: 280px
-    margin-right: 12px
+.error
+    color: $warning
 
-    .decor12
-        position: absolute
-        z-index: 4
-        height: 66px
-        width: 266px
-        object-fit: fill
-        right: 6px
-        top: -10px
-
-        @media (max-width: $media-1440)
-            top: -8px
-            height: 64px
-
-        @media (max-width: $lg)
-            top: -13px
-
-.population
-    display: flex
-    gap: 6px
-    align-items: center
+.hud > .tooltipTrigger:nth-child(-n + 3) .panel
+    grid-template-columns: 53px minmax(0, max-content)
     justify-content: center
-    flex-wrap: wrap
-    position: absolute
-    left: 0
-    top: 0
-    right: 0
-    z-index: 4
-    margin: auto
+    gap: calc($const-lg / 2)
 
-.workers
-    display: flex
-    position: absolute
-    z-index: 5
-    bottom: 2px
-    left: 0
-    right: 0
-    margin: auto
-    gap: 5px
+.hud > .tooltipTrigger:first-child .panel
+    --corner: #{$const-xl}
+
+.centerPanel
+    justify-items: center
+    --corner: #{$const-xs}
+
+.populationPanel
+    grid-template-columns: 45px minmax(0, max-content)
     justify-content: center
+    gap: $const-xs
+    --corner: #{$const-lg}
 
-    @media (max-width: $media-1440)
-        bottom: -4px
+.populationIcon
+    width: 43px
+    height: 37px
+    object-fit: contain
 
-    @media (max-width: $lg)
-        bottom: 14px
+.populationData
+    display: grid
+    gap: 2px
+    white-space: nowrap
+    font-weight: 700
+    text-shadow: 0 1px 2px $black
 
-.peopleLine
-    display: flex
-    align-items: center
-    justify-content: space-between
-    gap: 6px
+.populationTotal
+    font-size: $text-xl
+    line-height: 1.1
 
-.label
-    color: #3c3015
-    font-size: 16px
-    font-weight: 500
+.populationDetail
+    font-size: $text-lg
+    line-height: 1.1
 
-.peopleValue
-    color: #3c3015
-    font-size: 18px
-    font-weight: 900
+@container (max-width: #{$lg})
+    .hud
+        grid-template-columns: repeat(3, minmax(108px, 1fr)) minmax(0, 3fr) minmax(215px, 2fr)
 
-@media (max-width: $media-1440)
-    .panel
-        grid-template-columns: 76px 1fr minmax(360px, 470px) 56px
+    .hud > .tooltipTrigger:nth-child(-n + 3) .panel
+        gap: 3px
+        grid-template-columns: 42px minmax(0, max-content)
 
-    .item
-        gap: 8px
-        padding: 0 10px
+    .resourceIcon
+        width: 40px
+        height: 33px
 
-    .icon
-        width: 34px
-        max-height: 34px
+    .resourceLabel
+        font-size: $text-xs
 
-    .value
-        font-size: 18px
+    .resourceValue
+        font-size: $text-xl
 
-    .label
-        font-size: 15px
+    .populationPanel
+        gap: calc($const-sm / 2)
+        grid-template-columns: 34px minmax(0, max-content)
 
-    .peopleValue
-        font-size: 17px
+    .populationIcon
+        width: 33px
+        height: 30px
 
-@media (max-width: $lg)
-    .panel
-        width: 100%
-        grid-template-columns: 70px 1fr 54px
-        grid-template-areas: "emblem resources settings" "people people people"
+    .populationTotal
+        font-size: $text-base
 
-    .emblem
-        grid-area: emblem
-        min-height: 58px
+    .populationDetail
+        font-size: $text-sm
 
-    .resources
-        grid-area: resources
-        grid-template-columns: repeat(2, minmax(130px, 1fr))
+@container (max-width: #{$sm})
+    .hud
+        height: $headerHeightMobile
+        grid-template-columns: repeat(3, minmax(0, 1fr))
+        grid-template-rows: repeat(2, 1fr)
 
-    .people
-        grid-area: people
-        min-height: 58px
-        border-top: 3px solid #2b2118
-        border-left: 0
-        border-right: 0
+    .centerPanel
+        grid-column: 1
 
-@media (max-width: $sm)
-    .panel
-        grid-template-columns: 1fr
-        grid-template-areas: "resources" "people"
-        border-width: 2px
+    .hud > .tooltipTrigger:last-child
+        grid-column: 2 / 4
 
-    .resources
-        grid-template-columns: 1fr 1fr
+    .hud > .tooltipTrigger:nth-child(-n + 3) .panel
+        gap: 3px
+        grid-template-columns: minmax(22px, .7fr) minmax(0, 1fr)
 
-    .item
-        min-height: 56px
+    .resourceIcon
+        width: min(100%, 40px)
 
-    .people
-        grid-template-columns: 1fr
-        gap: 8px
-        padding: 12px
+    .resourceValue
+        font-size: clamp($text-xs, 3.5cqw, $text-xl)
 
-    .separator
-        display: none
+    .resourceLabel
+        font-size: $text-xs
 
-    .workers
-        width: 100%
+    .populationDetail
+        font-size: $text-xs
+
+    .populationTotal
+        font-size: clamp($text-sm, 3.4cqw, $text-base)

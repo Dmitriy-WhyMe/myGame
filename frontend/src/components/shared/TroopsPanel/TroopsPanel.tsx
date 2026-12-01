@@ -66,19 +66,44 @@ const TroopsPanel = () => {
 
   return (
     <aside className={styles.troopsPanel} aria-label="Панель войск">
-      {troops.map((troop) => (
-        <div
-          className={`${styles.troopCard} ${troop.count === 0 ? styles.troopCardEmpty : ''}`}
-          key={troop.id}
-        >
-          <div className={styles.troopPortrait}>
-            <img src={troop.imageUrl} alt="" className={styles.troopImage} />
-            <div className={styles.troopFooter}>
-              <span className={styles.troopCount}>{troop.count}</span>
-            </div>
+      <div className={styles.troopsBody}>
+        <div className={styles.panel}>
+          <div className={`${styles.rail} ${styles.railTop}`} aria-hidden="true" />
+          <div className={`${styles.rail} ${styles.railRight}`} aria-hidden="true" />
+          <div className={`${styles.rail} ${styles.railBottom}`} aria-hidden="true" />
+          <div className={`${styles.rail} ${styles.railLeft}`} aria-hidden="true" />
+          <div className={`${styles.corner} ${styles.cornerTopLeft}`} aria-hidden="true" />
+          <div className={`${styles.corner} ${styles.cornerTopRight}`} aria-hidden="true" />
+          <div className={`${styles.corner} ${styles.cornerBottomLeft}`} aria-hidden="true" />
+          <div className={`${styles.corner} ${styles.cornerBottomRight}`} aria-hidden="true" />
+
+          <div className={styles.slots}>
+            {troops.map((troop) => (
+              <div className={styles.slotWrap} key={troop.id}>
+                <div
+                  className={`${styles.troopCard} ${troop.count === 0 ? styles.troopCardEmpty : ''}`}
+                  aria-label={`${troop.id}: ${troop.count}`}
+                >
+                  <img src={troop.imageUrl} alt="" className={styles.troopImage} />
+                  <div className={styles.troopFooter}>
+                    <span className={styles.countIcon} aria-hidden="true" />
+                    <span className={styles.troopCount}>{troop.count}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-      ))}
+
+        <div className={`${styles.standard} ${styles.standardLeft}`} aria-hidden="true" />
+        <div className={`${styles.standard} ${styles.standardRight}`} aria-hidden="true" />
+      </div>
+
+      <div className={styles.ornament} aria-hidden="true">
+        <div className={`${styles.ribbon} ${styles.ribbonLeft}`} />
+        <div className={styles.crest} />
+        <div className={`${styles.ribbon} ${styles.ribbonRight}`} />
+      </div>
     </aside>
   );
 };

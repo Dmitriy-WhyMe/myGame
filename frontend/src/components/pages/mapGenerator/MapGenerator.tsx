@@ -331,8 +331,6 @@ const MapGenerator: React.FC = () => {
         gap: 12,
         padding: 12,
         boxSizing: 'border-box',
-        fontFamily:
-          'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial',
       }}
     >
       {/* Панель кнопок */}

@@ -3,7 +3,7 @@
 .Missions
     width: 100%
     height: min(620px, calc(100vh - 120px))
-    color: #3c2617
+    color: $modalText
     background: transparent
     border: 0
     overflow: hidden
@@ -26,15 +26,15 @@
         align-items: center
         min-height: 48px
         padding: 0 $const-xs
-        color: #5b3b20
-        background: linear-gradient(#f6dfb5, #e5bd87)
-        border-bottom: 1px solid #b58a55
+        color: $modalText
+        background: linear-gradient($modalSurface, $gameUiText)
+        border-bottom: 1px solid $modalBorder
         font-weight: 700
 
     &__body
         overflow-y: auto
         flex: 1
-        background: rgba(255, 238, 204, .32)
+        background: rgba($modalSurface, .32)
 
     &__row
         display: grid
@@ -42,7 +42,7 @@
         align-items: center
         min-height: 62px
         padding: 0 $const-xs
-        border-bottom: 1px solid #c6a070
+        border-bottom: 1px solid $modalBorder
         font-size: $text-base
 
         >span
@@ -55,13 +55,13 @@
         font-variant-numeric: tabular-nums
 
     &__stateForward, &__stateBack
-        font-size: 38px
+        font-size: $text-2xl
         line-height: 1
         font-weight: 700
-        text-shadow: -1px -1px 0 #777, 1px -1px 0 #777, -1px 1px 0 #777, 1px 1px 0 #777
+        text-shadow: -1px -1px 0 $gray, 1px -1px 0 $gray, -1px 1px 0 $gray, 1px 1px 0 $gray
 
     &__stateForward
-        color: #c9e932
+        color: $modalAccent
 
     &__stateBack
-        color: #d8d8d8
+        color: $accent-light

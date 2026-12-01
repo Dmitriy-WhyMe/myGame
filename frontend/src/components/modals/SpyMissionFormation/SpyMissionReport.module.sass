@@ -1,112 +1,113 @@
+@use '@/SASS/blocks/vars' as *
+
 .report
     width: 100%
-    color: #432918
-    font-family: Georgia, 'Times New Roman', serif
+    color: $modalText
 
 .intro
     display: grid
     grid-template-columns: 58px minmax(0, 1fr)
     align-items: center
-    gap: 16px
-    padding: 15px 18px
-    background: rgba(255, 243, 213, .38)
-    border: 1px solid #bd925c
+    gap: $const-base
+    padding: $const-sm $const-lg
+    background: rgba($modalSurface, .38)
+    border: 1px solid $modalBorder
     border-radius: 9px
 
     p
         margin: 0
-        font-size: 17px
+        font-size: $text-base
         line-height: 1.45
 
         span
-            color: #795737
+            color: $modalSuccess
 
 .introIcon
     display: grid
     place-items: center
     width: 52px
     height: 52px
-    color: #fff0cc
-    background: linear-gradient(#946334, #5b351d)
-    border: 1px solid #c8944e
+    color: $modalSurface
+    background: linear-gradient($primary, $modalText)
+    border: 1px solid $modalBorder
     border-radius: 9px
-    box-shadow: inset 0 1px rgba(255, 255, 255, .25)
+    box-shadow: inset 0 1px rgba($accent-light, .25)
 
 .sectionTitle
     display: grid
     grid-template-columns: 1fr auto 1fr
     align-items: center
-    gap: 14px
-    margin: 20px 0 14px
+    gap: $const-sm
+    margin: $const-xl 0 $const-sm
 
     span
         height: 1px
-        background: linear-gradient(90deg, transparent, #b88950)
+        background: linear-gradient(90deg, transparent, $modalBorder)
 
         &:last-child
-            background: linear-gradient(90deg, #b88950, transparent)
+            background: linear-gradient(90deg, $modalBorder, transparent)
 
     h2
         min-width: 180px
         margin: 0
-        padding: 7px 20px
-        color: #fff0cb
-        font-size: 22px
+        padding: 7px $const-xl
+        color: $modalSurface
+        font-size: $text-xl
         text-align: center
-        text-shadow: 0 1px #2c190e
-        background: linear-gradient(#7c4d2b, #3b2417)
-        border: 1px solid #d1a05a
+        text-shadow: 0 1px $gameUiBackground
+        background: linear-gradient($primary, $modalText)
+        border: 1px solid $modalBorder
         border-radius: 8px
-        box-shadow: inset 0 1px #dfb56f
+        box-shadow: inset 0 1px $modalAccent
 
 .comparison
     display: grid
     grid-template-columns: repeat(2, minmax(0, 1fr))
-    gap: 14px
+    gap: $const-sm
 
 .lossCard
     min-width: 0
     overflow: hidden
-    background: rgba(255, 239, 204, .36)
-    border: 1px solid #bc8d52
-    border-radius: 10px
+    background: rgba($modalSurface, .36)
+    border: 1px solid $modalBorder
+    border-radius: $const-xs
 
     h3
         margin: 0
-        padding: 10px 14px
-        color: #fff0cc
-        font-size: 19px
+        padding: $const-xs $const-sm
+        color: $modalSurface
+        font-size: $text-lg
         text-align: center
-        text-shadow: 0 1px #27170e
-        background: linear-gradient(#74482b, #3c2518)
-        border-bottom: 1px solid #b98547
+        text-shadow: 0 1px $gameUiBackground
+        background: linear-gradient($modalText, $modalText)
+        border-bottom: 1px solid $modalBorder
 
 .lossCardBody
     display: grid
     grid-template-columns: minmax(105px, 42%) minmax(0, 1fr)
     align-items: center
     min-height: 180px
-    padding: 12px
+    padding: $const-xs
 
 .unitImage
     display: grid
     place-items: center
     height: 150px
     overflow: hidden
-    background: radial-gradient(#f6e4bf, #d7b27c)
-    border: 1px solid rgba(177, 128, 68, .58)
+    background: radial-gradient($modalSurface, $modalAccent)
+    border: 1px solid rgba($modalBorder, .58)
     border-radius: 8px
 
     img
         width: 100%
         height: 100%
         object-fit: contain
-        filter: drop-shadow(0 5px 4px rgba(53, 31, 16, .28))
+        filter: drop-shadow(0 5px 4px rgba($gameUiBackground, .28))
 
 .stats
     display: grid
     min-width: 0
-    margin: 0 0 0 12px
+    margin: 0 0 0 $const-xs
 
     > div
         display: flex
@@ -114,7 +115,7 @@
         justify-content: space-between
         gap: 8px
         min-height: 44px
-        border-bottom: 1px solid rgba(181, 137, 80, .35)
+        border-bottom: 1px solid rgba($modalBorder, .35)
 
         &:last-child
             border-bottom: 0
@@ -124,48 +125,48 @@
         align-items: center
         gap: 6px
         min-width: 0
-        font-size: 14px
+        font-size: $text-sm
 
     dd
         margin: 0
-        font-size: 22px
+        font-size: $text-xl
         font-weight: 700
 
     .lost dd
-        color: #a13827
+        color: $primary
 
     .remaining dd
-        color: #43651f
+        color: $modalSuccess
 
 .result
     display: flex
     align-items: center
     justify-content: center
-    gap: 11px
+    gap: $const-xs
     min-height: 56px
-    margin-top: 18px
-    padding: 12px 18px
-    font-size: 17px
+    margin-top: $const-lg
+    padding: $const-xs $const-lg
+    font-size: $text-base
     text-align: center
     border: 1px solid
     border-radius: 9px
 
 .success
-    color: #36551d
-    background: rgba(222, 233, 184, .6)
-    border-color: #92a65c
+    color: $modalText
+    background: rgba($modalSurface, .6)
+    border-color: $modalBorder
 
 .failure
-    color: #8c3425
-    background: rgba(239, 206, 174, .65)
-    border-color: #bd765d
+    color: $primary
+    background: rgba($gameUiText, .65)
+    border-color: $modalBorder
 
 .actions
     display: flex
     justify-content: center
-    margin-top: 18px
+    margin: $const-lg 0
 
-@media (max-width: 680px)
+@media (max-width: $sm)
     .comparison
         grid-template-columns: 1fr
 
@@ -175,7 +176,7 @@
     .unitImage
         height: 125px
 
-@media (max-width: 420px)
+@media (max-width: $sm)
     .intro
         grid-template-columns: 1fr
         text-align: center
@@ -185,7 +186,7 @@
 
     .sectionTitle h2
         min-width: 130px
-        font-size: 19px
+        font-size: $text-lg
 
     .lossCardBody
         grid-template-columns: 100px minmax(0, 1fr)
@@ -195,4 +196,4 @@
         margin-left: 8px
 
         dt
-            font-size: 12px
+            font-size: $text-xs

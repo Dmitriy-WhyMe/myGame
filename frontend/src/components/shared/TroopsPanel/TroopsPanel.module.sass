@@ -5,42 +5,240 @@
     left: var(--troops-x)
     bottom: var(--troops-bottom)
     z-index: 10
-    transform: translateX(-50%) scale(var(--content-scale))
+    isolation: isolate
+    display: flex
+    flex-direction: column
+    align-items: center
+    width: min(100%, 856px)
+    transform: translateX(-50%) scale(calc(var(--content-scale) * .666667))
     transform-origin: bottom center
-    color: #f8ead0
-    background: linear-gradient(180deg, #322219 0%, #120d09 10%, #0d0a07 76%, #24150b 100%)
-    border: 4px solid #4b3a2f
+    color: $gameUiText
+    container-type: inline-size
+
+.troopsBody
+    display: grid
+    width: 100%
+    grid-template-columns: 6.8% minmax(0, 1fr) 6.8%
+    align-items: start
+
+.panel
+    grid-area: 1 / 1 / 2 / 4
+    display: grid
+    grid-template-columns: 3.3cqw minmax(0, 1fr) 3.3cqw
+    grid-template-rows: 2.45cqw auto 2.9cqw
+    isolation: isolate
+    margin: 3.9cqw 3.05cqw 0
+    filter: drop-shadow(0 .65cqw .65cqw $gameUiPanelShadow)
+
+    &::before
+        content: ''
+        grid-area: 1 / 1 / 4 / 4
+        z-index: 0
+        pointer-events: none
+        background: linear-gradient(rgba($gameUiDark, .5), rgba($gameUiDark, .38)), url('@/assets/troopsPanel/panel-texture.png') center / 100% 100%
+        clip-path: polygon(3.5% 0, 96.5% 0, 100% 13%, 100% 87%, 96.5% 100%, 3.5% 100%, 0 87%, 0 13%)
+
+.rail
+    z-index: 1
+    pointer-events: none
+    background-repeat: no-repeat
+
+.railTop
+    grid-area: 1 / 1 / 2 / 4
+    align-self: start
+    height: 1.65cqw
+    margin-inline: 3.3cqw
+    background-image: url('@/assets/troopsPanel/ref-rail-top.png')
+    background-position: center
+    background-size: 100% 100%
+
+.railBottom
+    grid-area: 3 / 1 / 4 / 4
+    align-self: end
+    height: 1.87cqw
+    margin-inline: 3.2cqw
+    background-image: url('@/assets/troopsPanel/ref-rail-bottom.png')
+    background-position: center
+    background-size: 100% 100%
+
+.railLeft,
+.railRight
+    grid-row: 1 / 4
+    align-self: stretch
+    width: 3.3cqw
+    margin-block: 2.35cqw 3.6cqw
+    background-size: 100% 100%
+
+.railLeft
+    grid-column: 1
+    justify-self: start
+    background-image: url('@/assets/troopsPanel/ref-rail-left.png')
+
+.railRight
+    grid-column: 3
+    justify-self: end
+    background-image: url('@/assets/troopsPanel/ref-rail-right.png')
+
+.corner
+    z-index: 2
+    pointer-events: none
+    background-position: center
+    background-repeat: no-repeat
+    background-size: 100% 100%
+
+.cornerTopLeft,
+.cornerTopRight
+    align-self: start
+    width: 2.92cqw
+    height: 3.27cqw
+
+.cornerTopLeft
+    grid-area: 1 / 1
+    justify-self: end
+    background-image: url('@/assets/troopsPanel/ref-frame-tl.png')
+
+.cornerTopRight
+    grid-area: 1 / 3
+    justify-self: start
+    background-image: url('@/assets/troopsPanel/ref-frame-tr.png')
+
+.cornerBottomLeft,
+.cornerBottomRight
+    align-self: end
+    width: 4.09cqw
+    height: 4.21cqw
+
+.cornerBottomLeft
+    grid-area: 3 / 1
+    justify-self: start
+    background-image: url('@/assets/troopsPanel/ref-frame-bl.png')
+
+.cornerBottomRight
+    grid-area: 3 / 3
+    justify-self: end
+    background-image: url('@/assets/troopsPanel/ref-frame-br.png')
+
+.slots
+    grid-area: 2 / 2
+    z-index: 3
+    isolation: isolate
+    display: grid
+    grid-auto-flow: column
+    grid-auto-columns: minmax(0, 1fr)
+    gap: 1.02cqw
+    min-width: 0
+    margin-inline: 1.1cqw
+
+.slotWrap
+    display: grid
+    isolation: isolate
+    min-width: 0
+    grid-template-columns: 1fr
+
+    &:not(:last-child)::after
+        content: ''
+        grid-area: 1 / 1
+        align-self: center
+        justify-self: end
+        z-index: 2
+        width: 1.29cqw
+        height: 1.87cqw
+        margin-right: -1.15cqw
+        pointer-events: none
+        background: url('@/assets/troopsPanel/ref-diamond.png') center / contain no-repeat
+
+.troopCard
+    grid-area: 1 / 1
+    z-index: 1
+    display: grid
+    grid-template-rows: minmax(0, 1fr) auto
+    width: 100%
+    min-width: 0
+    aspect-ratio: 140 / 188
+    padding: 1.35cqw 1.4cqw .95cqw
+    overflow: hidden
+    background: url('@/assets/troopsPanel/ref-slot-frame.png') center / 100% 100% no-repeat, radial-gradient(ellipse at 50% 44%, $gameUiBackground, $gameUiDark 86%)
+
+.troopCardEmpty
+    cursor: default
+    filter: grayscale(.85) brightness(.75)
+
+.troopImage
+    display: block
+    width: 104%
+    height: 100%
+    min-height: 0
+    margin-inline: -2%
+    object-fit: contain
+
+.troopFooter
     display: flex
     align-items: center
-    gap: 8px
-    padding: 4px
-    height: 136px
+    justify-content: center
+    gap: calc($const-xs / 2)
+    width: 107%
+    margin-inline: -3.5%
+    aspect-ratio: 3.4
+    background: url('@/assets/troopsPanel/counter-idle-clean.png') center / 100% 100% no-repeat
+    font-size: $text-2xl
+    font-weight: 500
+    line-height: 1
+    font-variant-numeric: tabular-nums
+    text-shadow: 0 1px 2px $gameUiDark
 
-    .troopCard
-        width: 90px
-        border: 1px solid #4b3a2f
-        padding: 8px
-        height: 100%
-        position: relative
-        overflow: hidden
+.countIcon
+    width: 24%
+    aspect-ratio: 1
+    background: url('@/assets/troopsPanel/ref-count-icon.png') center / contain no-repeat
 
-        &:first-child, &:nth-child(2), &:nth-child(3), &:nth-child(4), &:nth-child(5)
-            .troopImage
-                height: 106px
+.standard
+    grid-row: 1
+    z-index: 3
+    width: 6.78cqw
+    height: 22.8cqw
+    pointer-events: none
+    background-position: center
+    background-repeat: no-repeat
+    background-size: 100% 100%
 
-        .troopImage
-            width: 100%
-            height: 100%
-            object-fit: contain
+.standardLeft
+    grid-column: 1
+    justify-self: start
+    background-image: url('@/assets/troopsPanel/ref-standard-left.png')
 
-        .troopCount
-            position: absolute
-            bottom: 4px
-            right: 4px
+.standardRight
+    grid-column: 3
+    justify-self: end
+    background-image: url('@/assets/troopsPanel/ref-standard-right.png')
 
-        .troopName
-            position: absolute
-            left: 0
-            right: 0
-            margin: 0 auto
-            text-align: center
+.ornament
+    z-index: 4
+    display: grid
+    grid-template-columns: 1fr 1.15fr 1fr
+    align-items: center
+    width: 30%
+    margin-top: -3.3cqw
+    pointer-events: none
+
+.ribbon
+    align-self: center
+    width: 112%
+    height: 2.23cqw
+    margin-top: 1.5cqw
+    background-position: center
+    background-repeat: no-repeat
+    background-size: 100% 100%
+
+.ribbonLeft
+    background-image: url('@/assets/troopsPanel/ref-ribbon-left.png')
+
+.ribbonRight
+    justify-self: end
+    background-image: url('@/assets/troopsPanel/ref-ribbon-right.png')
+
+.crest
+    z-index: 1
+    justify-self: center
+    width: 115%
+    height: 6.78cqw
+    background: url('@/assets/troopsPanel/ref-crest.png') center / 100% 100% no-repeat

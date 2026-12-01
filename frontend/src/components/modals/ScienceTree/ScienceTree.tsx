@@ -407,7 +407,7 @@ const ScienceTree = () => {
   );
 
   return (
-    <div className={styles.ScienceTree} data-modal-scroll="inner">
+    <div className={styles.ScienceTree}>
       <div className={styles.ScienceTree__current}>
         <div className={styles.ScienceTree__speedCard}>
           <span>Скорость изучения</span>

@@ -1,139 +1,80 @@
 @use '@/SASS/blocks/vars' as *
+@use '@/SASS/blocks/general' as *
 
 .footer
-    position: relative
-    width: 100%
-    max-width: 100%
+    @include game-ui-shell
     height: $footerHeight
-    overflow: hidden
-    background: radial-gradient(ellipse at 50% 45%, rgba(151, 98, 42, .34) 0%, rgba(82, 48, 25, .15) 22%, transparent 43%), linear-gradient(180deg, #4b2d1d 0%, #301b12 48%, #1b0f0a 100%)
-    border-top: 1px solid #9b6936
-    box-shadow: inset 0 1px rgba(244, 193, 112, .17), inset 0 -3px rgba(10, 5, 3, .48), 0 -4px 14px rgba(20, 10, 5, .35)
 
 .row
-    position: relative
-    z-index: 1
+    @include game-ui-row($footerHeight)
     display: grid
-    grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr)
-    align-items: center
-    gap: 12px
-    width: 100%
-    max-width: 1920px
-    height: 100%
-    margin: 0 auto
-    padding: 0 8px
+    grid-template-columns: max-content minmax(80px, 1fr) max-content
+    align-items: stretch
+
+.panel
+    @include game-ui-panel
 
 .mainBtns,
 .settingsBtns
     display: flex
     align-items: center
-    gap: 8px
-    min-width: 0
+    gap: calc($const-base / 2)
 
     button,
     a
         display: inline-flex
         align-items: center
         justify-content: center
-        gap: 7px
+        gap: calc($const-xs / 2)
         min-width: 0
         height: 44px
-        padding: 0 12px
-        color: #f7dfaa
-        font: 700 13px Georgia, 'Times New Roman', serif
+        padding: 0 $const-xs
+        color: $gameUiText
+        font-size: $text-base
         line-height: 1
         white-space: nowrap
         cursor: pointer
-        background: linear-gradient(180deg, rgba(91, 55, 31, .88), rgba(40, 23, 14, .95))
-        border: 1px solid #8e6233
-        border-radius: 6px
-        box-shadow: inset 0 1px rgba(248, 207, 133, .2), 0 2px 4px rgba(0, 0, 0, .32)
-        transition: color .15s ease, border-color .15s ease, filter .15s ease, transform .15s ease
-
-        svg
-            flex: 0 0 auto
-            width: 17px
-            height: 17px
-            color: #e4b65d
-            stroke-width: 1.8
+        transition: filter .18s ease
 
         &:hover:not(:disabled)
-            color: #fff1c8
-            border-color: #c28b42
-            filter: brightness(1.13)
+            filter: brightness(.9)
 
         &:active:not(:disabled)
-            transform: translateY(1px)
+            filter: brightness(.75)
 
         &:focus-visible
-            outline: 2px solid #e6b766
-            outline-offset: 2px
+            outline: 2px solid $gameUiText
+            outline-offset: 1px
 
     button:disabled
         cursor: not-allowed
         opacity: .42
         filter: saturate(.55)
 
+.mainBtns
+    --corner: #{$const-xl}
+
 .settingsBtns
     justify-content: flex-end
+    --corner: #{$const-lg}
 
-.crest
-    position: relative
-    justify-self: center
-    width: 170px
-    height: 68px
-    overflow: hidden
-    pointer-events: none
+.centerPanel
+    --corner: #{$const-xs}
 
-    img
-        position: absolute
-        top: 50%
-        left: 50%
-        width: 166px
-        max-width: none
-        height: 111px
-        object-fit: fill
-        mix-blend-mode: screen
-        filter: saturate(1.15) contrast(1.05) drop-shadow(0 1px 3px rgba(221, 158, 56, .32))
-        transform: translate(-50%, -50%)
-
-@media (max-width: 1440px)
-    .row
-        grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr)
-        gap: 7px
-        padding-inline: 5px
-
+@container (max-width: #{$media-1440})
     .mainBtns,
     .settingsBtns
-        gap: 5px
+        gap: 3px
 
         button,
         a
-            gap: 5px
-            padding-inline: 8px
-            font-size: 12px
+            gap: 3px
+            padding-inline: calc($const-base / 2)
+            font-size: $text-xs
 
-    .crest
-        width: 120px
-
-        img
-            width: 140px
-            height: 94px
-
-@media (max-width: 1180px)
+@container (max-width: #{$lg})
     .row
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
 
-    .crest
+    .centerPanel
         display: none
-
-@media (max-width: 850px)
-    .mainBtns,
-    .settingsBtns
-        button,
-        a
-            width: 36px
-            padding: 0
-
-            span
-                display: none

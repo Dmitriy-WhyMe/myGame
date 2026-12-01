@@ -37,7 +37,7 @@ const DemolitionModal = ({
   };
 
   return (
-    <div className={styles.DemolitionModal} data-modal-kind="demolition">
+    <div className={styles.DemolitionModal}>
       <div className={styles.DemolitionModal__warning}>
         <TriangleAlert size={32} aria-hidden="true" />
       </div>

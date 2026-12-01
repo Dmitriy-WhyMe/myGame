@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
-  ArrowUpRight,
   Castle,
   ChevronRight,
   Coins,
@@ -194,13 +193,15 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const validateUpgrade = useCallback(
     (mode: UpgradeMode): string | null => {
       if (!catalogBuilding) return 'РќРµ РЅР°Р№РґРµРЅРѕ Р·РґР°РЅРёРµ РІ РєР°С‚Р°Р»РѕРіРµ';
-      if (!canUpgradeByLevel) return 'РќРµР»СЊР·СЏ СѓР»СѓС‡С€РёС‚СЊ: РґРѕСЃС‚РёРіРЅСѓС‚ РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СѓСЂРѕРІРµРЅСЊ';
+      if (!canUpgradeByLevel)
+        return 'РќРµР»СЊР·СЏ СѓР»СѓС‡С€РёС‚СЊ: РґРѕСЃС‚РёРіРЅСѓС‚ РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СѓСЂРѕРІРµРЅСЊ';
       if (mode === 'now' && !hasEnoughResources) {
         return 'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЂРµСЃСѓСЂСЃРѕРІ РґР»СЏ СѓР»СѓС‡С€РµРЅРёСЏ';
       }
 
       const playerBuildingId = resolvePlayerBuildingId();
-      if (!playerBuildingId) return 'РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°Р№С‚Рё РїРѕСЃС‚СЂРѕРµРЅРЅРѕРµ Р·РґР°РЅРёРµ';
+      if (!playerBuildingId)
+        return 'РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°Р№С‚Рё РїРѕСЃС‚СЂРѕРµРЅРЅРѕРµ Р·РґР°РЅРёРµ';
 
       return null;
     },
@@ -219,7 +220,9 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 
       const playerBuildingId = resolvePlayerBuildingId();
       if (!playerBuildingId) {
-        setErrorText('РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°Р№С‚Рё РїРѕСЃС‚СЂРѕРµРЅРЅРѕРµ Р·РґР°РЅРёРµ');
+        setErrorText(
+          'РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°Р№С‚Рё РїРѕСЃС‚СЂРѕРµРЅРЅРѕРµ Р·РґР°РЅРёРµ',
+        );
         return;
       }
 
@@ -252,14 +255,10 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
       if (!resourceType || baseSpeed <= 0) return baseSpeed;
 
       const resourceScienceId = RESOURCE_PRODUCTION_SCIENCE[resourceType];
-      const resourceBonus = getScienceBonus(
-        completedScienceLevels,
-        resourceScienceId,
-        {
-          1: 0.03,
-          2: 0.06,
-        },
-      );
+      const resourceBonus = getScienceBonus(completedScienceLevels, resourceScienceId, {
+        1: 0.03,
+        2: 0.06,
+      });
       const settlementBonus =
         CircularMenuContent.typeCell === BuildingLocation.Township
           ? getScienceBonus(
@@ -364,8 +363,10 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   );
 
   const buildError = useMemo(() => {
-    if (!canUpgradeByLevel) return 'РќРµР»СЊР·СЏ СѓР»СѓС‡С€РёС‚СЊ: Р”РѕСЃС‚РёРіРЅСѓС‚ РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СѓСЂРѕРІРµРЅСЊ';
-    if (!hasEnoughResources) return 'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЂРµСЃСѓСЂСЃРѕРІ РґР»СЏ СѓР»СѓС‡С€РµРЅРёСЏ';
+    if (!canUpgradeByLevel)
+      return 'РќРµР»СЊР·СЏ СѓР»СѓС‡С€РёС‚СЊ: Р”РѕСЃС‚РёРіРЅСѓС‚ РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СѓСЂРѕРІРµРЅСЊ';
+    if (!hasEnoughResources)
+      return 'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЂРµСЃСѓСЂСЃРѕРІ РґР»СЏ СѓР»СѓС‡С€РµРЅРёСЏ';
     return undefined;
   }, [canUpgradeByLevel, hasEnoughResources]);
 
@@ -402,7 +403,10 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
       });
     }
 
-    if (typeof levelData.extractionSpeedPerHour === 'number' && levelData.extractionSpeedPerHour > 0) {
+    if (
+      typeof levelData.extractionSpeedPerHour === 'number' &&
+      levelData.extractionSpeedPerHour > 0
+    ) {
       features.push({
         icon: TrendingUp,
         label: CircularMenuContent.resourceBuilding
@@ -458,12 +462,16 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
   const currentFeatures = getFeatures(prevLevelData);
   const nextFeatures = getFeatures(nextLevelData);
   const requiredBuilders = toNeed(cost.population);
-  const assignedBuilders = clamp(Math.floor(freePeople || 0), 0, Math.floor(requiredBuilders));
+  const assignedBuilders = clamp(
+    Math.floor(freePeople || 0),
+    0,
+    Math.floor(requiredBuilders),
+  );
   const baseDurationSec = toNeed(nextLevelData?.upgradeTimeSec);
   const speed = constructionSpeedMultiplier > 0 ? constructionSpeedMultiplier : 1;
   const durationSec =
     assignedBuilders > 0 && requiredBuilders > 0
-      ? baseDurationSec * requiredBuilders / (assignedBuilders * speed)
+      ? (baseDurationSec * requiredBuilders) / (assignedBuilders * speed)
       : Number.POSITIVE_INFINITY;
   const goldCost = toNeed(cost[ResourceType.Gold]);
   const woodCost = toNeed(cost[ResourceType.Wood]);
@@ -478,9 +486,10 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
     const previousValue = previousFeature
       ? Number(previousFeature.value.replace(/[^0-9.,-]/g, '').replace(',', '.'))
       : NaN;
-    const delta = Number.isFinite(value) && Number.isFinite(previousValue)
-      ? value - previousValue
-      : 0;
+    const delta =
+      Number.isFinite(value) && Number.isFinite(previousValue)
+        ? value - previousValue
+        : 0;
     const displayDelta = Math.trunc(delta);
 
     return (
@@ -510,9 +519,15 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
         </div>
 
         <div className={styles.upgradeComparison}>
-          <section className={styles.upgradeLevel} aria-label={`Текущий уровень ${currentLevel}`}>
+          <section
+            className={styles.upgradeLevel}
+            aria-label={`Текущий уровень ${currentLevel}`}
+          >
             <div className={styles.upgradeLevelLabel}>ТЕКУЩИЙ УРОВЕНЬ</div>
-            <div className={styles.upgradeLevelNumber}>{currentLevel}<small>ур.</small></div>
+            <div className={styles.upgradeLevelNumber}>
+              {currentLevel}
+              <small>ур.</small>
+            </div>
             {currentFeatures.map((feature) => renderFeature(feature))}
           </section>
 
@@ -520,13 +535,21 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
             <ChevronRight size={27} />
           </div>
 
-          <section className={`${styles.upgradeLevel} ${styles.upgradeLevelNext}`} aria-label={`Следующий уровень ${nextLevel}`}>
+          <section
+            className={`${styles.upgradeLevel} ${styles.upgradeLevelNext}`}
+            aria-label={`Следующий уровень ${nextLevel}`}
+          >
             <div className={styles.upgradeLevelLabel}>ПОСЛЕ УЛУЧШЕНИЯ</div>
-            <div className={styles.upgradeLevelNumber}>{nextLevel}<small>ур.</small></div>
+            <div className={styles.upgradeLevelNumber}>
+              {nextLevel}
+              <small>ур.</small>
+            </div>
             {nextFeatures.map((feature) =>
               renderFeature(
                 feature,
-                currentFeatures.find((currentFeature) => currentFeature.label === feature.label),
+                currentFeatures.find(
+                  (currentFeature) => currentFeature.label === feature.label,
+                ),
               ),
             )}
           </section>
@@ -540,20 +563,53 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
           )}
 
           <div className={styles.upgradeRequirements}>
-            <h3><Hammer size={18} aria-hidden="true" /> Требуется для улучшения</h3>
+            <h3>
+              <Hammer size={18} aria-hidden="true" /> Требуется для улучшения
+            </h3>
             <div className={styles.upgradeResources}>
-              <div><Coins size={19} /><span>Золото</span><strong>{goldCost.toLocaleString('ru-RU')}</strong></div>
-              <div><Trees size={19} /><span>Дерево</span><strong>{woodCost.toLocaleString('ru-RU')}</strong></div>
-              <div><Mountain size={19} /><span>Камень</span><strong>{stoneCost.toLocaleString('ru-RU')}</strong></div>
+              <div>
+                <Coins size={19} />
+                <span>Золото</span>
+                <strong>{goldCost.toLocaleString('ru-RU')}</strong>
+              </div>
+              <div>
+                <Trees size={19} />
+                <span>Дерево</span>
+                <strong>{woodCost.toLocaleString('ru-RU')}</strong>
+              </div>
+              <div>
+                <Mountain size={19} />
+                <span>Камень</span>
+                <strong>{stoneCost.toLocaleString('ru-RU')}</strong>
+              </div>
             </div>
             <div className={styles.upgradeMetadata}>
-              <div><Users size={17} /><span>Строители</span><strong>{assignedBuilders} / {requiredBuilders}</strong></div>
-              <div><Hourglass size={17} /><span>Время улучшения</span><strong>{Number.isFinite(durationSec) ? formatDuration(durationSec) : 'Нет свободных строителей'} <small>(базовое: {formatDuration(baseDurationSec)})</small></strong></div>
+              <div>
+                <Users size={17} />
+                <span>Строители</span>
+                <strong>
+                  {assignedBuilders} / {requiredBuilders}
+                </strong>
+              </div>
+              <div>
+                <Hourglass size={17} />
+                <span>Время улучшения</span>
+                <strong>
+                  {Number.isFinite(durationSec)
+                    ? formatDuration(durationSec)
+                    : 'Нет свободных строителей'}{' '}
+                  <small>(базовое: {formatDuration(baseDurationSec)})</small>
+                </strong>
+              </div>
             </div>
           </div>
         </div>
 
-        {errorText && <p className={styles.upgradeNotice} role="alert">{errorText}</p>}
+        {errorText && (
+          <p className={styles.upgradeNotice} role="alert">
+            {errorText}
+          </p>
+        )}
 
         <div className={styles.btns}>
           <Button
@@ -586,4 +642,3 @@ const Improvements = ({ CircularMenuContent }: ImprovementsProps) => {
 };
 
 export default Improvements;
-

@@ -1,30 +1,33 @@
+@use '@/SASS/blocks/vars' as *
+
 .modal
     width: 100%
-    color: #3e2918
-    font-family: Georgia, 'Times New Roman', serif
+    color: $modalText
 
 .upgradeLayout
     display: flex
     flex-direction: column
-    gap: 17px
+    gap: $const-base
 
 .upgradeEyebrow
     display: flex
     align-items: center
     gap: 9px
-    padding: 0 3px 11px
-    color: #8b5a2e
-    font: 700 11px system-ui, sans-serif
+    padding: 0 3px $const-xs
+    color: $modalText
+    font-size: $text-xs
+    font-weight: 700
     letter-spacing: .16em
-    border-bottom: 1px solid #c59b65
+    border-bottom: 1px solid $modalBorder
 
     svg
-        color: #a77b40
+        color: $modalBorder
 
 .upgradeIndex
     margin-left: auto
-    color: #4b2b17
-    font: 700 21px Georgia, 'Times New Roman', serif
+    color: $modalText
+    font-size: $text-xl
+    font-weight: 700
     letter-spacing: 0
 
 .upgradeComparison
@@ -34,37 +37,39 @@
 
 .upgradeLevel
     min-width: 0
-    padding: 17px 20px
-    background: linear-gradient(140deg, #f8e6c7, #e9c69a)
-    border: 1px solid #bd9361
-    border-radius: 10px
-    box-shadow: inset 0 1px #fff1d5, 0 3px 8px rgba(118, 80, 44, .12)
+    padding: $const-base $const-xl
+    background: linear-gradient(140deg, $modalSurface, $gameUiText)
+    border: 1px solid $modalBorder
+    border-radius: $const-xs
 
 .upgradeLevelNext
-    background: linear-gradient(145deg, #f8e8c5, #edcf9e)
-    border-color: #a98342
+    background: linear-gradient(145deg, $modalSurface, $gameUiText)
+    border-color: $modalBorder
 
 .upgradeLevelLabel
-    color: #986d40
-    font: 700 10px system-ui, sans-serif
+    color: $modalBorder
+    font-size: $text-xs
+    font-weight: 700
     letter-spacing: .13em
 
 .upgradeLevelNumber
-    margin: 4px 0 13px
-    color: #482a16
-    font: 700 39px/1.15 Georgia, 'Times New Roman', serif
+    margin: 4px 0 $const-xs
+    color: $modalText
+    font-size: $text-2xl
+    font-weight: 700
+    line-height: 1.15
 
     small
         margin-left: 6px
-        color: #8a6037
-        font-size: 16px
+        color: $modalText
+        font-size: $text-base
 
 .upgradeFeature
     display: flex
     align-items: flex-start
-    gap: 10px
-    margin: 11px 0
-    color: #9b703b
+    gap: $const-xs
+    margin: $const-xs 0
+    color: $modalBorder
 
     svg
         flex-shrink: 0
@@ -79,35 +84,36 @@
 
     span
         width: 100%
-        color: #866445
-        font: 12px system-ui, sans-serif
+        color: $modalText
+        font-size: $text-xs
 
     strong
-        color: #482a16
-        font-size: 17px
+        color: $modalText
+        font-size: $text-base
 
     em
-        color: #47702d
-        font: 700 12px system-ui, sans-serif
+        color: $modalText
+        font-size: $text-xs
+        font-weight: 700
         font-style: normal
 
 .upgradeArrow
     display: grid
     place-items: center
-    color: #9e6d33
+    color: $modalText
 
     svg
         width: 34px
         height: 34px
         padding: 5px
-        background: #f9e6bd
-        border: 1px solid #c8a16b
+        background: $modalSurface
+        border: 1px solid $modalBorder
         border-radius: 50%
 
 .upgradeBottom
     display: flex
     align-items: stretch
-    gap: 18px
+    gap: $const-lg
 
 .upgradeArt
     display: grid
@@ -123,19 +129,20 @@
 .upgradeRequirements
     min-width: 0
     flex: 1
-    padding-top: 13px
-    border-top: 1px solid #c59b65
+    padding-top: $const-xs
+    border-top: 1px solid $modalBorder
 
     h3
         display: flex
         align-items: center
         gap: 8px
-        margin: 0 0 12px
-        color: #4c2c17
-        font: 700 20px Georgia, 'Times New Roman', serif
+        margin: 0 0 $const-xs
+        color: $modalText
+        font-size: $text-xl
+        font-weight: 700
 
         svg
-            color: #98672e
+            color: $modalText
 
 .upgradeResources
     display: grid
@@ -144,88 +151,89 @@
 
     > div
         display: grid
-        grid-template-columns: 20px 1fr
+        grid-template-columns: $const-xl 1fr
         align-items: center
         gap: 3px 7px
-        padding: 10px 12px
-        background: #f6dfb8
-        border: 1px solid #d1ad7b
+        padding: $const-xs $const-xs
+        background: $modalSurface
+        border: 1px solid $modalAccent
         border-radius: 8px
 
     svg
         grid-row: span 2
-        color: #9d6c32
+        color: $modalText
 
     span
-        color: #85603c
-        font: 12px system-ui, sans-serif
+        color: $modalText
+        font-size: $text-xs
 
     strong
-        color: #4c2d16
-        font: 700 18px Georgia, 'Times New Roman', serif
+        color: $modalText
+        font-size: $text-lg
+        font-weight: 700
 
 .upgradeMetadata
     display: grid
     grid-template-columns: 1fr 1.35fr
-    gap: 10px
-    margin-top: 12px
+    gap: $const-xs
+    margin-top: $const-xs
 
     > div
         display: flex
         flex-wrap: wrap
         align-items: center
         gap: 6px
-        color: #8b5d30
-        font: 13px system-ui, sans-serif
+        color: $modalText
+        font-size: $text-xs
 
     svg
-        color: #9a6b35
+        color: $modalText
 
     strong
-        color: #442711
+        color: $modalText
 
     small
-        color: #986e44
+        color: $modalBorder
         font-weight: 400
 
 .upgradeQueue,
 .upgradeNotice
     margin: 0
-    color: #6c4d2b
-    font: 13px system-ui, sans-serif
+    color: $modalText
+    font-size: $text-xs
 
 .upgradeNotice
-    color: #42682b
+    color: $modalText
 
 .btns
     display: flex
     justify-content: center
-    gap: 12px
+    gap: $const-xs
     margin-top: 0
-    padding: 17px 0 0
-    border-top: 1px solid #c59b65
+    padding: $const-base 0 0
+    border-top: 1px solid $modalBorder
 
     button
         min-width: 0
         flex: 0 1 185px
-        font-size: 19px
+        font-size: $text-lg
 
 .subtle
-    background: linear-gradient(#785b40, #59402c 60%, #49301e)
-    border-color: #ae8653
+    background: $modalText
+    border-color: $modalBorder
 
-@media (max-width: 700px)
+@media (max-width: $sm)
     .upgradeComparison
         grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr)
 
     .upgradeLevel
-        padding: 12px
+        padding: $const-xs
 
     .upgradeLevelNumber
-        font-size: 31px
+        font-size: $text-2xl
 
     .upgradeFeature strong
-        font-size: 15px
+        font-size: $text-sm
 
     .upgradeResources
         gap: 5px
@@ -238,7 +246,7 @@
             grid-row: auto
 
         strong
-            font-size: 15px
+            font-size: $text-sm
 
     .upgradeMetadata
         grid-template-columns: 1fr
@@ -249,12 +257,12 @@
         button
             flex: 1 1 120px
 
-@media (max-width: 450px)
+@media (max-width: $sm)
     .upgradeEyebrow
-        font-size: 9px
+        font-size: $text-xs
 
     .upgradeIndex
-        font-size: 16px
+        font-size: $text-base
 
     .upgradeLevel
         padding: 9px
@@ -263,18 +271,18 @@
         gap: 4px
 
         svg
-            width: 14px
+            width: $const-sm
 
         span,
         em
-            font-size: 10px
+            font-size: $text-xs
 
         strong
-            font-size: 13px
+            font-size: $text-xs
 
     .upgradeResources
         span
-            font-size: 10px
+            font-size: $text-xs
 
     .upgradeRequirements h3
-        font-size: 17px
+        font-size: $text-base

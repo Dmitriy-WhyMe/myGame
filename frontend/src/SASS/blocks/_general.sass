@@ -1,8 +1,34 @@
 @use '@/SASS/blocks/vars' as *
 
+@mixin game-ui-shell
+    container-type: inline-size
+    position: relative
+    z-index: 20
+    width: 100%
+    overflow: hidden
+    color: $gameUiText
+    background: $gameUiBackground
+
+@mixin game-ui-row($height: $headerHeight)
+    gap: 3px
+    width: 100%
+    max-width: 1920px
+    height: $height
+    margin: 0 auto
+
+@mixin game-ui-panel($corner: $const-base)
+    min-width: 0
+    height: 100%
+    padding: 3px 5px
+    isolation: isolate
+    --corner: #{$corner}
+    --edge: 3px
+    background: url('#{$gameUiAssetRoot}/corners/small-corner-top-left.png') left top / var(--corner) var(--corner) no-repeat, url('#{$gameUiAssetRoot}/corners/small-corner-top-right.png') right top / var(--corner) var(--corner) no-repeat, url('#{$gameUiAssetRoot}/corners/small-corner-bottom-left.png') left bottom / var(--corner) var(--corner) no-repeat, url('#{$gameUiAssetRoot}/corners/small-corner-bottom-right.png') right bottom / var(--corner) var(--corner) no-repeat, url('#{$gameUiAssetRoot}/borders/small-edge-top.png') center top / 100% var(--edge) no-repeat, url('#{$gameUiAssetRoot}/borders/small-edge-bottom.png') center bottom / 100% var(--edge) no-repeat, url('#{$gameUiAssetRoot}/borders/small-edge-left.png') left center / var(--edge) 100% no-repeat, url('#{$gameUiAssetRoot}/borders/small-edge-right.png') right center / var(--edge) 100% no-repeat, linear-gradient(110deg, $gameUiPanelShade, transparent 60%, $gameUiPanelShade), url('#{$gameUiAssetRoot}/backgrounds/leather-texture.png') center / 175px auto repeat
+    background-color: $gameUiDark
+    box-shadow: inset 0 0 5px $gameUiPanelShadow
+
 body
     height: 100vh
-    font-family: Roboto
     font-weight: 400
 
     >div

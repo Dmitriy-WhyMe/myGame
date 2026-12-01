@@ -1,7 +1,8 @@
+@use '@/SASS/blocks/vars' as *
+
 .modalConstruction
     width: 100%
-    color: #3c2617
-    font-family: Georgia, 'Times New Roman', serif
+    color: $modalText
 
 .tabs
     display: grid
@@ -9,10 +10,10 @@
     gap: 3px
     margin-bottom: 23px
     padding: 5px
-    background: linear-gradient(#513321, #281a13)
-    border: 1px solid #956f46
-    border-radius: 10px
-    box-shadow: inset 0 2px 7px #150b08, 0 3px 0 #c69c62
+    background: linear-gradient($modalText, $gameUiBackground)
+    border: 1px solid $modalBorder
+    border-radius: $const-xs
+    box-shadow: inset 0 2px 7px $gameUiDark, 0 3px 0 $modalBorder
 
     > button
         position: relative
@@ -20,10 +21,10 @@
         align-items: center
         justify-content: center
         min-width: 0
-        padding: 12px 5px
-        color: #d5b782
+        padding: $const-xs 5px
+        color: $modalAccent
         font-family: inherit
-        font-size: 17px
+        font-size: $text-base
         white-space: nowrap
         background: transparent
         border: 1px solid transparent
@@ -36,18 +37,14 @@
             top: 22%
             right: -3px
             height: 56%
-            border-right: 1px solid #8b603d
-
-        &:hover
-            color: #fff1c7
-            background: #79502e
+            border-right: 1px solid $primary
 
         &.active
-            color: #fff1d0
-            text-shadow: 0 1px 2px #24140d
-            background: linear-gradient(180deg, #ae6a30, #77401e 60%, #4b281a)
-            border-color: #f2c578
-            box-shadow: inset 0 1px #ffe2a0, 0 0 13px rgba(226, 162, 71, .4)
+            color: $modalSurface
+            text-shadow: 0 1px 2px $gameUiBackground
+            background: $modalText
+            border-color: $modalAccent
+            box-shadow: inset 0 1px $gameUiText, 0 0 $const-xs rgba($modalAccent, .4)
 
             &::before
                 content: ''
@@ -57,13 +54,13 @@
                 width: 64%
                 height: 3px
                 border-radius: 3px
-                background: #ffcd65
-                box-shadow: 0 0 9px #ffb739
+                background: $modalAccent
+                box-shadow: 0 0 9px $modalAccent
 
 .tabContet
     display: grid
     grid-template-columns: repeat(4, minmax(0, 1fr))
-    gap: 14px
+    gap: $const-sm
     width: 100%
     margin-bottom: 0
     padding: 0
@@ -75,18 +72,18 @@
         height: 155px
         overflow: hidden
         padding: 7px
-        background: linear-gradient(150deg, #fff0cc, #e6bf89)
-        border: 1px solid #936a43
+        background: $modalSurface
+        border: 1px solid $modalBorder
         border-radius: 9px
-        box-shadow: inset 0 0 0 3px #f8e0b2, inset 0 0 0 5px #bc8d59, 0 4px 4px rgba(103, 67, 34, .27)
+        box-shadow: inset 0 0 0 3px $modalSurface, inset 0 0 0 5px $modalBorder, 0 4px 4px rgba($modalText, .27)
         transition: filter .18s ease, box-shadow .18s ease
 
         &:hover
             filter: brightness(.9)
 
         &.active
-            border-color: #ffd075
-            box-shadow: inset 0 0 0 3px #fff1bb, inset 0 0 0 6px #e6a844, 0 0 0 3px #ffc563, 0 0 17px rgba(232, 163, 62, .6)
+            border-color: $modalAccent
+            box-shadow: inset 0 0 0 3px $modalSurface, inset 0 0 0 6px $modalAccent, 0 0 0 3px $modalAccent, 0 0 $const-base rgba($modalAccent, .6)
 
         &.blocked
             filter: saturate(.55)
@@ -98,16 +95,15 @@
 
 .info
     width: 100%
-    padding: 18px 3px 8px
+    padding: $const-lg 3px 8px
 
     .row
         margin-bottom: 4px
 
         h2
             margin: 0 0 4px
-            color: #40200e
-            font-family: Georgia, 'Times New Roman', serif
-            font-size: 35px
+            color: $modalText
+            font-size: $text-2xl
 
     p
         display: flex
@@ -115,15 +111,14 @@
         gap: 6px
         flex-wrap: wrap
         margin: 8px 0
-        color: #3c2617
-        font-family: Georgia, 'Times New Roman', serif
-        font-size: 19px
+        color: $modalText
+        font-size: $text-lg
 
         &.error
             justify-content: center
             min-height: 1.2em
-            margin: 12px auto 0
-            color: #8b2d1c
+            margin: $const-xs auto 0
+            color: $primary
             line-height: 1.2
             text-align: center
 
@@ -131,50 +126,50 @@
         display: flex
         align-items: center
         justify-content: center
-        gap: 16px
-        margin-top: 16px
-        padding: 16px 0 0
-        border-top: 1px solid #bc915d
+        gap: $const-base
+        margin-top: $const-base
+        padding: $const-base 0 0
+        border-top: 1px solid $modalBorder
 
         > button
             min-width: 180px
 
-@media (max-width: 680px)
+@media (max-width: $sm)
     .tabs, .tabContet
         grid-template-columns: repeat(2, minmax(0, 1fr))
 
     .tabs > button
-        font-size: 14px
-        padding: 10px 3px
+        font-size: $text-sm
+        padding: $const-xs 3px
 
     .tabContet
-        gap: 12px
+        gap: $const-xs
 
         > button
             height: 135px
 
     .info
-        padding-top: 12px
+        padding-top: $const-xs
 
         .row h4
-            font-size: 27px
+            font-size: $text-2xl
 
         p
-            font-size: 16px
+            font-size: $text-base
 
         .btns
-            gap: 10px
+            gap: $const-xs
 
             > button
                 min-width: 0
                 flex: 1
 
-@media (max-height: 600px)
+@media (max-height: $media-height-sm)
     .tabContet > button
         height: 115px
 
     .info
-        padding-top: 10px
+        padding-top: $const-xs
 
         p
             margin: 5px 0

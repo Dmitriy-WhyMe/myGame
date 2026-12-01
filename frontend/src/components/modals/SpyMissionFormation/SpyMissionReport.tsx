@@ -87,7 +87,7 @@ const SpyMissionReport = ({ report, spySuccess }: SpyMissionReportProps) => {
   const noResistance = guardsBefore <= 0;
 
   return (
-    <div className={styles.report} data-modal-kind="recon-report">
+    <div className={styles.report}>
       <div className={styles.intro}>
         <div className={styles.introIcon}>
           <Binoculars size={29} aria-hidden="true" />

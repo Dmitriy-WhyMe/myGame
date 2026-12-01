@@ -39,7 +39,7 @@ const getResourcePerHour = (resource: ResourceLike | undefined) =>
     : 0;
 
 const getResourceMax = (resource: ResourceLike | undefined) =>
-  typeof resource === 'object' && resource !== null ? resource.maxCapacity ?? 0 : 0;
+  typeof resource === 'object' && resource !== null ? (resource.maxCapacity ?? 0) : 0;
 
 const parseBigCoordsFromCellKey = (cellKey: string | undefined) => {
   if (!cellKey) return null;
@@ -67,9 +67,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
   const syncCellsWithBackend = useBuildingsStore((state) => state.syncCellsWithBackend);
   const setResources = useResourcesStore((state) => state.setResources);
   const setPeople = usePeopleStore((state) => state.setPeople);
-  const completedScienceLevels = useScienceStore(
-    (state) => state.completedScienceLevels,
-  );
+  const completedScienceLevels = useScienceStore((state) => state.completedScienceLevels);
   const enterSpyView = useSpyViewStore((state) => state.enterSpyView);
   const openModal = useModalStore((state) => state.openModal);
   const closeModal = useModalStore((state) => state.closeModal);
@@ -101,10 +99,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
 
   const availableSpies = useMemo(
     () =>
-      buildings.reduce(
-        (total, building) => total + (building.spies?.aliveSpies ?? 0),
-        0,
-      ),
+      buildings.reduce((total, building) => total + (building.spies?.aliveSpies ?? 0), 0),
     [buildings],
   );
 
@@ -214,7 +209,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
           />,
           'info',
           'Отчёт разведки',
-          'small',
+          'large',
         );
       }
     } finally {
@@ -223,7 +218,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
   };
 
   return (
-    <div className={styles.recon} data-modal-kind="recon">
+    <div className={styles.recon}>
       <div className={styles.route}>
         <div className={styles.routePanel}>
           <span className={styles.label}>Откуда</span>
@@ -252,11 +247,7 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
 
       <div className={styles.unit}>
         <div className={styles.portrait}>
-          <img
-            src="/assets/units/Шпион-1-Раса.png"
-            alt="Шпион"
-            loading="lazy"
-          />
+          <img src="/assets/units/Шпион-1-Раса.png" alt="Шпион" loading="lazy" />
         </div>
 
         <div className={styles.unitControls}>

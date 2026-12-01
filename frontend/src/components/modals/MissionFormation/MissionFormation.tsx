@@ -4,6 +4,7 @@ import useScienceStore from '@/store/useScienceStore';
 import { useMissions } from '@/store/useMissionsStore';
 import { TypeBuilding } from '@/types/GlobalTypes';
 import { wsService } from '@/services/wsService';
+import { Button } from '@/components/ui/button/Button';
 import styles from './MissionFormation.module.sass';
 
 type MissionFormationProps = {
@@ -147,7 +148,7 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
   };
 
   return (
-    <div className={styles.exploration} data-modal-kind="exploration">
+    <div className={styles.exploration}>
       <div className={styles.layout}>
         <aside className={styles.agent}>
           <img
@@ -215,22 +216,17 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
       </div>
 
       <footer className={styles.actions}>
-        <button
-          type="button"
-          className={`${styles.action} ${styles.primary}`}
+        <Button
+          type="small"
+          tone="success"
           onClick={startMission}
           disabled={isStartDisabled}
         >
           {isSending ? 'Отправка...' : 'Исследовать'}
-        </button>
-        <button
-          type="button"
-          className={styles.action}
-          onClick={closeModal}
-          disabled={isSending}
-        >
+        </Button>
+        <Button type="small" onClick={closeModal} disabled={isSending}>
           Отмена
-        </button>
+        </Button>
       </footer>
     </div>
   );

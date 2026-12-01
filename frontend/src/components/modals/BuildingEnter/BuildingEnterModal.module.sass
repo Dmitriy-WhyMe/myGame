@@ -1,8 +1,9 @@
+@use '@/SASS/blocks/vars' as *
+
 .ModalEnterBuilding
     width: 100%
     padding: 0
-    color: #3c2617
-    font-family: Georgia, 'Times New Roman', serif
+    color: $modalText
 
     & > h2
         display: none
@@ -22,8 +23,8 @@
         gap: 8px
         width: 100%
         min-height: 180px
-        color: #9a6c42
-        font-size: 14px
+        color: $modalBorder
+        font-size: $text-sm
         text-align: center
 
     &__img
@@ -31,7 +32,7 @@
         width: 100%
         height: 180px
         max-width: 290px
-        margin: 0 auto 14px
+        margin: 0 auto $const-sm
         object-fit: contain
 
     &__cellsNumber
@@ -39,16 +40,16 @@
         align-items: center
         justify-content: center
         gap: 8px
-        margin: 8px 0 18px
-        color: #3c2617
-        font-size: 22px
+        margin: 8px 0 $const-lg
+        color: $modalText
+        font-size: $text-xl
 
     &__btns
         display: flex
         justify-content: center
-        padding-top: 12px
-        padding-bottom: 12px
-        border-top: 1px solid #bc915d
+        padding-top: $const-xs
+        padding-bottom: $const-xs
+        border-top: 1px solid $modalBorder
 
         button
             min-width: 180px
@@ -58,42 +59,42 @@
         flex-direction: column
         gap: 0
         margin: 0
-        padding: 12px 10px
-        border-top: 1px solid #c99b64
+        padding: $const-xs $const-xs
+        border-top: 1px solid $modalBorder
 
         p
             display: flex
             align-items: center
-            gap: 11px
+            gap: $const-xs
             margin: 0
-            color: #3c2617
-            font-size: 19px
+            color: $modalText
+            font-size: $text-lg
             line-height: 1.55
 
 .ResearcherBlock
     display: flex
     flex-direction: column
-    gap: 13px
+    gap: $const-xs
     width: 100%
-    margin-top: 20px
+    margin-top: $const-xl
 
     &__section
         display: grid
         grid-template-columns: 175px minmax(0, 1fr)
         align-items: start
-        gap: 18px
+        gap: $const-lg
         margin-top: 0
 
     &__info
         display: flex
         flex-direction: column
         min-width: 0
-        gap: 11px
+        gap: $const-xs
         padding-top: 0
 
         > div
-            color: #805c37
-            font-size: 15px
+            color: $modalText
+            font-size: $text-sm
             line-height: 1.45
 
     &__heading
@@ -101,9 +102,9 @@
         display: flex
         align-items: flex-start
         justify-content: space-between
-        gap: 12px
+        gap: $const-xs
         padding-bottom: 8px
-        border-bottom: 1px solid #bd8e59
+        border-bottom: 1px solid $modalBorder
 
         > div
             display: flex
@@ -111,56 +112,57 @@
             gap: 2px
 
         span
-            color: #9a6333
-            font-size: 12px
+            color: $modalText
+            font-size: $text-xs
             font-weight: 700
             letter-spacing: .16em
             text-transform: uppercase
 
         h3
             margin: 0
-            color: #3b2113
-            font-size: 28px
+            color: $modalText
+            font-size: $text-2xl
             line-height: 1.1
 
     &__level
         flex-shrink: 0
-        padding: 5px 10px
-        color: #8d633c
-        font-size: 12px !important
-        font-weight: 400 !important
-        letter-spacing: 0 !important
-        text-transform: none !important
-        background: rgba(248, 220, 173, .55)
-        border: 1px solid #c99d68
+        padding: 5px $const-xs
+        color: $modalText
+        font-size: $text-xs
+        font-weight: 400
+        letter-spacing: 0
+        text-transform: none
+        background: rgba($gameUiText, .55)
+        border: 1px solid $modalBorder
         border-radius: 999px
 
     &__order
         display: flex
         align-items: center
         flex-wrap: wrap
-        gap: 10px
+        gap: $const-xs
 
         label
             margin: 0
-            color: #3c2617
-            font-size: 17px
+            color: $modalText
+            font-size: $text-base
 
     &__quantity
         display: flex
         align-items: center
         height: 40px
         overflow: hidden
-        background: #f8dfb5
-        border: 1px solid #bd8e59
+        background: $modalSurface
+        border: 1px solid $modalBorder
         border-radius: 8px
 
         input
             width: 45px
             height: 38px
             padding: 0 4px
-            color: #40230f
-            font: 700 16px Georgia, 'Times New Roman', serif
+            color: $modalText
+            font-size: $text-base
+            font-weight: 700
             text-align: center
             background: transparent
             border: 0
@@ -173,16 +175,16 @@
         min-width: 38px
         height: 38px
         padding: 0
-        color: #80532f
+        color: $modalText
         background: transparent
         border: 0
         box-shadow: none
 
     &__orderButton
-        min-width: 122px !important
-        min-height: 43px !important
-        padding: 8px 16px !important
-        font-size: 18px !important
+        min-width: 122px
+        min-height: 43px
+        padding: 8px $const-base
+        font-size: $text-lg
         margin-left: auto
 
         span
@@ -190,8 +192,8 @@
 
     &__maxOrder
         margin-top: -2px
-        color: #8c623e !important
-        font-size: 14px !important
+        color: $modalText
+        font-size: $text-sm
 
     &__details
         display: flex
@@ -200,17 +202,17 @@
 
         > div
             display: grid
-            grid-template-columns: 19px auto 1fr
+            grid-template-columns: $const-lg auto 1fr
             align-items: center
             gap: 8px
-            color: #6f4a2d
+            color: $modalText
 
             svg
-                color: #9b6839
+                color: $modalText
 
             strong
                 justify-self: end
-                color: #3b2113
+                color: $modalText
                 font-weight: 700
 
     &__stats
@@ -220,21 +222,21 @@
 
         > div
             display: grid
-            grid-template-columns: 18px 1fr auto
+            grid-template-columns: $const-lg 1fr auto
             align-items: center
             gap: 7px
             min-height: 38px
-            padding: 7px 10px
-            color: #805a37
-            background: rgba(250, 225, 183, .62)
-            border: 1px solid #d0a46d
+            padding: 7px $const-xs
+            color: $modalText
+            background: rgba($modalSurface, .62)
+            border: 1px solid $modalAccent
             border-radius: 8px
 
             svg
-                color: #9b6839
+                color: $modalText
 
             strong
-                color: #3b2113
+                color: $modalText
 
     &__img
         position: relative
@@ -243,13 +245,13 @@
         justify-content: center
         width: 175px
         min-height: 220px
-        padding: 12px
+        padding: $const-xs
         overflow: hidden
-        color: #795231
-        background: radial-gradient(circle at 50% 30%, #f9e4b9, #d4a877)
-        border: 1px solid #b68c5a
-        border-radius: 11px
-        box-shadow: inset 0 0 0 5px #f5d6a2
+        color: $modalText
+        background: radial-gradient(circle at 50% 30%, $modalSurface, $modalAccent)
+        border: 1px solid $modalBorder
+        border-radius: $const-xs
+        box-shadow: inset 0 0 0 5px $gameUiText
 
         img
             max-width: 95%
@@ -258,32 +260,33 @@
 
         & > span
             position: absolute
-            right: 12px
-            bottom: 12px
-            left: 12px
-            color: #765032
-            font: 700 12px system-ui, sans-serif
+            right: $const-xs
+            bottom: $const-xs
+            left: $const-xs
+            color: $accent-light
+            font-size: $text-base
+            font-weight: 700
             letter-spacing: .12em
             text-align: center
 
         & > p
             position: absolute
-            right: 12px
+            right: $const-xs
             bottom: 29px
             margin: 0
-            color: #442910
-            font-size: 18px
+            color: $modalText
+            font-size: $text-lg
             font-weight: 700
 
     &__training
         display: flex
         align-items: center
         flex-wrap: wrap
-        gap: 8px 18px
+        gap: 8px $const-lg
         margin-top: 0
-        padding: 13px 4px 11px
-        color: #74502d
-        border-top: 1px solid #bd8e59
+        padding: $const-xs 4px $const-xs
+        color: $modalText
+        border-top: 1px solid $modalBorder
 
         p
             display: flex
@@ -292,17 +295,17 @@
             margin: 0
 
             svg
-                color: #8d5e37
+                color: $modalText
 
     &__error
-        padding: 9px 12px
-        color: #8b2d1c
+        padding: 9px $const-xs
+        color: $modalText
         font-weight: 700
-        background: #f5d6a6
-        border: 1px solid #c58b58
+        background: $gameUiText
+        border: 1px solid $modalBorder
         border-radius: 7px
 
-@media (max-width: 680px)
+@media (max-width: $sm)
     .ResearcherBlock__section
         grid-template-columns: 1fr
 
@@ -320,8 +323,8 @@
         grid-template-columns: 1fr
 
     .ResearcherBlock__heading h3
-        font-size: 24px
+        font-size: $text-2xl
 
-@media (max-width: 480px)
+@media (max-width: $sm)
     .ResearcherBlock__order > button
         flex-basis: 100%

@@ -1,54 +1,57 @@
+@use '@/SASS/blocks/vars' as *
+
 .DemolitionModal
     position: relative
     width: 100%
-    color: #49301e
-    font: 16px Georgia, serif
+    color: $modalText
+    font-size: $text-base
     text-align: center
 
     > p
-        margin: 0 0 12px
+        margin: 0 0 $const-xs
         line-height: 1.5
 
     &__warning
         width: 60px
         height: 60px
-        margin: 0 auto 16px
+        margin: 0 auto $const-base
         display: grid
         place-items: center
-        border: 1px solid #b76c43
+        border: 1px solid $modalBorder
         border-radius: 50%
-        background: rgba(166, 76, 40, .12)
-        color: #963e26
+        background: rgba($modalText, .12)
+        color: $modalText
 
     &__building
-        margin-bottom: 22px
-        color: #49301e
-        font-size: 23px
+        margin-bottom: $const-xl
+        color: $modalText
+        font-size: $text-2xl
         font-weight: 700
 
         span
             display: block
             margin-top: 5px
-            color: #805b37
-            font-size: 14px
+            color: $modalSuccess
+            font-size: $text-sm
             font-weight: 400
 
     &__actions
         display: flex
-        gap: 12px
-        padding-top: 18px
-        border-top: 1px solid #bb925c
+        gap: $const-xs
+        padding-top: $const-lg
+        border-top: 1px solid $modalBorder
 
         > button
             flex: 1
             min-width: 0
             min-height: 46px
-            padding: 8px 16px
-            border: 1px solid #c49757
+            padding: 8px $const-base
+            border: 1px solid $modalBorder
             border-radius: 7px
-            color: #fff0d2
-            font: 700 18px Georgia, serif
-            box-shadow: 0 3px 5px rgba(68, 39, 13, .2), inset 0 1px rgba(255, 255, 255, .19)
+            color: $modalSurface
+            font-size: $text-lg
+            font-weight: 700
+            box-shadow: 0 3px 5px rgba($modalText, .2), inset 0 1px rgba($accent-light, .19)
 
             &:hover:not(:disabled)
                 filter: brightness(1.15)
@@ -57,7 +60,7 @@
                 transform: translateY(1px)
 
             &:focus-visible
-                outline: 3px solid #9d642a
+                outline: 3px solid $modalText
                 outline-offset: 3px
 
             &:disabled
@@ -65,12 +68,12 @@
                 opacity: .55
 
     &__cancel
-        background: linear-gradient(#745039, #352116)
+        background: $modalText
 
     &__confirm
-        background: linear-gradient(#a64b32, #72281e)
+        background: $modalText
 
-@media (max-width: 400px)
+@media (max-width: $sm)
     .DemolitionModal
         &__actions
             flex-direction: column-reverse
