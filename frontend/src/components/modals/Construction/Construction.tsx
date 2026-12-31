@@ -29,6 +29,8 @@ interface IConstructionProps {
   type: 'township' | 'empty' | 'center' | 'blocked';
 }
 
+type ConstructionMode = 'now' | 'queue';
+
 const EMPTY_COST: ConstructionCost = {};
 const SETTLEMENT_CONSTRUCTION_SCIENCE_ID = 'city-settlement-construction';
 const RESEARCH_CONSTRUCTION_SCIENCE_ID = 'special-research-construction';
@@ -221,6 +223,8 @@ const Construction = ({ number, type }: IConstructionProps) => {
   );
 
   const [activeBuildingId, setActiveBuildingId] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [requestError, setRequestError] = useState<string | undefined>();
 
   const activeBuilding = useMemo(() => {
     if (buildingsByTab.length === 0) return null;
@@ -259,39 +263,51 @@ const Construction = ({ number, type }: IConstructionProps) => {
     hasSettlementConstructionScience,
   ]);
 
-  const buildError = useMemo(() => {
+  const constructionRulesError = useMemo(() => {
     if (townshipRulesError) return townshipRulesError;
 
-    const scienceError = getBuildingScienceError(
+    return getBuildingScienceError(
       activeBuilding,
       completedScienceLevels,
     );
-    if (scienceError) return scienceError;
+  }, [activeBuilding, completedScienceLevels, townshipRulesError]);
 
+  const buildError = useMemo(() => {
+    if (constructionRulesError) return constructionRulesError;
     if (!hasEnoughResources) return RESOURCES_ERROR;
     return undefined;
-  }, [
-    activeBuilding,
-    completedScienceLevels,
-    hasEnoughResources,
-    townshipRulesError,
-  ]);
+  }, [constructionRulesError, hasEnoughResources]);
 
-  const isBuildDisabled =
-    !canBuildInCell || number == null || !activeBuilding || Boolean(buildError);
+  const isConstructionUnavailable =
+    !canBuildInCell || number == null || !activeBuilding;
+  const isBuildDisabled = isConstructionUnavailable || Boolean(buildError);
+  const isQueueDisabled =
+    isConstructionUnavailable || Boolean(constructionRulesError);
 
-  const construct = useCallback(async () => {
-    if (isBuildDisabled || number == null || !activeBuilding) return;
+  const construct = useCallback(async (mode: ConstructionMode) => {
+    const isDisabled = mode === 'now' ? isBuildDisabled : isQueueDisabled;
+    if (isDisabled || number == null || !activeBuilding) return;
 
     const location = type === 'center' ? 'Main' : 'Township';
-    const res = await constructBuilding(activeBuilding.id, location, number);
+    setRequestError(undefined);
+    setIsLoading(true);
 
-    if (!res.success) return;
+    try {
+      const res = await constructBuilding(activeBuilding.id, location, number);
 
-    syncWithBackend(res.buildings);
-    closeModal();
+      if (!res.success) {
+        setRequestError(res.error);
+        return;
+      }
+
+      syncWithBackend(res.buildings);
+      closeModal();
+    } finally {
+      setIsLoading(false);
+    }
   }, [
     isBuildDisabled,
+    isQueueDisabled,
     number,
     activeBuilding,
     type,
@@ -422,12 +438,24 @@ const Construction = ({ number, type }: IConstructionProps) => {
         {renderCost}
         {buildersInfo}
 
-        <p className={styles.error}>{buildError}</p>
+        <p className={styles.error}>{requestError ?? buildError}</p>
         <div className={styles.btns}>
-          <Button type="small" tone="success" onClick={construct} disabled={isBuildDisabled}>
+          <Button
+            type="small"
+            tone="success"
+            onClick={() => construct('now')}
+            disabled={isLoading || isBuildDisabled}
+          >
             Строить
           </Button>
-          <Button type="small" onClick={closeModal}>
+          <Button
+            type="small"
+            onClick={() => construct('queue')}
+            disabled={isLoading || isQueueDisabled}
+          >
+            Добавить в очередь
+          </Button>
+          <Button type="small" onClick={closeModal} disabled={isLoading}>
             Отмена
           </Button>
         </div>

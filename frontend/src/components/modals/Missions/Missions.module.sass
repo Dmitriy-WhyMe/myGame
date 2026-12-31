@@ -2,7 +2,7 @@
 
 .Missions
     width: 100%
-    height: min(620px, calc(100vh - 120px))
+    height: calc( 100% - $const-base )
     color: $modalText
     background: transparent
     border: 0
@@ -11,8 +11,10 @@
     &__empty
         height: 100%
         display: flex
+        flex-direction: column
         align-items: center
         justify-content: center
+        gap: $const-xs
         font-size: $text-xl
 
     &__table

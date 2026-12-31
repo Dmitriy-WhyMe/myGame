@@ -36,6 +36,7 @@ export interface ICircularMenuContent {
   targetPossessionTitle?: string;
   targetOwnerLogin?: string;
   mapCellKey?: string;
+  targetMonsterId?: number;
 }
 
 interface ICircularMenuStore {
@@ -70,6 +71,7 @@ interface ICircularMenuStore {
     targetPossessionTitle?: string,
     targetOwnerLogin?: string,
     mapCellKey?: string,
+    targetMonsterId?: number,
   ) => void;
   closeCircularMenu: () => void;
 }
@@ -106,6 +108,7 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
     targetPossessionTitle?: string,
     targetOwnerLogin?: string,
     mapCellKey?: string,
+    targetMonsterId?: number,
   ) => {
     set({
       isCircularMenuOpen: true,
@@ -136,6 +139,7 @@ const useCircularMenuStore = create<ICircularMenuStore>((set) => ({
         targetPossessionTitle,
         targetOwnerLogin,
         mapCellKey,
+        targetMonsterId,
       },
     });
   },

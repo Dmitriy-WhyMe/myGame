@@ -2,6 +2,7 @@
 import express from 'express';
 import path from 'path';
 
+import { registerInboxRoutes } from './inbox.routes';
 import { registerGameRoutes } from './game.routes';
 import { registerAuthRoutes } from './auth.routes';
 import { registerHealthRoutes } from './health.routes';
@@ -34,6 +35,7 @@ export function registerRoutes(app: express.Application, deps: Deps) {
 	registerAuthRoutes(app, deps.authController);
 	registerMapRoutes(app);
 	registerGameRoutes(app, deps.gameController);
+	registerInboxRoutes(app, deps.gameService);
 
 	// static
 	app.use(express.static(path.join(__dirname, '../../public')));

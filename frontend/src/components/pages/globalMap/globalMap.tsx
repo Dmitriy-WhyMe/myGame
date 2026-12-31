@@ -10,6 +10,7 @@ import styles from './globalMap.module.sass';
 const FALLBACK_BIG_W = 70;
 const FALLBACK_BIG_H = 20;
 const MINI_CELL_PX = 10;
+const MAP_REFRESH_INTERVAL_MS = 10_000;
 
 type XY = { x: number; y: number };
 
@@ -43,6 +44,12 @@ const GlobalMap = () => {
 
   useEffect(() => {
     fetchMap(profile?.id);
+    const intervalId = window.setInterval(
+      () => fetchMap(profile?.id),
+      MAP_REFRESH_INTERVAL_MS,
+    );
+
+    return () => window.clearInterval(intervalId);
   }, [fetchMap, profile?.id]);
 
   useEffect(() => {
@@ -160,6 +167,7 @@ const GlobalMap = () => {
                   const enemySettlement = sc.settlements.find(
                     (settlement) => settlement.profileId !== profile?.id,
                   );
+                  const targetMonster = sc.monsters[0];
                   const hasEnemySettlement = Boolean(enemySettlement);
 
                   return (
@@ -187,13 +195,16 @@ const GlobalMap = () => {
                           undefined,
                           undefined,
                           undefined,
-                          !hasS,
+                          !hasS && sc.monsters.length === 0,
                           hasEnemySettlement,
                           enemySettlement?.profileId,
                           enemySettlement?.possessionId,
-                          enemySettlement?.title,
-                          enemySettlement?.login,
+                          enemySettlement?.title ??
+                            (targetMonster ? `Логово [${targetMonster.level}]` : undefined),
+                          enemySettlement?.login ??
+                            (targetMonster ? 'Монстры' : undefined),
                           sc.key,
+                          targetMonster?.id,
                         );
                       }}
                       className={`${styles.globalMap__Cell} ${terrainClass(sc.terrain)}`}
@@ -209,7 +220,7 @@ const GlobalMap = () => {
                           : ''}
                       </div>
 
-                      {hasS && <CellWithSettlement sc={sc} />}
+                      {(hasS || sc.monsters.length > 0) && <CellWithSettlement sc={sc} />}
                     </button>
                   );
                 })}

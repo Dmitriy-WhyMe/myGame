@@ -18,11 +18,21 @@ export function createMiddleware(app: express.Application) {
 	if (process.env.NODE_ENV !== 'production') app.use(morgan('dev'));
 
 	app.use(
-		'/api/',
+		'/api/auth',
 		rateLimit({
 			windowMs: 15 * 60 * 1000,
 			max: 100,
-			message: 'Слишком много запросов с этого IP',
+			message: 'Слишком много попыток авторизации с этого IP',
+		})
+	);
+
+	app.use(
+		'/api/',
+		rateLimit({
+			windowMs: 60 * 1000,
+			max: 3000,
+			skip: (req) => req.originalUrl.startsWith('/api/auth'),
+			message: 'Слишком много игровых запросов с этого IP',
 		})
 	);
 

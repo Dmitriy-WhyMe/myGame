@@ -5,6 +5,7 @@ import { useMissions } from '@/store/useMissionsStore';
 import { TypeBuilding } from '@/types/GlobalTypes';
 import { wsService } from '@/services/wsService';
 import { Button } from '@/components/ui/button/Button';
+import { getMaxPlayerMissions } from '@/helpers/getMaxPlayerMissions';
 import styles from './MissionFormation.module.sass';
 
 type MissionFormationProps = {
@@ -16,7 +17,6 @@ type SpeedMode = 'slow' | 'normal' | 'fast' | 'veryFast';
 const SUB_COLS = 9;
 const SUB_ROWS = 7;
 const SECONDS_PER_CELL_AT_FULL_SPEED = 60;
-const MAX_PLAYER_MISSIONS = 10;
 const FIELD_RESEARCH_SCIENCE_ID = 'special-field-research';
 
 const SPEED_OPTIONS: Array<{
@@ -81,6 +81,9 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
   const fieldResearchLevel = useScienceStore(
     (state) => state.completedScienceLevels[FIELD_RESEARCH_SCIENCE_ID] ?? 0,
   );
+  const completedScienceLevels = useScienceStore(
+    (state) => state.completedScienceLevels,
+  );
   const { missions } = useMissions();
   const [now, setNow] = useState(Date.now());
   const [isSending, setIsSending] = useState(false);
@@ -102,11 +105,12 @@ const MissionFormation = ({ cellKey }: MissionFormationProps) => {
     (mission) => mission.target === 'CellResearch',
   ).length;
   const freeResearchers = Math.max(0, aliveResearchers - busyResearchers);
+  const maxMissions = getMaxPlayerMissions(completedScienceLevels);
   const validationMessage = useMemo(() => {
     if (freeResearchers <= 0) return 'Недостаточно свободных исследователей';
-    if (missions.length >= MAX_PLAYER_MISSIONS) return 'Достигнут лимит миссий';
+    if (missions.length >= maxMissions) return 'Достигнут лимит миссий';
     return '';
-  }, [freeResearchers, missions.length]);
+  }, [freeResearchers, maxMissions, missions.length]);
   const isStartDisabled = isSending || Boolean(validationMessage);
 
   const selectedSpeed = SPEED_OPTIONS.find((option) => option.key === speedMode)

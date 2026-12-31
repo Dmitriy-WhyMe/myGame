@@ -11,6 +11,7 @@ import { BuildingLocation } from '@/types/GlobalTypes';
 
 import styles from './CentralBuilding.module.sass';
 import { useConstructionQueueStatus } from '@/hooks/useConstructionQueueStatus';
+import { Skull } from 'lucide-react';
 
 const CENTRAL_BUILDING_TEMPLATE_ID = 0;
 const CENTRAL_BUILDING_MAX_LEVEL = 5;
@@ -35,6 +36,8 @@ const CentralBuilding = () => {
   const species = useSettingsStore((s) => s.species);
   const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
   const isSpyView = useSpyViewStore((s) => s.isViewing);
+  const spySnapshot = useSpyViewStore((s) => s.snapshot);
+  const isMonsterView = isSpyView && spySnapshot?.isMonster === true;
   const { mainBuildingLvl } = useBuildings();
 
   const {
@@ -52,7 +55,9 @@ const CentralBuilding = () => {
     species,
   });
 
-  const mainClass = classNames(styles.mainClass, LEVEL_CLASS[mainBuildingLvl]);
+  const mainClass = classNames(styles.mainClass, LEVEL_CLASS[mainBuildingLvl], {
+    [styles.monsterMainBuilding]: isMonsterView,
+  });
 
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -83,14 +88,26 @@ const CentralBuilding = () => {
 
   return (
     <button className={mainClass} onClick={handleClick}>
-      <img src={imageSrc} alt="" loading="lazy" />
+      {isMonsterView ? (
+        <span className={styles.monsterIcon} aria-label="Владение монстров">
+          <Skull aria-hidden="true" />
+        </span>
+      ) : (
+        <img src={imageSrc} alt="" loading="lazy" />
+      )}
 
       <div
         className={styles.info}
         style={{ visibility: shouldHideInfoLine ? 'hidden' : 'visible' }}
       >
-        {species === 'buildingLevels' && <p>Уровень здания: {mainBuildingLvl}</p>}
-        {species === 'cells' && <p>ЦЗ</p>}
+        {isMonsterView ? (
+          <p>Логово: {mainBuildingLvl}</p>
+        ) : (
+          <>
+            {species === 'buildingLevels' && <p>Уровень здания: {mainBuildingLvl}</p>}
+            {species === 'cells' && <p>ЦЗ</p>}
+          </>
+        )}
       </div>
 
       <p

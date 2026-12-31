@@ -413,17 +413,16 @@ export class ProfileService {
 		const lastTick = this.missionLastTickByProfileId.get(ctx.profile.id) ?? now;
 		const elapsedSec = Math.floor((now - lastTick) / 1000);
 
-		if (elapsedSec <= 0) return;
+		if (elapsedSec <= 0 && !ctx.profile.missions.some((mission) => mission.target === 'Battle')) return;
 
 		let changed = false;
 
 		const activeMissions = ctx.profile.missions
 			.map((mission) => {
 				const remaining = Number(mission.timeRemaining);
-				const nextRemaining = Math.max(
-					0,
-					(Number.isFinite(remaining) ? remaining : 0) - elapsedSec
-				);
+				const nextRemaining = mission.target === 'Battle' && Number.isFinite(mission.returnAt)
+					? Math.max(0, Math.ceil(((mission.returnAt as number) - now) / 1000))
+					: Math.max(0, (Number.isFinite(remaining) ? remaining : 0) - elapsedSec);
 				const returnTime = Number(mission.returnTime);
 				const hasArrived =
 					mission.target === 'CellResearch' &&
@@ -458,6 +457,10 @@ export class ProfileService {
 				}
 
 				if (String(nextRemaining) !== mission.timeRemaining) changed = true;
+				if (mission.target === 'Battle') {
+					mission.timeRemaining = String(nextRemaining);
+					return mission;
+				}
 
 				return {
 					...mission,
@@ -467,8 +470,8 @@ export class ProfileService {
 			.filter((mission): mission is NonNullable<typeof mission> => Boolean(mission))
 			.filter((mission) => {
 				const isActive = Number(mission.timeRemaining) > 0;
-				if (!isActive) changed = true;
-				return isActive;
+				if (!isActive && mission.target !== 'Battle') changed = true;
+				return isActive || mission.target === 'Battle';
 			});
 
 		ctx.profile.missions = activeMissions;

@@ -338,9 +338,9 @@ const useResourcesStore = create<ResourcesState>((set) => ({
     warehouseCapacity,
   }) =>
     set({
-      gold: gold || 0,
-      wood: wood || 0,
-      ore: ore || 0,
+      gold: Math.floor(gold || 0),
+      wood: Math.floor(wood || 0),
+      ore: Math.floor(ore || 0),
 
       goldPerHour: goldPerHour || 0,
       woodPerHour: woodPerHour || 0,

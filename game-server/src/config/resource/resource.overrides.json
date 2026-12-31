@@ -2,16 +2,16 @@
 	"version": 1,
 
 	"resource": {
-		"baseOre": 100000,
-		"baseOreProductionPerHour": 50000,
+		"baseOre": 500000,
+		"baseOreProductionPerHour": 400000,
 		"baseOreMultiplierProductionPerHour": 1,
 
-		"baseGold": 100000,
-		"baseGoldProductionPerHour": 50000,
+		"baseGold": 500000,
+		"baseGoldProductionPerHour": 400000,
 		"baseGoldMultiplierProductionPerHour": 1,
 
-		"baseWood": 100000,
-		"baseWoodProductionPerHour": 50000,
+		"baseWood": 500000,
+		"baseWoodProductionPerHour": 400000,
 		"baseWoodMultiplierProductionPerHour": 1,
 
 		"basePeople": 1500,

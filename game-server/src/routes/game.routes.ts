@@ -48,6 +48,7 @@ export function registerGameRoutes(
 			gameController.orderFlying
 		);
 	app.post('/api/game/spies/spy', gameController.spyPossession);
+	app.post('/api/game/battle/attack', gameController.startBattleMission);
 	app.post(
 		'/api/game/researchers/cell-research',
 		gameController.startCellResearch

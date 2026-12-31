@@ -6,5 +6,6 @@ export const DEFAULT_MISSIONS: MissionsConfig = {
 	targetMultipliers: {
 		CellResearch: 1,
 		TransportationResources: 1,
+		Battle: 0.5,
 	},
 };

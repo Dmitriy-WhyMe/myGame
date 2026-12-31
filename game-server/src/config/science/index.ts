@@ -12,6 +12,7 @@ export {
 	getCombatPorterUnitStats,
 	getCombatWarriorUnitStats,
 	getSpecialFieldResearchDeathChanceReduction,
+	getSpecialMissionAdditionalSlots,
 	getSpecialSpyGuildSpyRange,
 	hasCitySettlementConstruction,
 	hasCombatArcherCampConstruction,

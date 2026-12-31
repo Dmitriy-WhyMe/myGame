@@ -1,3 +1,5 @@
+@use '@/SASS/blocks/vars' as *
+
 .mainClass
     position: absolute
     left: 0
@@ -36,6 +38,24 @@
         z-index: 3
         min-width: 180px
         height: auto
+
+    &.monsterMainBuilding
+        top: -45px
+        right: 0
+
+    .monsterIcon
+        position: relative
+        z-index: 3
+        display: grid
+        place-items: center
+        width: $const-xl * 5
+        height: $const-xl * 5
+        color: $warning
+        filter: drop-shadow(0 6px 4px rgba($black, .52))
+
+        > svg
+            width: 100%
+            height: 100%
 
     .info
         position: absolute

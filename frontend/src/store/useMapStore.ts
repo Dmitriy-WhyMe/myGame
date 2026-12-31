@@ -16,6 +16,14 @@ export type SettlementMarker = {
   cellKey: string; // "x-y-inner"
 };
 
+export type MonsterMarker = {
+  id: number;
+  region_key: string;
+  cell_key: string;
+  level: number;
+  spawned_at: number;
+};
+
 export type SubCell = {
   key: string;
   bigX: number;
@@ -25,6 +33,7 @@ export type SubCell = {
   cellsCount?: number;
 
   settlements: SettlementMarker[]; // ✅ новое
+  monsters: MonsterMarker[];
 };
 
 export type BigCell = {
@@ -47,6 +56,7 @@ type RawSubCell = {
   terrain: Terrain;
   cellsCount?: number;
   settlements?: SettlementMarker[];
+  monsters?: MonsterMarker[];
 };
 
 type RawBigCell = {
@@ -92,6 +102,7 @@ function normalizeMap(raw: MapResponse): { meta: MapMeta; map: BigCell[] } {
         terrain: sc.terrain,
         cellsCount: sc.cellsCount,
         settlements: Array.isArray(sc.settlements) ? sc.settlements : [],
+        monsters: Array.isArray(sc.monsters) ? sc.monsters : [],
       };
     });
 
@@ -114,7 +125,8 @@ export const useMapStore = create<MapState>((set, get) => ({
   error: null,
 
   fetchMap: async (profileId?: number) => {
-    set({ isLoading: true, error: null });
+    const isInitialLoad = get().map.length === 0;
+    set({ isLoading: isInitialLoad, error: null });
     try {
       const response = await fetch(
         profileId ? `/api/map?profileId=${profileId}` : '/api/map',
@@ -136,7 +148,7 @@ export const useMapStore = create<MapState>((set, get) => ({
       const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
       console.error('Map fetch error:', error);
       set({
-        error: message,
+        error: isInitialLoad ? message : null,
         isLoading: false,
       });
     }

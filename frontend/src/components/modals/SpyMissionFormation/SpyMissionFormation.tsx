@@ -115,8 +115,8 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
     parsedCount <= 0 ||
     isTargetOutOfSpyRange ||
     !profile?.id ||
-    !target.targetProfileId ||
-    !target.targetPossessionId;
+    (!target.targetMonsterId &&
+      (!target.targetProfileId || !target.targetPossessionId));
 
   const changeCount = (value: number) => {
     const minimum = availableSpies > 0 ? 1 : 0;
@@ -177,8 +177,12 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profileId: profile.id,
-          targetProfileId: target.targetProfileId,
-          targetPossessionId: target.targetPossessionId,
+          ...(target.targetMonsterId
+            ? { targetMonsterId: target.targetMonsterId }
+            : {
+                targetProfileId: target.targetProfileId,
+                targetPossessionId: target.targetPossessionId,
+              }),
           count: parsedCount,
         }),
       });

@@ -1,14 +1,28 @@
 import { getMissionsConfig } from '../config/missions/loader';
+import { getSpecialMissionAdditionalSlots } from '../config/science';
 import { playerMission } from '../types/missions.types';
 import { playerProfile } from '../types/playerProfile.types';
 
-export function getMaxPlayerMissions(): number {
-	return getMissionsConfig().maxPlayerMissions;
+export function getMaxPlayerMissions(
+	completedScienceLevels: Record<string, number> = {}
+): number {
+	return (
+		getMissionsConfig().maxPlayerMissions +
+		getSpecialMissionAdditionalSlots(completedScienceLevels)
+	);
 }
 
 export function getTargetMissionMultiplier(target: string): number {
 	const { targetMultipliers } = getMissionsConfig();
 	return targetMultipliers[target] ?? 1;
+}
+
+const MISSION_SPEED_MULTIPLIERS: Record<string, number> = {
+	slow: 0.25, normal: 0.5, fast: 0.75, veryFast: 1,
+};
+
+export function getMissionSpeedMultiplier(speedMode?: string): number {
+	return MISSION_SPEED_MULTIPLIERS[speedMode ?? 'fast'] ?? MISSION_SPEED_MULTIPLIERS.fast;
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -74,18 +88,24 @@ function normalizeMissionTiming(mission: playerMission): playerMission {
 	const oldGetThere = toNonNegativeInt(mission.getThereTime) ?? 0;
 	const oldReturn = toNonNegativeInt(mission.returnTime) ?? 0;
 	const oldTotal = oldGetThere + oldReturn;
-	const oldRemaining = toNonNegativeInt(mission.timeRemaining) ?? oldTotal;
+	let oldRemaining = toNonNegativeInt(mission.timeRemaining) ?? oldTotal;
+	const now = Date.now();
+	if (mission.target === 'Battle' && Number.isFinite(mission.returnAt)) {
+		oldRemaining = Math.min(oldRemaining, Math.max(0, Math.ceil(((mission.returnAt as number) - now) / 1000)));
+	}
 
 	const configMultiplier = getTargetMissionMultiplier(mission.target);
 	const ownMultiplier =
 		toPositiveNumber((mission as any).timeMultiplier) ?? configMultiplier;
 	const timeMultiplier = configMultiplier > 0 ? configMultiplier : ownMultiplier;
+	const speedMultiplier = mission.target === 'CellResearch' || mission.target === 'Battle'
+		? getMissionSpeedMultiplier(mission.speedMode) : 1;
 
 	const effectiveGetThere = Math.max(
 		0,
-		Math.round(rawBaseGetThere * timeMultiplier)
+		Math.round((rawBaseGetThere / speedMultiplier) * timeMultiplier)
 	);
-	const effectiveReturn = Math.max(0, Math.round(rawBaseReturn * timeMultiplier));
+	const effectiveReturn = Math.max(0, Math.round((rawBaseReturn / speedMultiplier) * timeMultiplier));
 	const effectiveTotal = effectiveGetThere + effectiveReturn;
 
 	const progressRatio =
@@ -94,6 +114,8 @@ function normalizeMissionTiming(mission: playerMission): playerMission {
 		0,
 		Math.min(effectiveTotal, Math.round(effectiveTotal * progressRatio))
 	);
+	const battleTimingChanged = mission.target === 'Battle' &&
+		(oldGetThere !== effectiveGetThere || oldReturn !== effectiveReturn);
 
 	return {
 		...mission,
@@ -113,8 +135,12 @@ function normalizeMissionTiming(mission: playerMission): playerMission {
 				? (mission as any).arrivalResolved
 				: undefined,
 		startedAt: toNonNegativeInt((mission as any).startedAt) ?? (mission as any).startedAt,
-		arrivalAt: toNonNegativeInt((mission as any).arrivalAt) ?? (mission as any).arrivalAt,
-		returnAt: toNonNegativeInt((mission as any).returnAt) ?? (mission as any).returnAt,
+		arrivalAt: battleTimingChanged
+			? now + Math.max(0, effectiveRemaining - effectiveReturn) * 1000
+			: toNonNegativeInt((mission as any).arrivalAt) ?? (mission as any).arrivalAt,
+		returnAt: battleTimingChanged
+			? now + effectiveRemaining * 1000
+			: toNonNegativeInt((mission as any).returnAt) ?? (mission as any).returnAt,
 		getThereTime: String(effectiveGetThere),
 		returnTime: String(effectiveReturn),
 		timeRemaining: String(effectiveRemaining),
@@ -122,7 +148,6 @@ function normalizeMissionTiming(mission: playerMission): playerMission {
 }
 
 export function normalizeProfileMissions(profile: playerProfile): boolean {
-	const max = getMaxPlayerMissions();
 	const source = profile.missions;
 
 	if (!Array.isArray(source)) {
@@ -132,8 +157,7 @@ export function normalizeProfileMissions(profile: playerProfile): boolean {
 
 	const normalized = source
 		.filter(isValidMission)
-		.map(normalizeMissionTiming)
-		.slice(0, max);
+		.map(normalizeMissionTiming);
 
 	if (
 		normalized.length !== source.length ||

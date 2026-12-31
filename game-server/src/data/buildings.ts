@@ -90,7 +90,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		imageUrl: '/assets/buildings/Extraction/Лаборатория-1-Раса.webp',
 		type: BuildingType.Extraction,
 		buildingLocation: BuildingLocation.All,
-		maxLevel: 1,
+		maxLevel: 5,
 		levels: [
 			{
 				level: 1,
@@ -116,6 +116,42 @@ export const extractionBuildings: ExtractionBuilding[] = [
 					population: 200,
 				},
 			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				sciencePerHour: 6000,
+				numberOfWorkers: 30,
+				constructionCost: {
+					[ResourceType.Gold]: 1500,
+					[ResourceType.Wood]: 1500,
+					[ResourceType.Ore]: 900,
+					population: 300,
+				},
+			},
+			{
+				level: 4,
+				upgradeTimeSec: 120,
+				sciencePerHour: 8000,
+				numberOfWorkers: 40,
+				constructionCost: {
+					[ResourceType.Gold]: 2000,
+					[ResourceType.Wood]: 2000,
+					[ResourceType.Ore]: 1200,
+					population: 400,
+				},
+			},
+			{
+				level: 5,
+				upgradeTimeSec: 150,
+				sciencePerHour: 10000,
+				numberOfWorkers: 50,
+				constructionCost: {
+					[ResourceType.Gold]: 2500,
+					[ResourceType.Wood]: 2500,
+					[ResourceType.Ore]: 1500,
+					population: 500,
+				},
+			},
 		],
 	},
 	{
@@ -125,7 +161,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		type: BuildingType.Extraction,
 		resource: ResourceType.Wood,
 		buildingLocation: BuildingLocation.All,
-		maxLevel: 2,
+		maxLevel: 5,
 		levels: [
 			{
 				level: 1,
@@ -151,6 +187,42 @@ export const extractionBuildings: ExtractionBuilding[] = [
 					population: 200,
 				},
 			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				extractionSpeedPerHour: 900,
+				numberOfWorkers: 15,
+				constructionCost: {
+					[ResourceType.Gold]: 600,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 300,
+					population: 300,
+				},
+			},
+			{
+				level: 4,
+				upgradeTimeSec: 120,
+				extractionSpeedPerHour: 1200,
+				numberOfWorkers: 20,
+				constructionCost: {
+					[ResourceType.Gold]: 800,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 400,
+					population: 400,
+				},
+			},
+			{
+				level: 5,
+				upgradeTimeSec: 150,
+				extractionSpeedPerHour: 1500,
+				numberOfWorkers: 25,
+				constructionCost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 0,
+					[ResourceType.Ore]: 500,
+					population: 500,
+				},
+			},
 		],
 	},
 	{
@@ -160,7 +232,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		type: BuildingType.Extraction,
 		resource: ResourceType.Ore,
 		buildingLocation: BuildingLocation.All,
-		maxLevel: 2,
+		maxLevel: 5,
 		levels: [
 			{
 				level: 1,
@@ -186,6 +258,42 @@ export const extractionBuildings: ExtractionBuilding[] = [
 					population: 200,
 				},
 			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				extractionSpeedPerHour: 240,
+				numberOfWorkers: 15,
+				constructionCost: {
+					[ResourceType.Gold]: 600,
+					[ResourceType.Wood]: 300,
+					[ResourceType.Ore]: 0,
+					population: 300,
+				},
+			},
+			{
+				level: 4,
+				upgradeTimeSec: 120,
+				extractionSpeedPerHour: 320,
+				numberOfWorkers: 20,
+				constructionCost: {
+					[ResourceType.Gold]: 800,
+					[ResourceType.Wood]: 400,
+					[ResourceType.Ore]: 0,
+					population: 400,
+				},
+			},
+			{
+				level: 5,
+				upgradeTimeSec: 150,
+				extractionSpeedPerHour: 400,
+				numberOfWorkers: 25,
+				constructionCost: {
+					[ResourceType.Gold]: 1000,
+					[ResourceType.Wood]: 500,
+					[ResourceType.Ore]: 0,
+					population: 500,
+				},
+			},
 		],
 	},
 	{
@@ -195,7 +303,7 @@ export const extractionBuildings: ExtractionBuilding[] = [
 		type: BuildingType.Extraction,
 		resource: ResourceType.Gold,
 		buildingLocation: BuildingLocation.All,
-		maxLevel: 2,
+		maxLevel: 5,
 		levels: [
 			{
 				level: 1,
@@ -221,6 +329,42 @@ export const extractionBuildings: ExtractionBuilding[] = [
 					population: 200,
 				},
 			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				extractionSpeedPerHour: 180,
+				numberOfWorkers: 15,
+				constructionCost: {
+					[ResourceType.Gold]: 0,
+					[ResourceType.Wood]: 600,
+					[ResourceType.Ore]: 300,
+					population: 300,
+				},
+			},
+			{
+				level: 4,
+				upgradeTimeSec: 120,
+				extractionSpeedPerHour: 240,
+				numberOfWorkers: 20,
+				constructionCost: {
+					[ResourceType.Gold]: 0,
+					[ResourceType.Wood]: 800,
+					[ResourceType.Ore]: 400,
+					population: 400,
+				},
+			},
+			{
+				level: 5,
+				upgradeTimeSec: 150,
+				extractionSpeedPerHour: 300,
+				numberOfWorkers: 25,
+				constructionCost: {
+					[ResourceType.Gold]: 0,
+					[ResourceType.Wood]: 1000,
+					[ResourceType.Ore]: 500,
+					population: 500,
+				},
+			},
 		],
 	},
 ];
@@ -232,7 +376,7 @@ export const municipalBuildings: MunicipalBuilding[] = [
 		imageUrl: '/assets/buildings/Municipal/Склад-1-Раса.png',
 		type: BuildingType.Municipal,
 		buildingLocation: BuildingLocation.Main,
-		maxLevel: 2,
+		maxLevel: 5,
 		levels: [
 			{
 				level: 1,
@@ -254,6 +398,39 @@ export const municipalBuildings: MunicipalBuilding[] = [
 					[ResourceType.Wood]: 10000,
 					[ResourceType.Ore]: 10000,
 					population: 200,
+				},
+			},
+			{
+				level: 3,
+				upgradeTimeSec: 90,
+				capacity: 30000,
+				constructionCost: {
+					[ResourceType.Gold]: 15000,
+					[ResourceType.Wood]: 15000,
+					[ResourceType.Ore]: 15000,
+					population: 300,
+				},
+			},
+			{
+				level: 4,
+				upgradeTimeSec: 120,
+				capacity: 40000,
+				constructionCost: {
+					[ResourceType.Gold]: 20000,
+					[ResourceType.Wood]: 20000,
+					[ResourceType.Ore]: 20000,
+					population: 400,
+				},
+			},
+			{
+				level: 5,
+				upgradeTimeSec: 150,
+				capacity: 50000,
+				constructionCost: {
+					[ResourceType.Gold]: 25000,
+					[ResourceType.Wood]: 25000,
+					[ResourceType.Ore]: 25000,
+					population: 500,
 				},
 			},
 		],

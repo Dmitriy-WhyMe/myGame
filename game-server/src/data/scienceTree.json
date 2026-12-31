@@ -675,6 +675,55 @@
 				]
 			},
 			{
+				"id": "special-mission-capacity",
+				"title": "Количество миссий",
+				"description": "Увеличивает максимум одновременно выполняемых миссий.",
+				"levels": [
+					{
+						"level": 1,
+						"cost": 100,
+						"requires": [],
+						"effects": ["Максимум одновременных миссий +5"]
+					},
+					{
+						"level": 2,
+						"cost": 220,
+						"requires": [{ "scienceId": "special-mission-capacity", "level": 1 }],
+						"effects": ["Максимум одновременных миссий +5"]
+					},
+					{
+						"level": 3,
+						"cost": 400,
+						"requires": [{ "scienceId": "special-mission-capacity", "level": 2 }],
+						"effects": ["Максимум одновременных миссий +5"]
+					},
+					{
+						"level": 4,
+						"cost": 700,
+						"requires": [{ "scienceId": "special-mission-capacity", "level": 3 }],
+						"effects": ["Максимум одновременных миссий +5"]
+					},
+					{
+						"level": 5,
+						"cost": 1100,
+						"requires": [{ "scienceId": "special-mission-capacity", "level": 4 }],
+						"effects": ["Максимум одновременных миссий +5"]
+					},
+					{
+						"level": 6,
+						"cost": 1600,
+						"requires": [{ "scienceId": "special-mission-capacity", "level": 5 }],
+						"effects": ["Максимум одновременных миссий +5"]
+					},
+					{
+						"level": 7,
+						"cost": 2200,
+						"requires": [{ "scienceId": "special-mission-capacity", "level": 6 }],
+						"effects": ["Максимум одновременных миссий +5"]
+					}
+				]
+			},
+			{
 				"id": "special-spy-guild",
 				"title": "Шпионская гильдия",
 				"description": "Развивает сеть шпионов и увеличивает дальность шпионажа.",

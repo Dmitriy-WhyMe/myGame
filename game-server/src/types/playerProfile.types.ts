@@ -4,7 +4,11 @@ import { playerMission } from './missions.types';
 import { PlayerResources } from './resources.types';
 import { ScienceState } from './science.types';
 
+import type { InboxReport } from '../services/InboxService';
+
 export interface playerProfile {
+	inboxId?: string;
+	pendingInboxReports?: InboxReport[];
 	id: number;
 	race: PlayerRace;
 	rating: number;

@@ -1,6 +1,7 @@
 export const KNOWN_MISSION_TARGETS = [
 	'CellResearch',
 	'TransportationResources',
+	'Battle',
 ] as const;
 
 export type KnownMissionTarget = (typeof KNOWN_MISSION_TARGETS)[number];
@@ -15,6 +16,14 @@ export interface MissionLocation {
 	cellKeyPossession: string;
 }
 
+export interface BattleMissionReport {
+	success: boolean;
+	error?: string;
+	winner?: string;
+	loot?: Record<string, number>;
+	monsterDefeated?: boolean;
+}
+
 export interface playerMission {
 	target: MissionTarget;
 	timeMultiplier: number;
@@ -23,6 +32,11 @@ export interface playerMission {
 	speedMode?: string;
 	deathChance?: number;
 	arrivalResolved?: boolean;
+	battleTarget?: { profileId?: number; possessionId?: number; monsterId?: number };
+	battleUnits?: Record<string, number>;
+	battleOrigins?: Record<string, number>;
+	battleReport?: BattleMissionReport;
+	returningUnits?: Record<string, number>;
 	startedAt?: number;
 	arrivalAt?: number;
 	returnAt?: number;

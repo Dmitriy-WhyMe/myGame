@@ -1,0 +1,53 @@
+@use '@/SASS/blocks/vars' as *
+
+.list
+    display: grid
+    gap: calc($const-xs / 2)
+    margin: 0
+    padding: 0
+    list-style: none
+
+.item
+    border: 1px solid $modalBorder
+    border-radius: calc($const-xs / 2)
+    background: $modalSurface
+
+    > summary
+        display: grid
+        grid-template-columns: auto 1fr auto
+        align-items: baseline
+        gap: $const-xs
+        padding: $const-xs
+        overflow-wrap: anywhere
+        font-weight: 700
+        list-style: none
+        cursor: pointer
+
+        &::before
+            content: '▸'
+            color: $modalText
+
+        &::-webkit-details-marker
+            display: none
+
+        &:hover
+            background: rgba($modalAccent, .2)
+
+        &:focus-visible
+            outline: 2px solid $modalInfo
+            outline-offset: -3px
+
+    &[open] > summary::before
+        content: '▾'
+
+.meta
+    font-size: $text-xs
+    font-weight: normal
+
+@media (max-width: $sm)
+    .item > summary
+        grid-template-columns: auto 1fr
+        row-gap: calc($const-xs / 3)
+
+        .meta
+            grid-column: 2

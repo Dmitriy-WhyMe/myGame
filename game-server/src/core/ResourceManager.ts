@@ -186,12 +186,15 @@ export class ResourceManager {
 
 	public getAllResources(): PlayerResources {
 		this.updateProduction();
-		return { ...this.resources };
+		return Object.values(ResourceType).reduce((resources, type) => {
+			resources[type] = this.toPublicResource(this.resources[type]);
+			return resources;
+		}, {} as PlayerResources);
 	}
 
 	public getResource(type: ResourceType): Resource {
 		this.updateProduction();
-		return { ...this.resources[type] };
+		return this.toPublicResource(this.resources[type]);
 	}
 
 	public getResourceCount(type: ResourceType): number {
@@ -202,15 +205,15 @@ export class ResourceManager {
 		const timePassedSeconds = (now - this.lastProductionUpdate) / 1000;
 
 		// Если уже выше лимита — НЕ “занижаем” и НЕ прогнозируем производство
-		if (res.count >= res.maxCapacity) return res.count;
+		if (res.count >= res.maxCapacity) return Math.floor(res.count);
 
 		if (timePassedSeconds > 0) {
 			const productionPerSecond = res.productionPerHour / 3600;
 			const produced = productionPerSecond * timePassedSeconds;
-			return Math.min(res.count + produced, res.maxCapacity);
+			return Math.floor(Math.min(res.count + produced, res.maxCapacity));
 		}
 
-		return res.count;
+		return Math.floor(res.count);
 	}
 
 	public updateResource(type: ResourceType, amount: number): boolean {
@@ -229,6 +232,25 @@ export class ResourceManager {
 
 		res.count = newCount;
 		return true;
+	}
+
+	public addLoot(type: ResourceType, amount: number): boolean {
+		if (!Number.isFinite(amount) || amount < 0) return false;
+		this.updateProduction();
+
+		const resource = this.resources[type];
+		if (!resource) return false;
+
+		resource.count = Math.floor(resource.count) + Math.floor(amount);
+		resource.lastUpdated = Date.now();
+		return true;
+	}
+
+	private toPublicResource(resource: Resource): Resource {
+		return {
+			...resource,
+			count: Math.floor(resource.count),
+		};
 	}
 
 	public hasResourcesForConstruction(costs: ConstructionCost): boolean {

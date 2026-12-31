@@ -1,6 +1,7 @@
 import { SubCell } from '@/store/useMapStore';
 import styles from './CellWithSettlement.module.sass';
 import { useAuthStore } from '@/store/stores';
+import { Skull } from 'lucide-react';
 
 type CellWithSettlementProps = {
   sc: SubCell;
@@ -31,6 +32,19 @@ const CellWithSettlement = ({ sc }: CellWithSettlementProps) => {
               {s.title}[{s.mainBuildingLvl}]
             </p>
             <p>{s.login}</p>
+          </div>
+        </div>
+      ))}
+      {sc.monsters.map((monster) => (
+        <div
+          key={`monster-${monster.id}`}
+          title={`Владение монстров • уровень ${monster.level}`}
+          className={styles.monsterRealm}
+        >
+          <Skull aria-hidden="true" />
+          <div className={styles.mainBuilding__Text}>
+            <p>Логово [{monster.level}]</p>
+            <p>Монстры</p>
           </div>
         </div>
       ))}

@@ -34,7 +34,7 @@ interface AuthState {
   deleteProfile: () => Promise<boolean>;
 }
 
-const API_BASE = 'http://localhost:8080';
+// Authentication and inbox use the same origin (the dev proxy forwards /api).
 const LS_PROFILE_KEY = 'mk_profile_v1';
 
 function canUseLocalStorage() {
@@ -81,6 +81,7 @@ async function postJson<TResponse, TBody = unknown>(
 ): Promise<TResponse> {
   const res = await fetch(url, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
@@ -171,7 +172,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ status: 'loading', error: null });
 
     try {
-      const profile = await postJson<PlayerProfile>(`${API_BASE}/api/auth/register`, {
+      const profile = await postJson<PlayerProfile>('/api/auth/register', {
         login: loginValue,
         password: passwordValue,
         race: raceValue,
@@ -211,7 +212,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ status: 'loading', error: null });
 
     try {
-      const profile = await postJson<PlayerProfile>(`${API_BASE}/api/auth/login`, {
+      const profile = await postJson<PlayerProfile>('/api/auth/login', {
         login: loginValue,
         password: passwordValue,
       });
@@ -239,6 +240,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
+    // Clear the private inbox session as well as local game state.
+    void fetch('/api/inbox/logout', { method: 'POST', credentials: 'include', keepalive: true }).catch(() => undefined);
     clearProfileFromStorage();
     wsService.disconnect();
 
@@ -265,7 +268,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ status: 'loading', error: null });
 
     try {
-      await postJson(`${API_BASE}/api/auth/delete`, {
+      await postJson('/api/auth/delete', {
         login: loginValue,
         password: passwordValue,
       });

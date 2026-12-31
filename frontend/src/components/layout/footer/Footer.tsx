@@ -3,8 +3,11 @@ import { useMissions, useMissionsSync } from '@/store/useMissionsStore';
 import { useScienceSync } from '@/store/useScienceStore';
 import useSpyViewStore from '@/store/useSpyViewStore';
 import useResourcesStore from '@/store/useResourcesStore';
+import Messages from '@/components/modals/Messages/Messages';
 import Missions from '@/components/modals/Missions/Missions';
 import ScienceTree from '@/components/modals/ScienceTree/ScienceTree';
+import { getMaxPlayerMissions } from '@/helpers/getMaxPlayerMissions';
+import useScienceStore from '@/store/useScienceStore';
 import { Link, useNavigate } from 'react-router-dom';
 
 import styles from './Footer.module.sass';
@@ -19,11 +22,15 @@ const Footer = ({ page }: FooterProps) => {
 
   const { species, speciesChange } = useSettingsStore();
   const { missions } = useMissions();
+  const completedScienceLevels = useScienceStore(
+    (state) => state.completedScienceLevels,
+  );
   const openModal = useModalStore((state) => state.openModal);
   const isSpyView = useSpyViewStore((state) => state.isViewing);
   const leaveSpyView = useSpyViewStore((state) => state.leaveSpyView);
   const getGameState = useResourcesStore((state) => state.getGameState);
   const activeMissionsCount = missions.length;
+  const maxMissions = getMaxPlayerMissions(completedScienceLevels);
 
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
@@ -44,15 +51,15 @@ const Footer = ({ page }: FooterProps) => {
     <div className={styles.footer}>
       <div className={styles.row}>
         <div className={`${styles.panel} ${styles.mainBtns}`}>
-          <button disabled={isSpyView} aria-label="Сообщения">
+          <button disabled={isSpyView} aria-label="Сообщения" onClick={() => openModal(<Messages />, 'default', 'Сообщения', 'wide')}>
             <span>Сообщения</span>
           </button>
           <button
             disabled={isSpyView}
-            aria-label={`Миссии ${activeMissionsCount} из 10`}
+            aria-label={`Миссии ${activeMissionsCount} из ${maxMissions}`}
             onClick={() => openModal(<Missions />, 'default', 'Миссии', 'wide')}
           >
-            <span>Миссии {activeMissionsCount} / 10</span>
+            <span>Миссии {activeMissionsCount} / {maxMissions}</span>
           </button>
           <button
             disabled={isSpyView}

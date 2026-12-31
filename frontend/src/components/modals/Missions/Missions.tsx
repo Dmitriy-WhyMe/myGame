@@ -34,6 +34,8 @@ const getMissionTitle = (mission: playerMission) => {
       return 'Исследование местности';
     case 'TransportationResources':
       return 'Перевозка ресурсов';
+    case 'Battle':
+      return 'Атака владения';
     default:
       return mission.target || 'Миссия';
   }
@@ -48,7 +50,7 @@ const getLocationLabel = (location: MissionLocation, withTitle = true) => {
 };
 
 const getMissionKey = (mission: playerMission, index: number) =>
-  `${mission.target}-${mission.exitLocation.cellKeyPossession}-${mission.placeArrival.cellKeyPossession}-${index}`;
+  `${mission.target}-${mission.startedAt ?? index}-${mission.exitLocation.cellKeyPossession}-${mission.placeArrival.cellKeyPossession}`;
 
 const getMissionView = (
   mission: playerMission,
@@ -117,7 +119,8 @@ const Missions = () => {
             ),
           };
         })
-        .filter(({ view }) => view.remaining > 0),
+        .filter(({ mission, view }) =>
+          view.remaining > 0 || (mission.target === 'Battle' && !mission.arrivalResolved)),
     [missions, now, lastUpdate],
   );
 
@@ -149,17 +152,22 @@ const Missions = () => {
                 key={key}
               >
                 <span className={styles.Missions__remaining}>
-                  {formatRemaining(view.remaining)}
+                  {mission.target === 'Battle' && view.remaining === 0 && !mission.arrivalResolved
+                    ? 'Бой...' : formatRemaining(view.remaining)}
                 </span>
                 <span>{getMissionTitle(mission)}</span>
                 <span
-                  className={
-                    view.isReturning
+                  className={mission.battleReport ? undefined : view.isReturning
                       ? styles.Missions__stateBack
-                      : styles.Missions__stateForward
-                  }
+                      : styles.Missions__stateForward}
+                  title={mission.battleReport?.error}
                 >
-                  {view.isReturning ? '←' : '→'}
+                  {mission.battleReport
+                    ? mission.battleReport.success
+                      ? mission.battleReport.winner === 'a' ? 'Победа'
+                        : mission.battleReport.winner === 'b' ? 'Поражение' : 'Ничья'
+                      : 'Ошибка боя'
+                    : view.isReturning ? '←' : '→'}
                 </span>
                 <span className={styles.Missions__clock}>{view.arrivalClock}</span>
                 <span className={styles.Missions__clock}>{view.returnClock}</span>

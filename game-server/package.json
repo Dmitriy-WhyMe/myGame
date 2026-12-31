@@ -6,6 +6,7 @@
 	"scripts": {
 		"start": "node dist/server.js",
 		"dev": "nodemon --watch src --ext ts --ignore data/** --ignore src/data/** src/server.ts",
+		"diagnose:monster-service": "ts-node src/diagnostics/monsterService.ts",
 		"build": "tsc",
 		"build:watch": "tsc --watch",
 		"clean": "rm -rf dist"

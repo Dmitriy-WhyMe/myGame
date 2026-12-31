@@ -2,9 +2,11 @@ import { Request, Response } from 'express';
 import { GameService } from '../../services/GameService';
 import { BuildingLocation } from '../../types/buildings.types';
 import { ResourceType } from '../../types/resources.types';
+import { MonsterServiceClient } from '../../services/MonsterServiceClient';
 
 export class GameController {
 	private gameService: GameService;
+	private readonly monsterService = new MonsterServiceClient();
 
 	constructor(gameService: GameService) {
 		this.gameService = gameService;
@@ -766,32 +768,55 @@ export class GameController {
 			}
 		};
 
-	public spyPossession = (req: Request, res: Response): any => {
+	public spyPossession = async (req: Request, res: Response): Promise<any> => {
 		try {
 			const profileId = this.getProfileId(req, res);
 			if (profileId === null) return;
 
-			const { targetProfileId, targetPossessionId, count } = req.body;
+			const { targetProfileId, targetPossessionId, targetMonsterId, count } = req.body;
+			let result: any;
 
-			if (
-				typeof targetProfileId !== 'number' ||
-				typeof targetPossessionId !== 'number'
-			) {
-				if (!res.headersSent) {
+			if (typeof targetMonsterId !== 'undefined') {
+				if (!Number.isInteger(targetMonsterId) || targetMonsterId <= 0) {
+					res.status(400).json({
+						success: false,
+						error: 'targetMonsterId должен быть положительным числом',
+					});
+					return;
+				}
+
+				const monsterResult = await this.monsterService.getMonster(targetMonsterId);
+				if (!monsterResult.ok) {
+					res.status(monsterResult.error.status === 404 ? 404 : 503).json({
+						success: false,
+						error:
+							monsterResult.error.status === 404
+								? 'Владение монстров не найдено'
+								: 'Сервис монстров временно недоступен',
+					});
+					return;
+				}
+
+				result = this.gameService.spyMonster(profileId, monsterResult.data, count);
+			} else {
+				if (
+					typeof targetProfileId !== 'number' ||
+					typeof targetPossessionId !== 'number'
+				) {
 					res.status(400).json({
 						success: false,
 						error: 'targetProfileId и targetPossessionId обязательны',
 					});
+					return;
 				}
-				return;
-			}
 
-			const result = this.gameService.spyPossession(
-				profileId,
-				targetProfileId,
-				targetPossessionId,
-				count
-			);
+				result = this.gameService.spyPossession(
+					profileId,
+					targetProfileId,
+					targetPossessionId,
+					count
+				);
+			}
 
 			if (!result.success) {
 				if (!res.headersSent) {
@@ -820,6 +845,30 @@ export class GameController {
 				});
 			}
 
+			return null;
+		}
+	};
+
+	public startBattleMission = async (req: Request, res: Response): Promise<any> => {
+		try {
+			const profileId = this.getProfileId(req, res);
+			if (profileId === null) return;
+			const { targetProfileId, targetPossessionId, targetMonsterId, units, speedMode } = req.body;
+			const result = await this.gameService.startBattleMission(profileId, {
+				...(typeof targetMonsterId !== 'undefined'
+					? { monsterId: targetMonsterId }
+					: { profileId: targetProfileId, possessionId: targetPossessionId }),
+			}, units, speedMode);
+			if (!result.success) {
+				res.status(400).json(result);
+				return result;
+			}
+			if (req.headers['ws-request']) return result;
+			res.json({ success: true, data: result });
+			return result;
+		} catch (error) {
+			console.error('Ошибка при атаке:', error);
+			if (!res.headersSent) res.status(500).json({ success: false, error: 'Ошибка при атаке' });
 			return null;
 		}
 	};

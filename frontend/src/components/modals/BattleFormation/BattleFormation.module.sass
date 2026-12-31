@@ -1,0 +1,43 @@
+@use '@/SASS/blocks/vars' as *
+
+.battle
+    width: 100%
+    color: $modalText
+
+    h2
+        margin: $const-sm 0
+        font-size: $text-xl
+
+.target
+    padding-bottom: $const-xs
+    border-bottom: 1px solid $modalBorder
+
+.unit
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: $const-sm
+    padding: $const-xs 0
+
+    input, select
+        width: 80px
+        padding: $const-xs
+        color: $modalText
+        background: $modalSurface
+        border: 1px solid $modalBorder
+
+        &:focus-visible
+            outline: 2px solid $modalText
+
+    select
+        width: auto
+
+.error
+    color: $primary
+
+.actions
+    display: flex
+    justify-content: center
+    gap: $const-xs
+    margin-top: $const-lg
+

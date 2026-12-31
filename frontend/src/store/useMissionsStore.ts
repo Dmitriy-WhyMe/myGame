@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 export const KNOWN_MISSION_TARGETS = [
   'CellResearch',
   'TransportationResources',
+  'Battle',
 ] as const;
 
 export type KnownMissionTarget = (typeof KNOWN_MISSION_TARGETS)[number];
@@ -27,6 +28,7 @@ export interface playerMission {
   speedMode?: string;
   deathChance?: number;
   arrivalResolved?: boolean;
+  battleReport?: { success: boolean; error?: string; winner?: string; loot?: Record<string, number>; monsterDefeated?: boolean };
   startedAt?: number;
   arrivalAt?: number;
   returnAt?: number;
@@ -138,6 +140,8 @@ const normalizeMission = (value: unknown): playerMission | null => {
     deathChance: normalizeNumber(value.deathChance) || undefined,
     arrivalResolved:
       typeof value.arrivalResolved === 'boolean' ? value.arrivalResolved : undefined,
+    battleReport: isObject(value.battleReport)
+      ? value.battleReport as playerMission['battleReport'] : undefined,
     startedAt: normalizeNumber(value.startedAt) || undefined,
     arrivalAt: normalizeNumber(value.arrivalAt) || undefined,
     returnAt: normalizeNumber(value.returnAt) || undefined,

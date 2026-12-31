@@ -6,12 +6,21 @@ import { BuildingService } from './BuildingService';
 import { ResourceService } from './ResourceService';
 import type { playerProfile } from '../types/playerProfile.types';
 import { BuildingLocation, BuildingType } from '../types/buildings.types';
-import { ResourceType } from '../types/resources.types';
+import { ResourceType, type PlayerResources } from '../types/resources.types';
 import { BuildingManager } from '../core/BuildingManager';
 import { ResourceManager } from '../core/ResourceManager';
-import { getMaxPlayerMissions, getTargetMissionMultiplier } from '../domain/missions';
+import { getMaxPlayerMissions, getMissionSpeedMultiplier, getTargetMissionMultiplier } from '../domain/missions';
+import { enqueueReport, flushReports, makeBattleReport } from './InboxService';
+import { BattleServiceClient, type BattleUnit } from './BattleServiceClient';
+import { getCombatUnitPublicStats } from '../core/buildings/combatUnits';
+import type { PlayerBuilding } from '../types/buildings.types';
 import { loadProfilesSafe, upsertProfile } from '../storage/profiles.store';
 import type { playerMission } from '../types/missions.types';
+import {
+	MonsterServiceClient,
+	type MonsterDetails,
+	type MonsterTroops,
+} from './MonsterServiceClient';
 import {
 	getSpecialFieldResearchDeathChanceReduction,
 	getSpecialSpyGuildSpyRange,
@@ -57,6 +66,9 @@ export class GameService {
 	private readonly profiles = new ProfileService();
 	private readonly buildings = new BuildingService(this.profiles);
 	private readonly resources = new ResourceService(this.profiles);
+	private readonly battles = new BattleServiceClient();
+	private readonly monsters = new MonsterServiceClient();
+	private readonly resolvingBattles = new Set<string>();
 
 	// ====== profiles ======
 	public createProfile(profile: playerProfile): void {
@@ -309,6 +321,607 @@ export class GameService {
 		};
 	}
 
+	private async resolvePossessionBattle(
+		profileId: number,
+		targetProfileId: number,
+		targetPossessionId: number,
+		selectedUnits: Record<string, number>,
+		fromMission = false
+	): Promise<any> {
+		if (!Number.isSafeInteger(targetProfileId) || targetProfileId <= 0 ||
+			!Number.isSafeInteger(targetPossessionId) || targetPossessionId <= 0 ||
+			profileId === targetProfileId) {
+			return { success: false, error: 'Некорректная цель атаки' };
+		}
+		if (!selectedUnits || typeof selectedUnits !== 'object' || Array.isArray(selectedUnits)) {
+			return { success: false, error: 'Выберите отряды для атаки' };
+		}
+		const requested = Object.entries(selectedUnits);
+		if (requested.length === 0 || requested.some(([type, count]) =>
+			!['porter', 'warrior', 'horseman', 'archer', 'flying'].includes(type) ||
+			!Number.isSafeInteger(count) || count < 0
+		)) return { success: false, error: 'Некорректный состав армии' };
+
+		const attacker = this.profiles.getProfile(profileId);
+		if (!attacker) return { success: false, error: 'Профиль не найден' };
+		let defender = this.profiles.getProfile(targetProfileId);
+		if (!defender) {
+			const stored = loadProfilesSafe().profiles.find((profile) => profile.id === targetProfileId);
+			if (!stored) return { success: false, error: 'Цель не найдена' };
+			this.profiles.createProfile(stored);
+			defender = this.profiles.getProfile(targetProfileId);
+		}
+		const target = defender?.possessions?.find((possession) => possession.id === targetPossessionId);
+		if (!target) {
+			return { success: false, error: 'Владение не найдено' };
+		}
+
+		const attackerContext = this.profiles.getContext(profileId);
+		const defenderContext = this.profiles.getContext(targetProfileId);
+		const attackerBuildings = attackerContext.buildingManager.getPlayerBuildings();
+		const attackerScience = attackerContext.scienceManager.getCompletedScienceLevels();
+		const defenderIsActive = target.id === (defender?.possessions?.find((item) => item.active) ?? defender?.possessions?.[0])?.id;
+		const storedDefenderBuildings = Array.isArray(target.buildings)
+			? target.buildings as unknown as PlayerBuilding[] : [];
+		const defenderBuildings = defenderIsActive
+			? defenderContext.buildingManager.getPlayerBuildings()
+			: storedDefenderBuildings.map((building) => ({
+				...building,
+				combatUnits: building.combatUnits ? { ...building.combatUnits } : undefined,
+			}));
+		const attackerArmy = fromMission
+			? this.getBattleArmyFromCounts(selectedUnits, attackerScience)
+			: this.getBattleArmy(attackerBuildings, attackerScience, selectedUnits);
+		if (!attackerArmy.length) return { success: false, error: 'Выберите хотя бы одного бойца' };
+		for (const [type, count] of fromMission ? [] : requested) {
+			if (count > attackerBuildings.reduce((sum, building) =>
+				sum + (building.combatUnits?.unitType === type ? building.combatUnits.alive : 0), 0
+			)) return { success: false, error: `Недостаточно бойцов: ${type}` };
+		}
+		const defenderArmy = this.getBattleArmy(defenderBuildings, defenderContext.scienceManager.getCompletedScienceLevels());
+		let result;
+		try {
+			result = await this.battles.simulate(attackerArmy, defenderArmy);
+		} catch (error) {
+			console.error('Ошибка battle-service:', error);
+			return { success: false, error: 'Сервис боя временно недоступен' };
+		}
+		if ((!fromMission && !this.sameCombatCounts(attackerBuildings, attackerContext.buildingManager.getPlayerBuildings())) ||
+			!this.sameCombatCounts(defenderBuildings, defenderIsActive
+				? defenderContext.buildingManager.getPlayerBuildings() : storedDefenderBuildings)) {
+			return { success: false, error: 'Состав армий изменился. Повторите атаку' };
+		}
+		if (!fromMission) this.applyBattleLosses(attackerBuildings, attackerArmy, result.lossesA, attackerContext.buildingManager);
+		this.applyBattleLosses(defenderIsActive ? defenderBuildings : storedDefenderBuildings, defenderArmy, result.lossesB,
+			defenderIsActive ? defenderContext.buildingManager : undefined);
+		const carryingCapacity = result.winner === 'a'
+			? this.getArmyCarryingCapacity(result.a, attackerScience)
+			: 0;
+		const loot = result.winner === 'a'
+			? this.transferLoot(
+				carryingCapacity,
+				defenderIsActive
+					? defenderContext.resourceManager.getAllResources()
+					: target.resources,
+				attackerContext.resourceManager,
+				defenderIsActive ? defenderContext.resourceManager : undefined
+			)
+			: this.emptyLoot();
+		this.profiles._internal.persistContext(attackerContext);
+		this.profiles._internal.persistContext(defenderContext);
+		return {
+			success: true,
+			targetTitle: target.title,
+			winner: result.winner,
+			rounds: result.rounds,
+			attacker: { before: attackerArmy, after: result.a, losses: result.lossesA },
+			defender: { before: defenderArmy, after: result.b, losses: result.lossesB },
+			loot,
+			carryingCapacity,
+			resources: attackerContext.resourceManager.getAllResources(),
+			buildings: attackerContext.buildingManager.getPlayerBuildings(),
+		};
+	}
+
+	private async resolveMonsterBattle(
+		profileId: number,
+		monsterId: number,
+		selectedUnits: Record<string, number>,
+		fromMission = false
+	): Promise<any> {
+		if (!Number.isSafeInteger(monsterId) || monsterId <= 0) {
+			return { success: false, error: 'Некорректная цель атаки' };
+		}
+		if (!selectedUnits || typeof selectedUnits !== 'object' || Array.isArray(selectedUnits)) {
+			return { success: false, error: 'Выберите отряды для атаки' };
+		}
+		const requested = Object.entries(selectedUnits);
+		if (requested.length === 0 || requested.some(([type, count]) =>
+			!['porter', 'warrior', 'horseman', 'archer', 'flying'].includes(type) ||
+			!Number.isSafeInteger(count) || count < 0
+		)) return { success: false, error: 'Некорректный состав армии' };
+
+		const monsterResult = await this.monsters.getMonster(monsterId);
+		if (!monsterResult.ok) {
+			return {
+				success: false,
+				error: monsterResult.error.status === 404
+					? 'Владение монстров не найдено'
+					: 'Сервис монстров временно недоступен',
+			};
+		}
+
+		const attacker = this.profiles.getProfile(profileId);
+		if (!attacker) return { success: false, error: 'Профиль не найден' };
+		const attackerContext = this.profiles.getContext(profileId);
+		const attackerBuildings = attackerContext.buildingManager.getPlayerBuildings();
+		const attackerScience = attackerContext.scienceManager.getCompletedScienceLevels();
+		const attackerArmy = fromMission
+			? this.getBattleArmyFromCounts(selectedUnits, attackerScience)
+			: this.getBattleArmy(attackerBuildings, attackerScience, selectedUnits);
+		if (!attackerArmy.length) return { success: false, error: 'Выберите хотя бы одного бойца' };
+		for (const [type, count] of fromMission ? [] : requested) {
+			if (count > attackerBuildings.reduce((sum, building) =>
+				sum + (building.combatUnits?.unitType === type ? building.combatUnits.alive : 0), 0
+			)) return { success: false, error: `Недостаточно бойцов: ${type}` };
+		}
+
+		const monster = monsterResult.data;
+		const defenderArmy = this.getMonsterBattleArmy(monster.troops);
+		let result;
+		try {
+			result = await this.battles.simulate(attackerArmy, defenderArmy);
+		} catch (error) {
+			console.error('Ошибка battle-service:', error);
+			return { success: false, error: 'Сервис боя временно недоступен' };
+		}
+		if (!fromMission && !this.sameCombatCounts(attackerBuildings, attackerContext.buildingManager.getPlayerBuildings())) {
+			return { success: false, error: 'Состав армии изменился. Повторите атаку' };
+		}
+
+		const remainingTroops = this.getMonsterTroops(result.b);
+		const updateResult = await this.monsters.applyBattleResult(
+			monster.id,
+			monster.troops,
+			remainingTroops
+		);
+		if (!updateResult.ok) {
+			console.error('Не удалось сохранить результат боя у монстра:', updateResult.error);
+			return {
+				success: false,
+				error: updateResult.error.status === 409
+					? 'Армия монстров уже изменилась. Повторите атаку'
+					: updateResult.error.status === 404
+						? 'Владение монстров уже уничтожено'
+						: updateResult.error.code === 'TIMEOUT'
+							? 'Сервис монстров не ответил вовремя'
+							: updateResult.error.status === 400
+								? 'Сервис монстров отклонил результат боя'
+								: 'Не удалось сохранить результат боя',
+			};
+		}
+
+		if (!fromMission) this.applyBattleLosses(attackerBuildings, attackerArmy, result.lossesA, attackerContext.buildingManager);
+		const carryingCapacity = updateResult.data.defeated && result.winner === 'a'
+			? this.getArmyCarryingCapacity(result.a, attackerScience)
+			: 0;
+		const monsterResourceAmount = Math.max(1, Math.min(5, Math.floor(monster.level))) * 1000;
+		const monsterResources = this.createLootResources(monsterResourceAmount);
+		const loot = updateResult.data.defeated && result.winner === 'a'
+			? this.transferLoot(
+				carryingCapacity,
+				monsterResources,
+				attackerContext.resourceManager
+			)
+			: this.emptyLoot();
+		this.profiles._internal.persistContext(attackerContext);
+		return {
+			success: true,
+			targetTitle: `Логово [${monster.level}]`,
+			winner: result.winner,
+			rounds: result.rounds,
+			attacker: { before: attackerArmy, after: result.a, losses: result.lossesA },
+			defender: { before: defenderArmy, after: result.b, losses: result.lossesB },
+			monsterDefeated: updateResult.data.defeated,
+			loot,
+			carryingCapacity,
+			resources: attackerContext.resourceManager.getAllResources(),
+			buildings: attackerContext.buildingManager.getPlayerBuildings(),
+		};
+	}
+
+	private sameCombatCounts(before: PlayerBuilding[], after: PlayerBuilding[]): boolean {
+		if (before.length !== after.length) return false;
+		return before.every((building) => {
+			const next = after.find((item) => item.id === building.id);
+			return (building.combatUnits?.alive ?? 0) === (next?.combatUnits?.alive ?? 0);
+		});
+	}
+
+	private getBattleArmy(
+		buildings: PlayerBuilding[],
+		science: Record<string, number>,
+		selected?: Record<string, number>
+	): BattleUnit[] {
+		const counts = new Map<string, number>();
+		for (const building of buildings) {
+			const units = building.combatUnits;
+			if (!units || units.alive <= 0) continue;
+			counts.set(units.unitType, (counts.get(units.unitType) ?? 0) + units.alive);
+		}
+		return [...counts].flatMap(([type, available]) => {
+			const count = selected ? (selected[type] ?? 0) : available;
+			if (count <= 0) return [];
+			const stats = getCombatUnitPublicStats({ unitType: type, total: 0, alive: 0, trainingInProgress: 0 }, science);
+			if (!stats) return [];
+			return [{ type, count, hp: stats.health, defense: stats.defense, attack: stats.attack }];
+		});
+	}
+
+	private getBattleArmyFromCounts(counts: Record<string, number>, science: Record<string, number>): BattleUnit[] {
+		return Object.entries(counts).flatMap(([type, count]) => {
+			if (count <= 0) return [];
+			const stats = getCombatUnitPublicStats(
+				{ unitType: type, total: count, alive: count, trainingInProgress: 0 }, science
+			);
+			return stats ? [{ type, count, hp: stats.health, defense: stats.defense, attack: stats.attack }] : [];
+		});
+	}
+
+	public async startBattleMission(
+		profileId: number,
+		target: { profileId?: number; possessionId?: number; monsterId?: number },
+		units: Record<string, number>,
+		speedMode = 'fast'
+	): Promise<any> {
+		const profile = this.profiles.getProfile(profileId);
+		if (!profile) return { success: false, error: 'Профиль не найден' };
+		if (!units || typeof units !== 'object' || Array.isArray(units) ||
+			!Object.entries(units).length || Object.entries(units).some(([type, count]) =>
+				!['porter', 'warrior', 'horseman', 'archer', 'flying'].includes(type) ||
+				!Number.isSafeInteger(count) || count < 0
+			)) return { success: false, error: 'Некорректный состав армии' };
+		const context = this.profiles.getContext(profileId);
+		const buildings = context.buildingManager.getPlayerBuildings();
+		if (!this.getBattleArmy(buildings, context.scienceManager.getCompletedScienceLevels(), units).length) {
+			return { success: false, error: 'Выберите хотя бы одного бойца' };
+		}
+		if (profile.missions.length >= getMaxPlayerMissions(context.scienceManager.getCompletedScienceLevels())) {
+			return { success: false, error: 'Достигнут лимит миссий' };
+		}
+		for (const [type, count] of Object.entries(units)) {
+			const available = buildings.reduce((sum, building) =>
+				sum + (building.combatUnits?.unitType === type ? building.combatUnits.alive : 0), 0);
+			if (count > available) return { success: false, error: `Недостаточно бойцов: ${type}` };
+		}
+		let targetCell = '';
+		let title = '';
+		let targetProfileId = '';
+		if (target.monsterId !== undefined) {
+			if (typeof target.monsterId !== 'number' || !Number.isSafeInteger(target.monsterId) || target.monsterId <= 0) {
+				return { success: false, error: 'Некорректная цель атаки' };
+			}
+			const monster = await this.monsters.getMonster(target.monsterId);
+			if (!monster.ok) return { success: false, error: 'Владение монстров не найдено' };
+			targetCell = monster.data.cell_key;
+			title = `Логово [${monster.data.level}]`;
+		} else {
+			if (typeof target.profileId !== 'number' || typeof target.possessionId !== 'number' ||
+				!Number.isSafeInteger(target.profileId) || !Number.isSafeInteger(target.possessionId) ||
+				target.profileId === profileId) return { success: false, error: 'Некорректная цель атаки' };
+			const defender = loadProfilesSafe().profiles.find((item) => item.id === target.profileId);
+			const possession = defender?.possessions.find((item) => item.id === target.possessionId);
+			if (!possession) return { success: false, error: 'Владение не найдено' };
+			targetCell = possession.cellKey;
+			title = possession.title;
+			targetProfileId = String(target.profileId);
+		}
+		const active = profile.possessions.find((item) => item.active) ?? profile.possessions[0];
+		if (!active || !targetCell) return { success: false, error: 'Не удалось определить путь миссии' };
+		if (profile.missions.length >= getMaxPlayerMissions(context.scienceManager.getCompletedScienceLevels())) {
+			return { success: false, error: 'Достигнут лимит миссий' };
+		}
+		const currentBuildings = context.buildingManager.getPlayerBuildings();
+		for (const [type, count] of Object.entries(units)) {
+			const available = currentBuildings.reduce((sum, building) =>
+				sum + (building.combatUnits?.unitType === type ? building.combatUnits.alive : 0), 0);
+			if (count > available) return { success: false, error: `Недостаточно бойцов: ${type}` };
+		}
+		const selectedSpeedMode = ['slow', 'normal', 'fast', 'veryFast'].includes(speedMode)
+			? speedMode : 'fast';
+		const baseTime = Math.max(60, this.getCellDistance(active.cellKey, targetCell) * SECONDS_PER_CELL_AT_FULL_SPEED);
+		const multiplier = getTargetMissionMultiplier('Battle');
+		const travelTime = Math.round((baseTime / getMissionSpeedMultiplier(selectedSpeedMode)) * multiplier);
+		const startedAt = Date.now();
+		const origins: Record<string, number> = {};
+		for (const [type, count] of Object.entries(units)) {
+			let remaining = count;
+			for (const building of currentBuildings) {
+				if (!remaining) break;
+				if (building.combatUnits?.unitType !== type) continue;
+				const taken = Math.min(remaining, building.combatUnits.alive);
+				const stored = context.buildingManager.getPlayerBuilding(building.id)?.combatUnits;
+				if (!stored) continue;
+				stored.alive -= taken;
+				origins[building.id] = taken;
+				remaining -= taken;
+			}
+		}
+		const mission: playerMission = {
+			target: 'Battle', timeMultiplier: multiplier,
+			baseGetThereTimeSec: baseTime, baseReturnTimeSec: baseTime,
+			speedMode: selectedSpeedMode, startedAt, arrivalAt: startedAt + travelTime * 1000,
+			returnAt: startedAt + travelTime * 2000,
+			timeRemaining: String(travelTime * 2), getThereTime: String(travelTime),
+			returnTime: String(travelTime), arrivalResolved: false,
+			battleTarget: target, battleUnits: { ...units }, battleOrigins: origins,
+			exitLocation: { idProfile: String(profileId), titlePossession: active.title,
+				typePossession: active.type, cellKeyPossession: active.cellKey },
+			placeArrival: { idProfile: targetProfileId, titlePossession: title,
+				typePossession: target.monsterId ? 'Monster' : 'Ownership', cellKeyPossession: targetCell },
+		};
+		profile.missions.push(mission);
+		this.profiles._internal.persistContext(context);
+		return { success: true, mission, missions: profile.missions,
+			buildings: context.buildingManager.getPlayerBuildings() };
+	}
+
+	private getMonsterBattleArmy(troops: MonsterTroops): BattleUnit[] {
+		return Object.entries(troops).flatMap(([type, count]) => {
+			if (count <= 0) return [];
+			const stats = getCombatUnitPublicStats(
+				{ unitType: type, total: count, alive: count, trainingInProgress: 0 },
+				{}
+			);
+			if (!stats) return [];
+			return [{ type, count, hp: stats.health, defense: stats.defense, attack: stats.attack }];
+		});
+	}
+
+	private getMonsterTroops(army: BattleUnit[]): MonsterTroops {
+		const troops: MonsterTroops = { porter: 0, warrior: 0, horseman: 0, archer: 0, flying: 0 };
+		for (const unit of army) {
+			switch (unit.type) {
+				case 'porter': troops.porter = unit.count; break;
+				case 'warrior': troops.warrior = unit.count; break;
+				case 'horseman': troops.horseman = unit.count; break;
+				case 'archer': troops.archer = unit.count; break;
+				case 'flying': troops.flying = unit.count; break;
+			}
+		}
+		return troops;
+	}
+
+	private getArmyCarryingCapacity(
+		army: BattleUnit[],
+		science: Record<string, number>
+	): number {
+		return army.reduce((total, unit) => {
+			const stats = getCombatUnitPublicStats(
+				{ unitType: unit.type, total: unit.count, alive: unit.count, trainingInProgress: 0 },
+				science
+			);
+			return total + Math.max(0, Math.floor(stats?.capacity ?? 0)) * unit.count;
+		}, 0);
+	}
+
+	private emptyLoot(): Record<ResourceType, number> {
+		return {
+			[ResourceType.Gold]: 0,
+			[ResourceType.Wood]: 0,
+			[ResourceType.Ore]: 0,
+		};
+	}
+
+	private createLootResources(amount: number): PlayerResources {
+		const now = Date.now();
+		const resource = () => ({
+			count: amount,
+			productionPerHour: 0,
+			maxCapacity: amount,
+			lastUpdated: now,
+		});
+		return {
+			[ResourceType.Gold]: resource(),
+			[ResourceType.Wood]: resource(),
+			[ResourceType.Ore]: resource(),
+		};
+	}
+
+	private transferLoot(
+		capacity: number,
+		targetResources: PlayerResources,
+		attackerResources: ResourceManager,
+		targetResourceManager?: ResourceManager
+	): Record<ResourceType, number> {
+		const loot = this.emptyLoot();
+		let remainingCapacity = Math.max(0, Math.floor(capacity));
+		const resourceTypes = Object.values(ResourceType);
+		const available = resourceTypes.reduce((result, type) => {
+			result[type] = Math.max(0, Math.floor(targetResources[type]?.count ?? 0));
+			return result;
+		}, this.emptyLoot());
+
+		while (remainingCapacity > 0) {
+			const activeTypes = resourceTypes.filter((type) => loot[type] < available[type]);
+			if (activeTypes.length === 0) break;
+
+			const share = Math.max(1, Math.floor(remainingCapacity / activeTypes.length));
+			let distributed = 0;
+			for (const type of activeTypes) {
+				const amount = Math.min(share, available[type] - loot[type], remainingCapacity);
+				loot[type] += amount;
+				remainingCapacity -= amount;
+				distributed += amount;
+				if (remainingCapacity === 0) break;
+			}
+			if (distributed === 0) break;
+		}
+
+		const now = Date.now();
+		for (const type of resourceTypes) {
+			const amount = loot[type];
+			if (amount <= 0) continue;
+			attackerResources.addLoot(type, amount);
+			if (targetResourceManager) {
+				targetResourceManager.updateResource(type, -amount);
+			} else {
+				targetResources[type].count -= amount;
+				targetResources[type].lastUpdated = now;
+			}
+		}
+
+		return loot;
+	}
+
+	private applyBattleLosses(
+		buildings: PlayerBuilding[],
+		army: BattleUnit[],
+		losses: number[],
+		manager?: BuildingManager
+	): void {
+		army.forEach((unit, index) => {
+			let remaining = losses[index];
+			for (const building of buildings) {
+				if (!remaining) break;
+				if (building.combatUnits?.unitType !== unit.type) continue;
+				const stored = (manager?.getPlayerBuilding(building.id) ?? building).combatUnits;
+				if (!stored) continue;
+				const killed = Math.min(remaining, stored.alive);
+				stored.alive -= killed;
+				remaining -= killed;
+			}
+		});
+	}
+
+	public spyMonster(
+		profileId: number,
+		monster: MonsterDetails,
+		spiesCount?: number
+	): any {
+		const attacker = this.profiles.getProfile(profileId);
+		if (!attacker) return { success: false, error: 'Profile not found' };
+
+		const spyRange = getSpecialSpyGuildSpyRange(
+			this.profiles
+				.getContext(profileId)
+				.scienceManager.getCompletedScienceLevels()
+		);
+		const nearestDistance = this.getNearestBigCellDistanceToPossession(
+			attacker,
+			monster.cell_key
+		);
+		if (nearestDistance === null) {
+			return {
+				success: false,
+				error: 'Владение для отправки шпионов не найдено',
+			};
+		}
+		if (nearestDistance > spyRange) {
+			return {
+				success: false,
+				error: `Цель слишком далеко для шпионажа. Дальность: ${spyRange}`,
+			};
+		}
+
+		const availableSpies = this.profiles
+			.getBuildingManager(profileId)
+			.getPlayerBuildings()
+			.reduce((total, building) => total + (building.spies?.aliveSpies ?? 0), 0);
+		const selectedSpies =
+			typeof spiesCount === 'number' ? Math.floor(spiesCount) : availableSpies;
+		if (!Number.isInteger(selectedSpies) || selectedSpies <= 0) {
+			return { success: false, error: 'Не выбраны шпионы' };
+		}
+		if (selectedSpies > availableSpies) {
+			return {
+				success: false,
+				error: `Недостаточно шпионов. Доступно: ${availableSpies}`,
+			};
+		}
+
+		const level = Math.max(1, Math.min(5, Math.floor(monster.level)));
+		const resourceAmount = level * 1000;
+		const now = Date.now();
+		const targetTitle = `Логово [${level}]`;
+		const targetPossession = {
+			id: monster.id,
+			title: targetTitle,
+			cellKey: monster.cell_key,
+		};
+		const resource = {
+			count: resourceAmount,
+			productionPerHour: 0,
+			maxCapacity: resourceAmount,
+			lastUpdated: now,
+		};
+		const monsterTroopStats = Object.keys(monster.troops).reduce(
+			(stats, unitType) => {
+				const unitStats = getCombatUnitPublicStats(
+					{
+						unitType,
+						total: 0,
+						alive: 0,
+						trainingInProgress: 0,
+					},
+					{}
+				);
+				if (unitStats) stats[unitType] = unitStats;
+				return stats;
+			},
+			{} as Record<
+				string,
+				NonNullable<NonNullable<PlayerBuilding['combatUnits']>['stats']>
+			>
+		);
+
+		return {
+			success: true,
+			spySuccess: true,
+			availableSpies,
+			selectedSpies,
+			defenderShadowGuards: 0,
+			requiredSpies: 0,
+			report: {
+				targetTitle,
+				targetCellKey: monster.cell_key,
+				spiesBefore: selectedSpies,
+				spiesLost: 0,
+				spiesAfter: selectedSpies,
+				shadowGuardsBefore: 0,
+				shadowGuardsLost: 0,
+				shadowGuardsAfter: 0,
+			},
+			buildings: this.profiles.getBuildingManager(profileId).getPlayerBuildings(),
+			targetSnapshot: {
+				resources: {
+					[ResourceType.Gold]: { ...resource },
+					[ResourceType.Wood]: { ...resource },
+					[ResourceType.Ore]: { ...resource },
+				},
+				people: {
+					count: 0,
+					totalCount: 0,
+					workersOccupied: 0,
+					buildersOccupied: 0,
+					productionPerHour: 0,
+					maxCapacity: 0,
+				},
+				buildings: [],
+				availableBuildings: [],
+				mainBuildingLvl: level,
+				possession: targetPossession,
+				timestamp: now,
+				readOnly: true,
+				isMonster: true,
+				monsterId: monster.id,
+				monsterTroops: { ...monster.troops },
+				monsterTroopStats,
+			},
+			targetPossession,
+		};
+	}
+
 	public startCellResearch(
 		profileId: number,
 		cellKey: string,
@@ -323,7 +936,11 @@ export class GameService {
 
 		if (!Array.isArray(profile.missions)) profile.missions = [];
 
-		const maxMissions = getMaxPlayerMissions();
+		const maxMissions = getMaxPlayerMissions(
+			this.profiles
+				.getContext(profileId)
+				.scienceManager.getCompletedScienceLevels()
+		);
 		if (profile.missions.length >= maxMissions) {
 			return { success: false, error: 'Достигнут лимит миссий' };
 		}
@@ -435,7 +1052,89 @@ export class GameService {
 
 	// ====== state ======
 	public getGameState(profileId: number): any {
-		return this.profiles.getGameState(profileId);
+		const state = this.profiles.getGameState(profileId);
+		return this.processBattleMissions(profileId)
+			? this.profiles.getGameState(profileId) : state;
+	}
+
+	private processBattleMissions(profileId: number): boolean {
+		const profile = this.profiles.getProfile(profileId);
+		if (!profile) return false;
+		let completed = false;
+		for (const mission of [...profile.missions]) {
+			if (mission.target !== 'Battle') continue;
+			if (mission.arrivalResolved) {
+				if (Number(mission.timeRemaining) <= 0) {
+					this.finishBattleMission(profileId, mission);
+					completed = true;
+				}
+				continue;
+			}
+			if (Number(mission.timeRemaining) > Number(mission.returnTime)) continue;
+			const key = `${profileId}:${mission.startedAt}:${mission.placeArrival.cellKeyPossession}`;
+			if (this.resolvingBattles.has(key)) continue;
+			this.resolvingBattles.add(key);
+			void this.resolveBattleMission(profileId, mission).finally(() => this.resolvingBattles.delete(key));
+		}
+		return completed;
+	}
+
+	private async resolveBattleMission(profileId: number, mission: playerMission): Promise<void> {
+		const target = mission.battleTarget;
+		const units = mission.battleUnits ?? {};
+		let result: any;
+		try {
+			result = target?.monsterId
+				? await this.resolveMonsterBattle(profileId, target.monsterId, units, true)
+				: await this.resolvePossessionBattle(profileId, target?.profileId ?? 0, target?.possessionId ?? 0, units, true);
+		} catch (error) {
+			console.error('Ошибка выполнения боевой миссии:', error);
+			result = { success: false, error: 'Не удалось провести бой' };
+		}
+		const profile = this.profiles.getProfile(profileId);
+		if (!profile?.missions.includes(mission)) return;
+		mission.arrivalResolved = true;
+		mission.battleReport = result.success
+			? { success: true, winner: result.winner, loot: result.loot, monsterDefeated: result.monsterDefeated }
+			: { success: false, error: result.error };
+		mission.returningUnits = result.success
+			? Object.fromEntries((result.attacker.after as BattleUnit[]).map((unit) => [unit.type, unit.count]))
+			: units;
+		const recipients: Array<{ player: playerProfile; defender: boolean }> = [{ player: profile, defender: false }];
+		const defender = target?.profileId && result.success ? this.getProfile(target.profileId) : undefined;
+		if (defender && defender !== profile) recipients.push({ player: defender, defender: true });
+		for (const { player, defender } of recipients) {
+			enqueueReport(player, makeBattleReport(mission, result, defender));
+			void flushReports(player, () => this.getProfile(player.id) === player).catch(() => {
+				// The saved outbox is retried when the owner opens battle reports.
+			});
+		}
+		if (Number(mission.timeRemaining) <= 0) this.finishBattleMission(profileId, mission);
+	}
+
+	private finishBattleMission(profileId: number, mission: playerMission): void {
+		const context = this.profiles.getContext(profileId);
+		const buildings = context.buildingManager.getPlayerBuildings();
+		for (const [type, count] of Object.entries(mission.returningUnits ?? {})) {
+			let remaining = count;
+			for (const [buildingId, sent] of Object.entries(mission.battleOrigins ?? {})) {
+				const building = buildings.find((item) => item.id === buildingId);
+				if (building?.combatUnits?.unitType !== type) continue;
+				const returned = Math.min(remaining, sent);
+				const stored = context.buildingManager.getPlayerBuilding(building.id)?.combatUnits;
+				if (!stored) continue;
+				stored.alive += returned;
+				remaining -= returned;
+				if (!remaining) break;
+			}
+			if (remaining > 0) {
+				const building = buildings.find((item) => item.combatUnits?.unitType === type);
+				const stored = building && context.buildingManager.getPlayerBuilding(building.id)?.combatUnits;
+				if (stored) stored.alive += remaining;
+			}
+		}
+		context.profile.missions = context.profile.missions.filter((item) => item !== mission);
+		this.profiles._internal.persistContext(context);
 	}
 
 	private loadMapData(): MapData | null {

@@ -7,6 +7,7 @@ import {
   DoorOpen,
   Eye,
   Hammer,
+  Swords,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import RemoveFromQueue from './CircularMenuHelpers/RemoveFromQueue';
 import BuildingEnter from './CircularMenuHelpers/BuildingEnter/BuildingEnter';
 import MissionFormation from '@/components/modals/MissionFormation/MissionFormation';
 import SpyMissionFormation from '@/components/modals/SpyMissionFormation/SpyMissionFormation';
+import BattleFormation from '@/components/modals/BattleFormation/BattleFormation';
 import { useModalStore } from '@/store/stores';
 import { getRadialSectors, type RadialSectorGeometry } from './geometry';
 import styles from './CircularMenu.module.sass';
@@ -141,6 +143,17 @@ const CircularMenu = () => {
     closeCircularMenu();
   };
 
+  const openBattleAction = () => {
+    if (!CircularMenuContent) return;
+    openModal(
+      <BattleFormation target={CircularMenuContent} />,
+      'default',
+      'Нападение на владение',
+      'large',
+    );
+    closeCircularMenu();
+  };
+
   const slots: ReactNode[] = SECTORS.map((geometry, index) => (
     <EmptySector geometry={geometry} key={`empty-${index}`} />
   ));
@@ -234,7 +247,16 @@ const CircularMenu = () => {
   }
 
   if (CircularMenuType === 'map') {
-    if (CircularMenuContent?.isEnemyMapCell) {
+    if (
+      CircularMenuContent?.isEnemyMapCell ||
+      CircularMenuContent?.targetMonsterId
+    ) {
+      slots[2] = renderSector(2, Swords, 'Атаковать', openBattleAction, true);
+    }
+    if (
+      CircularMenuContent?.isEnemyMapCell ||
+      CircularMenuContent?.targetMonsterId
+    ) {
       slots[3] = renderSector(3, Eye, 'Шпионить', openSpyAction);
     }
 

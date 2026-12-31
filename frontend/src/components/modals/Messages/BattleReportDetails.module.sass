@@ -1,0 +1,367 @@
+@use 'sass:color'
+@use '@/SASS/blocks/vars' as *
+
+$reportLime: color.scale($modalSuccess, $lightness: 50%, $saturation: 10%)
+$reportSalmon: color.scale($primary, $lightness: 35%)
+
+.details
+    display: grid
+    gap: $const-xs
+    padding: $const-xs
+    border-radius: 0 0 calc($const-xs / 2) calc($const-xs / 2)
+    color: $gameUiText
+    background: $gameUiDark
+
+.battleHeader
+    display: flex
+    justify-content: space-between
+    align-items: center
+    gap: $const-base
+    padding: calc($const-xs / 2) $const-xs
+    min-width: 0
+
+.battleIdentity
+    display: flex
+    gap: $const-base
+    align-items: center
+    min-width: 0
+
+    > div
+        min-width: 0
+
+    h3
+        margin: 0 0 calc($const-xs / 3)
+        color: $modalSurface
+        font-size: $text-2xl
+        line-height: 1.15
+        font-weight: 700
+        overflow-wrap: anywhere
+
+.victory, .defeat, .neutral
+    display: inline-flex
+    flex: 0 0 auto
+    align-items: center
+    gap: calc($const-xs / 2)
+    padding: $const-xs
+    color: $gameUiDark
+    font-size: $text-xl
+    font-weight: 700
+    line-height: 1
+    border-radius: calc($const-xs / 3)
+
+    svg
+        flex-shrink: 0
+
+.victory
+    background: $reportLime
+
+.defeat
+    background: $reportSalmon
+
+.neutral
+    background: $modalAccent
+
+.origin
+    font-size: $text-sm
+    overflow-wrap: anywhere
+
+.rounds
+    display: grid
+    justify-items: center
+    flex: 0 0 auto
+    min-width: calc($const-xl * 4)
+    gap: calc($const-xs / 3)
+    padding: calc($const-xs / 2) $const-xs
+    border: 1px solid rgba($modalBorder, .45)
+    border-radius: calc($const-xs / 3)
+    background: $gameUiBackground
+
+    span
+        font-size: $text-xs
+
+    strong
+        font-size: $text-2xl
+        line-height: 1
+        color: $modalSurface
+        font-variant-numeric: tabular-nums
+
+.army
+    display: grid
+    gap: calc($const-xs / 2)
+    min-width: 0
+
+.armyHeader
+    display: flex
+    justify-content: space-between
+    align-items: center
+    flex-wrap: wrap
+    gap: calc($const-xs / 2) $const-xs
+    padding: calc($const-xs / 2) $const-xs
+    color: $modalSurface
+    background: $gameUiBackground
+    border-radius: calc($const-xs / 3)
+
+.armyIdentity
+    display: flex
+    align-items: center
+    gap: calc($const-xs / 2) $const-xs
+    flex: 1 1 auto
+    min-width: 0
+    flex-wrap: wrap
+
+    h3
+        font-size: $text-xl
+        font-weight: 700
+        line-height: 1.15
+        margin: 0
+
+.ownBadge, .enemyBadge
+    padding: calc($const-xs / 3) calc($const-xs / 2)
+    font-size: $text-xs
+    line-height: 1.3
+    font-weight: 700
+    color: $gameUiDark
+    border-radius: calc($const-xs / 3)
+    overflow-wrap: anywhere
+
+.ownBadge
+    background: $reportLime
+
+.enemyBadge
+    background: $reportSalmon
+
+.armyTotals
+    display: flex
+    align-items: center
+    flex-wrap: wrap
+    gap: calc($const-xs / 3) $const-xs
+    margin: 0
+    font-variant-numeric: tabular-nums
+
+    > div
+        display: flex
+        align-items: baseline
+        gap: calc($const-xs / 3)
+
+    dt
+        font-size: $text-sm
+
+    dd
+        margin: 0
+        font-size: $text-base
+        font-weight: 700
+
+.units
+    display: grid
+    grid-template-columns: repeat(5, minmax(0, 1fr))
+    gap: calc($const-xs / 2)
+    padding: 0
+    margin: 0
+    list-style: none
+
+.unit
+    display: grid
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr)
+    align-items: stretch
+    min-width: 0
+    min-height: calc($const-xl * 6)
+    padding: calc($const-xs / 3)
+    gap: calc($const-xs / 3)
+    color: $modalSurface
+    background: radial-gradient(ellipse at 38% 42%, $gameUiBackground 0%, $gameUiDark 82%)
+    border: calc($const-xs / 2) solid transparent
+    // Nine-slice the existing ornate frame: its centre contains unit art and a counter,
+    // so using only the frame edges avoids showing a baked-in soldier or count.
+    border-image: url('@/assets/troopsPanel/ref-slot-frame.png') 11 stretch
+
+.portrait
+    display: grid
+    place-items: center
+    height: calc($const-xl * 5)
+    min-width: 0
+    overflow: hidden
+
+    img
+        display: block
+        width: 100%
+        height: 100%
+        min-height: 0
+        object-fit: contain
+
+.unknownUnit
+    display: grid
+    place-items: center
+    gap: calc($const-xs / 3)
+    min-width: 0
+    text-align: center
+    overflow-wrap: anywhere
+
+    span
+        font-size: $text-2xl
+        opacity: .8
+
+    strong
+        font-size: $text-xs
+
+.unitStats
+    display: grid
+    align-content: space-evenly
+    justify-items: end
+    min-width: 0
+    margin: 0
+    font-weight: 700
+    font-variant-numeric: tabular-nums
+    text-align: right
+
+    > div
+        max-width: 100%
+        min-width: 0
+
+    dt
+        position: absolute
+        width: 1px
+        height: 1px
+        padding: 0
+        margin: -1px
+        overflow: hidden
+        clip-path: inset(50%)
+        white-space: nowrap
+
+    dd
+        margin: 0
+        font-size: clamp($text-base, 1.7vw, $text-2xl)
+        line-height: 1.05
+        overflow-wrap: anywhere
+
+.loss
+    color: $reportSalmon
+
+.survived
+    color: $reportLime
+
+.noUnits
+    padding: $const-xs
+
+.loot
+    display: grid
+    grid-template-columns: auto 1fr
+    align-items: center
+    gap: $const-base
+    padding: calc($const-xs / 2) $const-xs
+    background: $gameUiBackground
+    border-radius: calc($const-xs / 3)
+
+    h3
+        margin: 0
+        font-size: $text-xl
+        font-weight: 700
+
+.lootItems
+    display: flex
+    flex-wrap: wrap
+    gap: calc($const-xs / 2)
+    align-items: center
+    margin: 0
+    padding: 0
+    list-style: none
+
+    li
+        display: flex
+        align-items: center
+        gap: calc($const-xs / 2)
+        flex: 1 1 100px
+        min-width: 0
+        color: $gameUiText
+        padding: calc($const-xs / 3) $const-xs
+        border-left: 1px solid rgba($modalBorder, .35)
+
+    img
+        width: calc($const-xl * 2)
+        height: calc($const-xl * 2)
+        object-fit: contain
+        flex-shrink: 0
+
+    div
+        display: flex
+        flex-direction: column
+        min-width: 0
+
+    span
+        font-size: $text-sm
+        overflow-wrap: anywhere
+
+    strong
+        color: $modalSurface
+        font-size: $text-xl
+        font-weight: 700
+        font-variant-numeric: tabular-nums
+        overflow-wrap: anywhere
+
+.notes
+    display: grid
+    gap: calc($const-xs / 3)
+    list-style: none
+    margin: 0
+    padding: $const-xs
+    font-size: $text-sm
+    overflow-wrap: anywhere
+
+.raw
+    white-space: pre-wrap
+    overflow-wrap: anywhere
+    padding: $const-xs
+    margin: 0
+    font: inherit
+
+@media (max-width: $media-1024)
+    .units
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr))
+
+@media (max-width: $sm)
+    .details
+        gap: calc($const-xs / 2)
+        padding: calc($const-xs / 2)
+
+    .battleHeader
+        gap: calc($const-xs / 2)
+        padding: calc($const-xs / 2)
+
+    .battleIdentity
+        flex-wrap: wrap
+        gap: calc($const-xs / 2)
+
+        h3
+            font-size: $text-lg
+
+    .victory, .defeat, .neutral
+        font-size: $text-base
+        padding: calc($const-xs / 2)
+
+    .rounds
+        min-width: 0
+
+    .armyIdentity h3, .loot h3
+        font-size: $text-lg
+
+    .armyTotals
+        gap: calc($const-xs / 2)
+
+        dt
+            font-size: $text-xs
+
+        dd
+            font-size: $text-sm
+
+    .units
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr))
+
+    .unitStats dd
+        font-size: $text-lg
+
+    .loot
+        grid-template-columns: 1fr
+        gap: calc($const-xs / 2)
+
+    .lootItems li
+        border-left: 0
+        padding-inline: calc($const-xs / 2)

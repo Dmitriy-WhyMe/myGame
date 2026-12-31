@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Request, Response } from 'express';
+import { startInboxSession, revokeInboxSessions } from '../../services/InboxSession';
 import { GameService } from '../../services/GameService';
 import { CellAssignment, MapService } from '../../services/MapService';
 import {
@@ -276,7 +277,9 @@ export function createAuthController(gameService: GameService) {
 			});
 			saveUsers(data);
 
-			return res.json({ success: true, data: profile });
+			startInboxSession(profile, res);
+			const { inboxId: _id, pendingInboxReports: _outbox, ...publicProfile } = profile;
+			return res.json({ success: true, data: publicProfile });
 		} catch (e) {
 			console.error('register error:', e);
 			return res.status(500).json({ success: false, error: 'Register failed' });
@@ -341,10 +344,9 @@ export function createAuthController(gameService: GameService) {
 				if (changed) upsertProfile(profile);
 			}
 
-			return res.json({
-				success: true,
-				data: profile,
-			});
+			startInboxSession(profile, res);
+			const { inboxId: _id, pendingInboxReports: _outbox, ...publicProfile } = profile;
+			return res.json({ success: true, data: publicProfile });
 		} catch (e) {
 			console.error('login error:', e);
 			return res.status(500).json({ success: false, error: 'Login failed' });
@@ -376,6 +378,7 @@ export function createAuthController(gameService: GameService) {
 
 			const user = data.users[index];
 
+			revokeInboxSessions(user.id);
 			gameService.removeProfile(user.id);
 
 			// Удаляем профиль из хранилища профилей

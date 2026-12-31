@@ -8,6 +8,10 @@ import {
 	Teraine,
 	playerProfile,
 } from '../types/playerProfile.types';
+import {
+	MonsterServiceClient,
+	type MonsterMarker,
+} from '../services/MonsterServiceClient';
 
 /**
  * ====== Paths ======
@@ -61,6 +65,7 @@ interface SettlementMarker {
 type PublicMapSubCell = Omit<MapSubCell, 'cellsCount'> & {
 	cellsCount?: number;
 	settlements: SettlementMarker[];
+	monsters: MonsterMarker[];
 };
 type PublicMapBigCell = Omit<MapBigCell, 'subCells'> & {
 	subCells: PublicMapSubCell[];
@@ -119,6 +124,7 @@ function enrichMapWithSettlements(
 	mapData: MapData,
 	profiles: playerProfile[],
 	users: Array<{ id: number; login: string; race: PlayerRace }>,
+	monsters: MonsterMarker[],
 	viewerProfileId?: number
 ): PublicMapData {
 	const userIndex = buildUserIndex(users);
@@ -126,6 +132,12 @@ function enrichMapWithSettlements(
 	const exploredCells = new Set(viewer?.exploredCells ?? []);
 
 	const settlementsByCellKey = new Map<string, SettlementMarker[]>();
+	const monstersByCellKey = new Map<string, MonsterMarker[]>();
+	for (const monster of monsters) {
+		const list = monstersByCellKey.get(monster.cell_key);
+		if (list) list.push(monster);
+		else monstersByCellKey.set(monster.cell_key, [monster]);
+	}
 
 	for (const profile of profiles) {
 		const userInfo = userIndex.get(profile.id);
@@ -162,6 +174,7 @@ function enrichMapWithSettlements(
 			subCells: bigCell.subCells.map((subCell) => {
 				const fullCellKey = `${bigCell.key}-${subCell.innerIndex}`;
 				const settlements = settlementsByCellKey.get(fullCellKey) ?? [];
+				const cellMonsters = monstersByCellKey.get(fullCellKey) ?? [];
 				const canSeeCellsCount =
 					exploredCells.has(fullCellKey) ||
 					settlements.some((settlement) => settlement.profileId === viewerProfileId);
@@ -171,6 +184,7 @@ function enrichMapWithSettlements(
 					terrain: subCell.terrain,
 					...(canSeeCellsCount ? { cellsCount: subCell.cellsCount } : {}),
 					settlements,
+					monsters: cellMonsters,
 				};
 			}),
 		})),
@@ -181,7 +195,36 @@ function enrichMapWithSettlements(
  * ====== Route registration ======
  */
 export function registerMapRoutes(app: express.Application) {
-	app.get('/api/map', (req, res) => {
+	const monsterService = new MonsterServiceClient();
+
+	app.get('/api/internal/monster-regions', (_req, res) => {
+		const mapData = loadMap();
+		if (!mapData) {
+			return res.status(503).json({ success: false, error: 'Карта недоступна' });
+		}
+
+		const occupiedCellKeys = new Set(
+			loadProfiles().flatMap((profile) =>
+				(profile.possessions ?? [])
+					.map((possession) => possession.cellKey)
+					.filter((cellKey): cellKey is string => Boolean(cellKey))
+			)
+		);
+
+		return res.json({
+			regions: mapData.map.map((region) => ({
+				key: region.key,
+				cell_keys: region.subCells.map(
+					(subCell) => `${region.key}-${subCell.innerIndex}`
+				),
+				occupied_cell_keys: region.subCells
+					.map((subCell) => `${region.key}-${subCell.innerIndex}`)
+					.filter((cellKey) => occupiedCellKeys.has(cellKey)),
+			})),
+		});
+	});
+
+	app.get('/api/map', async (req, res) => {
 		const mapData = loadMap();
 
 		if (!mapData) {
@@ -194,10 +237,21 @@ export function registerMapRoutes(app: express.Application) {
 
 		const profiles = loadProfiles();
 		const users = loadUsers();
+		const monstersResult = await monsterService.getMonsters();
+		const monsters = monstersResult.ok ? monstersResult.data : [];
+		if (!monstersResult.ok && monstersResult.error.code !== 'DISABLED') {
+			console.warn(`[MapRoutes] ${monstersResult.error.message}`);
+		}
 
 		const profileId =
 			typeof req.query.profileId === 'string' ? Number(req.query.profileId) : undefined;
-		const enriched = enrichMapWithSettlements(mapData, profiles, users, profileId);
+		const enriched = enrichMapWithSettlements(
+			mapData,
+			profiles,
+			users,
+			monsters,
+			profileId
+		);
 
 		return res.json(enriched);
 	});

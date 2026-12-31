@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PlayerBuilding, Building } from '@/types/GlobalTypes';
+import type { PlayerBuilding, Building, ICombatUnits } from '@/types/GlobalTypes';
 import type { ResourceType } from '@/types/ResourceTypes';
 import type { PeoplePayload } from './usePeopleStore';
 
@@ -17,6 +17,13 @@ type SpyPossession = {
   cellKey?: string;
 };
 
+export type MonsterTroopType =
+  | 'porter'
+  | 'warrior'
+  | 'horseman'
+  | 'archer'
+  | 'flying';
+
 export type SpySnapshot = {
   resources?: Partial<Record<ResourceType, ResourcePayload>>;
   people?: PeoplePayload;
@@ -25,6 +32,12 @@ export type SpySnapshot = {
   mainBuildingLvl?: number;
   possession?: SpyPossession | null;
   profileId?: number;
+  isMonster?: boolean;
+  monsterId?: number;
+  monsterTroops?: Partial<Record<MonsterTroopType, number>>;
+  monsterTroopStats?: Partial<
+    Record<MonsterTroopType, NonNullable<ICombatUnits['stats']>>
+  >;
 };
 
 interface SpyViewState {

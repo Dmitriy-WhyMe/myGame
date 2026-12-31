@@ -104,6 +104,18 @@ export const SCIENCE_EFFECTS = {
 			2: 2,
 		} as Record<number, number>,
 	},
+	specialMissionCapacity: {
+		scienceId: 'special-mission-capacity',
+		additionalMissionsByLevel: {
+			1: 5,
+			2: 10,
+			3: 15,
+			4: 20,
+			5: 25,
+			6: 30,
+			7: 35,
+		} as Record<number, number>,
+	},
 };
 
 function getConfiguredValueForCompletedLevel(
@@ -378,6 +390,19 @@ export function getSpecialFieldResearchDeathChanceReduction(
 
 	return getConfiguredValueForCompletedLevel(
 		deathChanceReductionByLevel,
+		completedLevel
+	);
+}
+
+export function getSpecialMissionAdditionalSlots(
+	completedScienceLevels: Record<string, number>
+): number {
+	const { scienceId, additionalMissionsByLevel } =
+		SCIENCE_EFFECTS.specialMissionCapacity;
+	const completedLevel = completedScienceLevels[scienceId] ?? 0;
+
+	return getConfiguredValueForCompletedLevel(
+		additionalMissionsByLevel,
 		completedLevel
 	);
 }
