@@ -357,27 +357,7 @@ export class BuildingService {
 
 		const goldCost = count * BuildingService.RESEARCHER_GOLD_COST;
 		const peopleCost = count * BuildingService.RESEARCHER_PEOPLE_COST;
-		const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-		const freePeople = ctx.populationManager.getFreePeople();
-
-		if (currentGold < goldCost) {
-			return { success: false, error: 'Недостаточно золота' };
-		}
-
-		if (freePeople < peopleCost) {
-			return { success: false, error: 'Недостаточно свободного населения' };
-		}
-
-		const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-		if (!tookGold) {
-			return { success: false, error: 'Недостаточно золота' };
-		}
-
-		const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-		if (!tookPeople) {
-			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-			return { success: false, error: 'Недостаточно свободного населения' };
-		}
+		const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
 		const activePossessionId =
 			ctx.profile.possessions?.find((p) => p.active)?.id ??
@@ -389,13 +369,9 @@ export class BuildingService {
 			cityId: activePossessionId,
 			timeMultiplier: cfg.timeMultiplier,
 			deathMultiplier: cfg.deathMultiplier,
-		});
+		}, pay);
 
-		if (!result.success) {
-			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-			ctx.populationManager.updatePeople(peopleCost);
-			return result;
-		}
+		if (!result.success) return result;
 
 		this.profiles._internal.persistContext(ctx);
 
@@ -436,35 +412,11 @@ export class BuildingService {
 
 		const goldCost = count * BuildingService.SPY_GOLD_COST;
 		const peopleCost = count * BuildingService.SPY_PEOPLE_COST;
-		const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-		const freePeople = ctx.populationManager.getFreePeople();
+		const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
-		if (currentGold < goldCost) {
-			return { success: false, error: 'Недостаточно золота' };
-		}
+		const result = ctx.buildingManager.addSpiesToBuilding(buildingId, count, pay);
 
-		if (freePeople < peopleCost) {
-			return { success: false, error: 'Недостаточно свободного населения' };
-		}
-
-		const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-		if (!tookGold) {
-			return { success: false, error: 'Недостаточно золота' };
-		}
-
-		const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-		if (!tookPeople) {
-			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-			return { success: false, error: 'Недостаточно свободного населения' };
-		}
-
-		const result = ctx.buildingManager.addSpiesToBuilding(buildingId, count);
-
-		if (!result.success) {
-			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-			ctx.populationManager.updatePeople(peopleCost);
-			return result;
-		}
+		if (!result.success) return result;
 
 		this.profiles._internal.persistContext(ctx);
 
@@ -509,38 +461,15 @@ export class BuildingService {
 
 		const goldCost = count * BuildingService.SHADOW_GUARD_GOLD_COST;
 		const peopleCost = count * BuildingService.SHADOW_GUARD_PEOPLE_COST;
-		const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-		const freePeople = ctx.populationManager.getFreePeople();
-
-		if (currentGold < goldCost) {
-			return { success: false, error: 'Недостаточно золота' };
-		}
-
-		if (freePeople < peopleCost) {
-			return { success: false, error: 'Недостаточно свободного населения' };
-		}
-
-		const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-		if (!tookGold) {
-			return { success: false, error: 'Недостаточно золота' };
-		}
-
-		const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-		if (!tookPeople) {
-			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-			return { success: false, error: 'Недостаточно свободного населения' };
-		}
+		const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
 		const result = ctx.buildingManager.addShadowGuardsToBuilding(
 			buildingId,
-			count
+			count,
+			pay
 		);
 
-		if (!result.success) {
-			ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-			ctx.populationManager.updatePeople(peopleCost);
-			return result;
-		}
+		if (!result.success) return result;
 
 		this.profiles._internal.persistContext(ctx);
 
@@ -609,35 +538,11 @@ export class BuildingService {
 			);
 			const goldCost = count * porterStats.goldCost;
 			const peopleCost = count * porterStats.peopleCost;
-			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-			const freePeople = ctx.populationManager.getFreePeople();
+			const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
-			if (currentGold < goldCost) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
+			const result = ctx.buildingManager.addPortersToBuilding(buildingId, count, pay);
 
-			if (freePeople < peopleCost) {
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-			if (!tookGold) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
-
-			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-			if (!tookPeople) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const result = ctx.buildingManager.addPortersToBuilding(buildingId, count);
-
-			if (!result.success) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				ctx.populationManager.updatePeople(peopleCost);
-				return result;
-			}
+			if (!result.success) return result;
 
 			this.profiles._internal.persistContext(ctx);
 
@@ -706,35 +611,11 @@ export class BuildingService {
 			);
 			const goldCost = count * warriorStats.goldCost;
 			const peopleCost = count * warriorStats.peopleCost;
-			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-			const freePeople = ctx.populationManager.getFreePeople();
+			const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
-			if (currentGold < goldCost) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
+			const result = ctx.buildingManager.addWarriorsToBuilding(buildingId, count, pay);
 
-			if (freePeople < peopleCost) {
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-			if (!tookGold) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
-
-			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-			if (!tookPeople) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const result = ctx.buildingManager.addWarriorsToBuilding(buildingId, count);
-
-			if (!result.success) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				ctx.populationManager.updatePeople(peopleCost);
-				return result;
-			}
+			if (!result.success) return result;
 
 			this.profiles._internal.persistContext(ctx);
 
@@ -803,35 +684,11 @@ export class BuildingService {
 			);
 			const goldCost = count * horsemanStats.goldCost;
 			const peopleCost = count * horsemanStats.peopleCost;
-			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-			const freePeople = ctx.populationManager.getFreePeople();
+			const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
-			if (currentGold < goldCost) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
+			const result = ctx.buildingManager.addHorsemenToBuilding(buildingId, count, pay);
 
-			if (freePeople < peopleCost) {
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-			if (!tookGold) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
-
-			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-			if (!tookPeople) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const result = ctx.buildingManager.addHorsemenToBuilding(buildingId, count);
-
-			if (!result.success) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				ctx.populationManager.updatePeople(peopleCost);
-				return result;
-			}
+			if (!result.success) return result;
 
 			this.profiles._internal.persistContext(ctx);
 
@@ -900,35 +757,11 @@ export class BuildingService {
 			);
 			const goldCost = count * archerStats.goldCost;
 			const peopleCost = count * archerStats.peopleCost;
-			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-			const freePeople = ctx.populationManager.getFreePeople();
+			const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
-			if (currentGold < goldCost) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
+			const result = ctx.buildingManager.addArchersToBuilding(buildingId, count, pay);
 
-			if (freePeople < peopleCost) {
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-			if (!tookGold) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
-
-			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-			if (!tookPeople) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const result = ctx.buildingManager.addArchersToBuilding(buildingId, count);
-
-			if (!result.success) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				ctx.populationManager.updatePeople(peopleCost);
-				return result;
-			}
+			if (!result.success) return result;
 
 			this.profiles._internal.persistContext(ctx);
 
@@ -997,35 +830,11 @@ export class BuildingService {
 			);
 			const goldCost = count * flyingStats.goldCost;
 			const peopleCost = count * flyingStats.peopleCost;
-			const currentGold = ctx.resourceManager.getResource(ResourceType.Gold).count;
-			const freePeople = ctx.populationManager.getFreePeople();
+			const pay = () => this.chargeTraining(ctx, goldCost, peopleCost);
 
-			if (currentGold < goldCost) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
+			const result = ctx.buildingManager.addFlyingToBuilding(buildingId, count, pay);
 
-			if (freePeople < peopleCost) {
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const tookGold = ctx.resourceManager.updateResource(ResourceType.Gold, -goldCost);
-			if (!tookGold) {
-				return { success: false, error: 'Недостаточно золота' };
-			}
-
-			const tookPeople = ctx.populationManager.updatePeople(-peopleCost);
-			if (!tookPeople) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				return { success: false, error: 'Недостаточно свободного населения' };
-			}
-
-			const result = ctx.buildingManager.addFlyingToBuilding(buildingId, count);
-
-			if (!result.success) {
-				ctx.resourceManager.updateResource(ResourceType.Gold, goldCost);
-				ctx.populationManager.updatePeople(peopleCost);
-				return result;
-			}
+			if (!result.success) return result;
 
 			this.profiles._internal.persistContext(ctx);
 
@@ -1039,6 +848,30 @@ export class BuildingService {
 		}
 
 	// ===== private =====
+	private chargeTraining(
+		ctx: ReturnType<ProfileService['getContext']>,
+		goldCost: number,
+		peopleCost: number
+	): { success: boolean; error?: string } {
+		if (!Number.isFinite(goldCost) || !Number.isFinite(peopleCost) || goldCost < 0 || peopleCost < 0) {
+			return { success: false, error: 'Некорректная стоимость заказа' };
+		}
+		if (ctx.resourceManager.getResource(ResourceType.Gold).count < goldCost) {
+			return { success: false, error: 'Недостаточно золота' };
+		}
+		if (ctx.populationManager.getFreePeople() < peopleCost) {
+			return { success: false, error: 'Недостаточно свободного населения' };
+		}
+		let populationDebitAttempted = false;
+		const paid = ctx.resourceManager.spendResourceIf(ResourceType.Gold, goldCost, () => {
+			populationDebitAttempted = true;
+			return ctx.populationManager.updatePeople(-peopleCost);
+		});
+		return paid
+			? { success: true }
+			: { success: false, error: populationDebitAttempted ? 'Недостаточно свободного населения' : 'Недостаточно золота' };
+	}
+
 
 	private upgradeMainBuildingCtx(ctx: any): any {
 		// any тут только чтобы не тянуть типы ctx, можно заменить на PlayerGameContext

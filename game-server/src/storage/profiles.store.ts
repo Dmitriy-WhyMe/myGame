@@ -2,6 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import { playerProfile } from '../types/playerProfile.types';
 
 const PROFILES_FILE = path.resolve(__dirname, '..', 'data', 'profiles.json');
@@ -41,21 +42,29 @@ export function loadProfilesSafe(): ProfilesFileSchema {
 export function saveProfiles(data: ProfilesFileSchema): void {
 	try {
 		ensureProfilesFile();
-		fs.writeFileSync(PROFILES_FILE, JSON.stringify(data, null, 2));
+		const temporary = `${PROFILES_FILE}.${randomUUID()}.tmp`;
+		try {
+			fs.writeFileSync(temporary, JSON.stringify(data, null, 2), { flag: 'wx' });
+			fs.renameSync(temporary, PROFILES_FILE);
+		} finally {
+			if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+		}
 	} catch (error) {
 		console.error('[profiles.store] Ошибка записи profiles.json:', error);
 	}
 }
 
 export function upsertProfile(profile: playerProfile): void {
+	upsertProfiles([profile]);
+}
+
+/** A single file snapshot, including both sides of a battle when applicable. */
+export function upsertProfiles(profiles: readonly playerProfile[]): void {
 	const data = loadProfilesSafe();
-	const index = data.profiles.findIndex((p) => p.id === profile.id);
-
-	if (index === -1) {
-		data.profiles.push(profile);
-	} else {
-		data.profiles[index] = profile;
+	for (const profile of profiles) {
+		const index = data.profiles.findIndex((p) => p.id === profile.id);
+		if (index === -1) data.profiles.push(profile);
+		else data.profiles[index] = profile;
 	}
-
 	saveProfiles(data);
 }

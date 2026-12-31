@@ -133,7 +133,7 @@
     display: grid
     isolation: isolate
     min-width: 0
-    grid-template-columns: 1fr
+    grid-template-columns: minmax(0, 1fr)
 
     &:not(:last-child)::after
         content: ''
@@ -152,52 +152,10 @@
     z-index: 1
     display: flex
     width: 100%
-    height: 100%
-    cursor: help
-
-.troopCard
-    grid-area: 1 / 1
-    z-index: 1
-    display: grid
-    grid-template-rows: minmax(0, 1fr) auto
-    width: 100%
     min-width: 0
-    aspect-ratio: 140 / 188
-    padding: 1.35cqw 1.4cqw .95cqw
-    overflow: hidden
-    background: url('@/assets/troopsPanel/ref-slot-frame.png') center / 100% 100% no-repeat, radial-gradient(ellipse at 50% 44%, $gameUiBackground, $gameUiDark 86%)
-
-.troopCardEmpty
-    cursor: default
-    filter: grayscale(.85) brightness(.75)
-
-.troopImage
-    display: block
-    width: 104%
-    height: 100%
-    min-height: 0
-    margin-inline: -2%
-    object-fit: contain
-
-.troopFooter
-    display: flex
-    align-items: center
-    justify-content: center
-    gap: calc($const-xs / 2)
-    width: 107%
-    margin-inline: -3.5%
-    aspect-ratio: 3.4
-    background: url('@/assets/troopsPanel/counter-idle-clean.png') center / 100% 100% no-repeat
-    font-size: $text-2xl
-    font-weight: 500
-    line-height: 1
-    font-variant-numeric: tabular-nums
-    text-shadow: 0 1px 2px $gameUiDark
-
-.countIcon
-    width: 24%
-    aspect-ratio: 1
-    background: url('@/assets/troopsPanel/ref-count-icon.png') center / contain no-repeat
+    height: auto
+    align-items: flex-start
+    cursor: help
 
 .standard
     grid-row: 1
@@ -222,7 +180,7 @@
 .ornament
     z-index: 4
     display: grid
-    grid-template-columns: 1fr 1.15fr 1fr
+    grid-template-columns: minmax(0, 1fr) 1.15fr 1fr
     align-items: center
     width: 30%
     margin-top: -3.3cqw

@@ -14,7 +14,7 @@ import { enqueueReport, flushReports, makeBattleReport } from './InboxService';
 import { BattleServiceClient, type BattleUnit } from './BattleServiceClient';
 import { getCombatUnitPublicStats } from '../core/buildings/combatUnits';
 import type { PlayerBuilding } from '../types/buildings.types';
-import { loadProfilesSafe, upsertProfile } from '../storage/profiles.store';
+import { loadProfilesSafe, upsertProfile, upsertProfiles } from '../storage/profiles.store';
 import type { playerMission } from '../types/missions.types';
 import {
 	MonsterServiceClient,
@@ -360,7 +360,7 @@ export class GameService {
 		const defenderContext = this.profiles.getContext(targetProfileId);
 		const attackerBuildings = attackerContext.buildingManager.getPlayerBuildings();
 		const attackerScience = attackerContext.scienceManager.getCompletedScienceLevels();
-		const defenderIsActive = target.id === (defender?.possessions?.find((item) => item.active) ?? defender?.possessions?.[0])?.id;
+		const defenderIsActive = target.id === defenderContext.managedPossessionId && target.cellKey === defenderContext.managedPossessionCellKey;
 		const storedDefenderBuildings = Array.isArray(target.buildings)
 			? target.buildings as unknown as PlayerBuilding[] : [];
 		const defenderBuildings = defenderIsActive
@@ -403,12 +403,14 @@ export class GameService {
 				defenderIsActive
 					? defenderContext.resourceManager.getAllResources()
 					: target.resources,
-				attackerContext.resourceManager,
+				fromMission ? undefined : attackerContext.resourceManager,
 				defenderIsActive ? defenderContext.resourceManager : undefined
 			)
 			: this.emptyLoot();
-		this.profiles._internal.persistContext(attackerContext);
-		this.profiles._internal.persistContext(defenderContext);
+		if (!fromMission) {
+			this.profiles._internal.persistContext(attackerContext);
+			this.profiles._internal.persistContext(defenderContext);
+		}
 		return {
 			success: true,
 			targetTitle: target.title,
@@ -511,10 +513,10 @@ export class GameService {
 			? this.transferLoot(
 				carryingCapacity,
 				monsterResources,
-				attackerContext.resourceManager
+				fromMission ? undefined : attackerContext.resourceManager
 			)
 			: this.emptyLoot();
-		this.profiles._internal.persistContext(attackerContext);
+		if (!fromMission) this.profiles._internal.persistContext(attackerContext);
 		return {
 			success: true,
 			targetTitle: `Логово [${monster.level}]`,
@@ -618,6 +620,8 @@ export class GameService {
 		}
 		const active = profile.possessions.find((item) => item.active) ?? profile.possessions[0];
 		if (!active || !targetCell) return { success: false, error: 'Не удалось определить путь миссии' };
+		if (active.id !== context.managedPossessionId || active.cellKey !== context.managedPossessionCellKey)
+			return { success: false, error: 'Перезайдите во владение перед отправкой миссии' };
 		if (profile.missions.length >= getMaxPlayerMissions(context.scienceManager.getCompletedScienceLevels())) {
 			return { success: false, error: 'Достигнут лимит миссий' };
 		}
@@ -655,6 +659,7 @@ export class GameService {
 			timeRemaining: String(travelTime * 2), getThereTime: String(travelTime),
 			returnTime: String(travelTime), arrivalResolved: false,
 			battleTarget: target, battleUnits: { ...units }, battleOrigins: origins,
+			battleOriginPossessionId: active.id,
 			exitLocation: { idProfile: String(profileId), titlePossession: active.title,
 				typePossession: active.type, cellKeyPossession: active.cellKey },
 			placeArrival: { idProfile: targetProfileId, titlePossession: title,
@@ -731,7 +736,7 @@ export class GameService {
 	private transferLoot(
 		capacity: number,
 		targetResources: PlayerResources,
-		attackerResources: ResourceManager,
+		attackerResources: ResourceManager | undefined,
 		targetResourceManager?: ResourceManager
 	): Record<ResourceType, number> {
 		const loot = this.emptyLoot();
@@ -762,7 +767,8 @@ export class GameService {
 		for (const type of resourceTypes) {
 			const amount = loot[type];
 			if (amount <= 0) continue;
-			attackerResources.addLoot(type, amount);
+			// Mission loot is carried by the returning army, not placed in the city's warehouse yet.
+			attackerResources?.addLoot(type, amount);
 			if (targetResourceManager) {
 				targetResourceManager.updateResource(type, -amount);
 			} else {
@@ -1065,8 +1071,7 @@ export class GameService {
 			if (mission.target !== 'Battle') continue;
 			if (mission.arrivalResolved) {
 				if (Number(mission.timeRemaining) <= 0) {
-					this.finishBattleMission(profileId, mission);
-					completed = true;
+					completed = this.finishBattleMission(profileId, mission) || completed;
 				}
 				continue;
 			}
@@ -1097,14 +1102,26 @@ export class GameService {
 		mission.battleReport = result.success
 			? { success: true, winner: result.winner, loot: result.loot, monsterDefeated: result.monsterDefeated }
 			: { success: false, error: result.error };
+		if (result.success) {
+			mission.pendingBattleLoot = this.emptyLoot();
+			for (const type of Object.values(ResourceType)) {
+				const amount = result.loot?.[type];
+				if (Number.isSafeInteger(amount) && amount >= 0) mission.pendingBattleLoot[type] = amount;
+			}
+		}
 		mission.returningUnits = result.success
 			? Object.fromEntries((result.attacker.after as BattleUnit[]).map((unit) => [unit.type, unit.count]))
 			: units;
 		const recipients: Array<{ player: playerProfile; defender: boolean }> = [{ player: profile, defender: false }];
 		const defender = target?.profileId && result.success ? this.getProfile(target.profileId) : undefined;
 		if (defender && defender !== profile) recipients.push({ player: defender, defender: true });
+		// Snapshot the debit and the pending loot together before delivery to inbox.
 		for (const { player, defender } of recipients) {
-			enqueueReport(player, makeBattleReport(mission, result, defender));
+			this.profiles._internal.snapshotContext(this.profiles.getContext(player.id));
+			enqueueReport(player, makeBattleReport(mission, result, defender), false);
+		}
+		upsertProfiles(recipients.map(({ player }) => player));
+		for (const { player } of recipients) {
 			void flushReports(player, () => this.getProfile(player.id) === player).catch(() => {
 				// The saved outbox is retried when the owner opens battle reports.
 			});
@@ -1112,16 +1129,38 @@ export class GameService {
 		if (Number(mission.timeRemaining) <= 0) this.finishBattleMission(profileId, mission);
 	}
 
-	private finishBattleMission(profileId: number, mission: playerMission): void {
+	private readonly blockedBattleReturns = new WeakSet<playerMission>();
+	private finishBattleMission(profileId: number, mission: playerMission): boolean {
 		const context = this.profiles.getContext(profileId);
-		const buildings = context.buildingManager.getPlayerBuildings();
+		if (!mission.arrivalResolved || !context.profile.missions.includes(mission)) return false;
+		// Match the departure city, even if a different possession is selected after dispatch.
+		const origins = context.profile.possessions.filter(p =>
+			p.cellKey === mission.exitLocation.cellKeyPossession &&
+			(mission.battleOriginPossessionId === undefined || p.id === mission.battleOriginPossessionId));
+		const origin = origins.length === 1 && mission.exitLocation.idProfile === String(profileId) ? origins[0] : undefined;
+		const pending = mission.pendingBattleLoot;
+		if (!origin || (pending && Object.values(ResourceType).some(type =>
+			!origin.resources?.[type] || !Number.isFinite(origin.resources[type].count)))) {
+			if (!this.blockedBattleReturns.has(mission)) {
+				this.blockedBattleReturns.add(mission);
+				console.warn('Возврат боевой миссии отложен: исходное владение или его ресурсы недоступны');
+			}
+			return false;
+		}
+		const managed = origin.id === context.managedPossessionId && origin.cellKey === context.managedPossessionCellKey;
+		const buildings = managed
+			? context.buildingManager.getPlayerBuildings()
+			: origin.buildings as unknown as PlayerBuilding[];
+		const getStored = (building: PlayerBuilding) => managed
+			? context.buildingManager.getPlayerBuilding(building.id)?.combatUnits
+			: building.combatUnits;
 		for (const [type, count] of Object.entries(mission.returningUnits ?? {})) {
 			let remaining = count;
 			for (const [buildingId, sent] of Object.entries(mission.battleOrigins ?? {})) {
 				const building = buildings.find((item) => item.id === buildingId);
 				if (building?.combatUnits?.unitType !== type) continue;
 				const returned = Math.min(remaining, sent);
-				const stored = context.buildingManager.getPlayerBuilding(building.id)?.combatUnits;
+				const stored = getStored(building);
 				if (!stored) continue;
 				stored.alive += returned;
 				remaining -= returned;
@@ -1129,12 +1168,27 @@ export class GameService {
 			}
 			if (remaining > 0) {
 				const building = buildings.find((item) => item.combatUnits?.unitType === type);
-				const stored = building && context.buildingManager.getPlayerBuilding(building.id)?.combatUnits;
+				const stored = building && getStored(building);
 				if (stored) stored.alive += remaining;
 			}
 		}
+		// Legacy arrivalResolved missions have no pending marker and were already credited.
+		if (pending) {
+			for (const type of Object.values(ResourceType)) {
+				const amount = pending[type] ?? 0;
+				if (!Number.isSafeInteger(amount) || amount <= 0) continue;
+				if (managed) context.resourceManager.addLoot(type, amount);
+				else {
+					const resource = origin.resources[type];
+					resource.count = Math.floor(resource.count) + amount;
+					// Preserve the inactive city's production timestamp; adding loot does not tick production.
+				}
+			}
+		}
 		context.profile.missions = context.profile.missions.filter((item) => item !== mission);
+		// One persisted profile snapshot contains both the loot credit and the removed mission.
 		this.profiles._internal.persistContext(context);
+		return true;
 	}
 
 	private loadMapData(): MapData | null {

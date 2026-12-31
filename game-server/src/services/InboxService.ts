@@ -100,10 +100,10 @@ async function request(id: string, report?: InboxReport) {
 
 // The outbox lives on the same saved profile as the resolved mission. A service
 // outage must not replay a battle, duplicate loot, or block the army's return.
-export function enqueueReport(profile: playerProfile, report: InboxReport): void {
+export function enqueueReport(profile: playerProfile, report: InboxReport, persist = true): void {
 	profile.inboxId ??= randomUUID();
 	(profile.pendingInboxReports ??= []).push(report);
-	upsertProfile(profile);
+	if (persist) upsertProfile(profile);
 }
 
 const deliveries = new WeakMap<playerProfile, Promise<void>>();

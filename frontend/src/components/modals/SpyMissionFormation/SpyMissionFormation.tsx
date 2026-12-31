@@ -9,6 +9,7 @@ import useSpyViewStore, { type SpySnapshot } from '@/store/useSpyViewStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { ResourceType } from '@/types/ResourceTypes';
 import { Button } from '@/components/ui/button/Button';
+import TroopCard from '@/components/shared/TroopCard/TroopCard';
 import SpyMissionReport from './SpyMissionReport';
 import styles from './SpyMissionFormation.module.sass';
 
@@ -250,9 +251,8 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
       </div>
 
       <div className={styles.unit}>
-        <div className={styles.portrait}>
-          <img src="/assets/units/Шпион-1-Раса.png" alt="Шпион" loading="lazy" />
-        </div>
+        <TroopCard type="spy" variant="large" count={availableSpies} empty={availableSpies <= 0}
+          ariaLabel={`Шпионы: доступно ${availableSpies}`} />
 
         <div className={styles.unitControls}>
           <span className={styles.label}>Миссию выполняет</span>

@@ -28,6 +28,9 @@ export interface playerMission {
   speedMode?: string;
   deathChance?: number;
   arrivalResolved?: boolean;
+  battleUnits?: Record<string, number>;
+  returningUnits?: Record<string, number>;
+  pendingBattleLoot?: Partial<Record<'gold' | 'wood' | 'ore', number>>;
   battleReport?: { success: boolean; error?: string; winner?: string; loot?: Record<string, number>; monsterDefeated?: boolean };
   startedAt?: number;
   arrivalAt?: number;
@@ -107,6 +110,22 @@ const normalizeNumber = (value: unknown): number => {
   return 0;
 };
 
+const normalizeCountRecord = (value: unknown): Record<string, number> | undefined => {
+  if (!isObject(value) || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value);
+  // Missing/corrupt data is different from an explicitly empty or zero-count army.
+  if (entries.some(([key, count]) => !key || typeof count !== 'number' ||
+    !Number.isSafeInteger(count) || count < 0)) return undefined;
+  return Object.fromEntries(entries) as Record<string, number>;
+};
+
+const normalizePendingLoot = (value: unknown): playerMission['pendingBattleLoot'] => {
+  const values = normalizeCountRecord(value);
+  if (!values) return undefined;
+  return Object.fromEntries(Object.entries(values)
+    .filter(([type]) => ['gold', 'wood', 'ore'].includes(type)));
+};
+
 const normalizeMissionLocation = (value: unknown): MissionLocation => {
   if (!isObject(value)) {
     return {
@@ -140,6 +159,9 @@ const normalizeMission = (value: unknown): playerMission | null => {
     deathChance: normalizeNumber(value.deathChance) || undefined,
     arrivalResolved:
       typeof value.arrivalResolved === 'boolean' ? value.arrivalResolved : undefined,
+    battleUnits: normalizeCountRecord(value.battleUnits),
+    returningUnits: normalizeCountRecord(value.returningUnits),
+    pendingBattleLoot: normalizePendingLoot(value.pendingBattleLoot),
     battleReport: isObject(value.battleReport)
       ? value.battleReport as playerMission['battleReport'] : undefined,
     startedAt: normalizeNumber(value.startedAt) || undefined,
@@ -223,7 +245,7 @@ const useMissionsStore = create<MissionsState>((set) => ({
   isLoading: true,
   lastUpdate: null,
 
-  setMissions: (missions) => set({ missions, lastUpdate: Date.now() }),
+  setMissions: (missions) => set({ missions: normalizeMissions(missions), lastUpdate: Date.now() }),
   setLoading: (loading) => set({ isLoading: loading }),
   setLastUpdate: (timestamp) => set({ lastUpdate: timestamp }),
 

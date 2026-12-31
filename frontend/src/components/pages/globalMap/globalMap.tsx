@@ -4,6 +4,8 @@ import CellWithSettlement from './CellWithSettlement/CellWithSettlement';
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuthStore, useCircularMenuStore } from '@/store/stores';
 import { Compass, LoaderCircle, MapPin, TriangleAlert } from 'lucide-react';
+import Tooltip from '@/components/ui/Tooltip/Tooltip';
+import { getExplorationLabel, useMapExploration } from './useMapExploration';
 
 import styles from './globalMap.module.sass';
 
@@ -13,6 +15,16 @@ const MINI_CELL_PX = 10;
 const MAP_REFRESH_INTERVAL_MS = 10_000;
 
 type XY = { x: number; y: number };
+
+function terrainLabel(terrain: Terrain): string {
+  switch (terrain) {
+    case 'Forest': return 'Лес';
+    case 'Desert': return 'Пустыня';
+    case 'Mountains': return 'Горы';
+    case 'Dead Land': return 'Мёртвые земли';
+    default: return 'Неизвестная местность';
+  }
+}
 
 function getMenuPosition(el: HTMLElement) {
   const rect = el.getBoundingClientRect();
@@ -39,6 +51,8 @@ const GlobalMap = () => {
   const { map, meta, selected, isLoading, error, fetchMap, setSelected } = useMapStore();
   const profile = useAuthStore((s) => s.profile);
   const openCircularMenu = useCircularMenuStore((s) => s.openCircularMenu);
+  const isCircularMenuOpen = useCircularMenuStore((s) => s.isCircularMenuOpen);
+  const explorationFeed = useMapExploration(profile?.id);
 
   const didAutoSelectRef = useRef(false);
 
@@ -170,7 +184,13 @@ const GlobalMap = () => {
                   const targetMonster = sc.monsters[0];
                   const hasEnemySettlement = Boolean(enemySettlement);
 
-                  return (
+                  const isEmpty = !hasS && sc.monsters.length === 0;
+                  const cellTitle = `${terrainLabel(sc.terrain)} [${sc.key}]`;
+                  const explorationLabel = isEmpty
+                    ? getExplorationLabel(sc.key, explorationFeed, profile?.exploredCells)
+                    : undefined;
+
+                  const cellButton = (
                     <button
                       type="button"
                       key={sc.key}
@@ -195,7 +215,7 @@ const GlobalMap = () => {
                           undefined,
                           undefined,
                           undefined,
-                          !hasS && sc.monsters.length === 0,
+                          isEmpty,
                           hasEnemySettlement,
                           enemySettlement?.profileId,
                           enemySettlement?.possessionId,
@@ -208,7 +228,7 @@ const GlobalMap = () => {
                         );
                       }}
                       className={`${styles.globalMap__Cell} ${terrainClass(sc.terrain)}`}
-                      aria-label={`Клетка ${sc.innerIndex}, ${sc.terrain}`}
+                      aria-label={isEmpty ? `${cellTitle}, ${explorationLabel}` : `Клетка ${sc.innerIndex}, ${sc.terrain}`}
                     >
                       <div className={styles.globalMap__Cell__Number}>
                         {sc.innerIndex}
@@ -222,6 +242,27 @@ const GlobalMap = () => {
 
                       {(hasS || sc.monsters.length > 0) && <CellWithSettlement sc={sc} />}
                     </button>
+                  );
+
+                  if (!isEmpty) return cellButton;
+
+                  return (
+                    <Tooltip
+                      key={sc.key}
+                      anchor="cursor"
+                      maxWidth={300}
+                      disabled={isCircularMenuOpen}
+                      className={styles.emptyCellTooltipTrigger}
+                      tooltipClassName={styles.emptyCellTooltip}
+                      content={
+                        <div className={styles.emptyCellTooltipContent}>
+                          <strong>{cellTitle}</strong>
+                          <span>{explorationLabel}</span>
+                        </div>
+                      }
+                    >
+                      {cellButton}
+                    </Tooltip>
                   );
                 })}
               </div>

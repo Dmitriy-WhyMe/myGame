@@ -160,50 +160,11 @@ $reportSalmon: color.scale($primary, $lightness: 35%)
     list-style: none
 
 .unit
-    display: grid
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr)
-    align-items: stretch
     min-width: 0
-    min-height: calc($const-xl * 6)
-    padding: calc($const-xs / 3)
-    gap: calc($const-xs / 3)
-    color: $modalSurface
-    background: radial-gradient(ellipse at 38% 42%, $gameUiBackground 0%, $gameUiDark 82%)
-    border: calc($const-xs / 2) solid transparent
-    // Nine-slice the existing ornate frame: its centre contains unit art and a counter,
-    // so using only the frame edges avoids showing a baked-in soldier or count.
-    border-image: url('@/assets/troopsPanel/ref-slot-frame.png') 11 stretch
-
-.portrait
-    display: grid
-    place-items: center
-    height: calc($const-xl * 5)
-    min-width: 0
-    overflow: hidden
-
-    img
-        display: block
-        width: 100%
-        height: 100%
-        min-height: 0
-        object-fit: contain
-
-.unknownUnit
-    display: grid
-    place-items: center
-    gap: calc($const-xs / 3)
-    min-width: 0
-    text-align: center
-    overflow-wrap: anywhere
-
-    span
-        font-size: $text-2xl
-        opacity: .8
-
-    strong
-        font-size: $text-xs
 
 .unitStats
+    container-type: inline-size
+    width: 100%
     display: grid
     align-content: space-evenly
     justify-items: end
@@ -229,9 +190,10 @@ $reportSalmon: color.scale($primary, $lightness: 35%)
 
     dd
         margin: 0
-        font-size: clamp($text-base, 1.7vw, $text-2xl)
-        line-height: 1.05
-        overflow-wrap: anywhere
+        // Fit all three exact values on single lines, even for large armies.
+        font-size: min($text-2xl, calc(145cqw / var(--troop-value-chars, 5)))
+        line-height: 1.1
+        white-space: nowrap
 
 .loss
     color: $reportSalmon
@@ -354,9 +316,6 @@ $reportSalmon: color.scale($primary, $lightness: 35%)
 
     .units
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr))
-
-    .unitStats dd
-        font-size: $text-lg
 
     .loot
         grid-template-columns: 1fr

@@ -1,4 +1,7 @@
 import { Swords } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import TroopCard from '@/components/shared/TroopCard/TroopCard';
+import { getTroopPresentation } from '@/components/shared/TroopCard/troopPresentation';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { BattleReport } from './inbox';
 import { getReportSideLabels } from './reportSideLabels';
@@ -7,17 +10,6 @@ import goldIcon from '@/assets/uiComponent/icons/gold.png';
 import woodIcon from '@/assets/uiComponent/icons/wood.png';
 import oreIcon from '@/assets/uiComponent/icons/stone.png';
 import styles from './BattleReportDetails.module.sass';
-
-const unitImages: Record<string, string> = {
-  warrior: '/assets/units/Воин-1-Раса.png',
-  horseman: '/assets/units/Всадник-1-Раса.png',
-  archer: '/assets/units/Лучник-1-Раса.png',
-  flying: '/assets/units/Летающий-1-Раса.png',
-  porter: '/assets/units/Носильщик-1-Раса.png',
-  mage: '/assets/units/Маг-1-Раса.png',
-  spy: '/assets/units/Шпион-1-Раса.png',
-  explorer: '/assets/units/Исследователь-1-Раса.png',
-};
 
 const unitTitles: Record<string, string> = {
   warrior: 'Воины', horseman: 'Всадники', archer: 'Лучники',
@@ -45,25 +37,24 @@ function armyTotals(troops: BattleTroop[]) {
   }), { before: 0, losses: 0 });
 }
 
-function TroopCard({ troop }: { troop: BattleTroop }) {
+function BattleTroopCard({ troop }: { troop: BattleTroop }) {
   const title = lookup(unitTitles, troop.type) ?? troop.label;
-  const image = lookup(unitImages, troop.type);
+  const presentation = getTroopPresentation(troop.type);
   const survivors = troop.before - troop.losses;
+  const values = [format.format(troop.before), '−' + format.format(troop.losses), format.format(survivors)];
+  const statsStyle = { '--troop-value-chars': Math.max(...values.map(value => value.length)) } as CSSProperties;
   const description = title + ': было ' + format.format(troop.before) +
     ', потери ' + format.format(troop.losses) + ', уцелело ' + format.format(survivors);
 
   return (
-    <li className={styles.unit} aria-label={description} title={description}>
-      <div className={styles.portrait}>
-        {image ? <img src={image} alt="" loading="lazy" /> : <div className={styles.unknownUnit}>
-          <span aria-hidden="true">?</span><strong>{title}</strong>
-        </div>}
-      </div>
-      <dl className={styles.unitStats}>
-        <div><dt>Было</dt><dd>{format.format(troop.before)}</dd></div>
-        <div className={styles.loss}><dt>Потери</dt><dd>−{format.format(troop.losses)}</dd></div>
-        <div className={styles.survived}><dt>Уцелело</dt><dd>{format.format(survivors)}</dd></div>
-      </dl>
+    <li className={styles.unit}>
+      <TroopCard type={troop.type} title={title} variant="horizontal"
+        showTitle={!presentation} ariaLabel={description} nativeTitle
+        stats={<dl className={styles.unitStats} style={statsStyle}>
+          <div><dt>Было</dt><dd>{values[0]}</dd></div>
+          <div className={styles.loss}><dt>Потери</dt><dd>{values[1]}</dd></div>
+          <div className={styles.survived}><dt>Уцелело</dt><dd>{values[2]}</dd></div>
+        </dl>} />
     </li>
   );
 }
@@ -84,7 +75,7 @@ function Army({ title, troops, side }: { title: string; troops: BattleTroop[]; s
         </dl>
       </header>
       {troops.length ? <ul className={styles.units}>
-        {troops.map((troop, index) => <TroopCard key={troop.type + ':' + index} troop={troop} />)}
+        {troops.map((troop, index) => <BattleTroopCard key={troop.type + ':' + index} troop={troop} />)}
       </ul> : <div className={styles.noUnits}>Войск нет</div>}
     </section>
   );

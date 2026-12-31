@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useModalStore } from '@/store/stores';
 import { Button } from '@/components/ui/button/Button';
+import TroopCard from '@/components/shared/TroopCard/TroopCard';
 import styles from './SpyMissionReport.module.sass';
 
 export type SpyReport = {
@@ -28,8 +29,9 @@ type SpyMissionReportProps = {
 
 type LossCardProps = {
   title: string;
-  imageUrl: string;
+  imageUrl?: string;
   imageAlt: string;
+  troopType: string;
   before: number;
   lost: number;
   after: number;
@@ -39,6 +41,7 @@ const LossCard = ({
   title,
   imageUrl,
   imageAlt,
+  troopType,
   before,
   lost,
   after,
@@ -46,9 +49,8 @@ const LossCard = ({
   <section className={styles.lossCard}>
     <h3>{title}</h3>
     <div className={styles.lossCardBody}>
-      <div className={styles.unitImage}>
-        <img src={imageUrl} alt={imageAlt} loading="lazy" />
-      </div>
+      <TroopCard type={troopType} title={imageAlt} imageUrl={imageUrl} variant="large"
+        ariaLabel={imageAlt} />
       <dl className={styles.stats}>
         <div>
           <dt>
@@ -110,7 +112,7 @@ const SpyMissionReport = ({ report, spySuccess }: SpyMissionReportProps) => {
       <div className={styles.comparison}>
         <LossCard
           title="Ваши шпионы"
-          imageUrl="/assets/units/Шпион-1-Раса.png"
+          troopType="spy"
           imageAlt="Шпион"
           before={spiesBefore}
           lost={spiesLost}
@@ -118,6 +120,7 @@ const SpyMissionReport = ({ report, spySuccess }: SpyMissionReportProps) => {
         />
         <LossCard
           title="Противник"
+          troopType="shadowGuard"
           imageUrl="/assets/buildings/Special/Шпионы-1-Раса.png"
           imageAlt="Антишпионы противника"
           before={guardsBefore}

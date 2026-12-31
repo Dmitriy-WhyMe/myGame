@@ -2,41 +2,13 @@ import { useMemo } from 'react';
 import useBuildingsStore from '@/store/useBuildingsStore';
 import useSpyViewStore from '@/store/useSpyViewStore';
 import Tooltip from '@/components/ui/Tooltip/Tooltip';
+import TroopCard from '@/components/shared/TroopCard/TroopCard';
+import { TROOP_CONFIG, type TroopType } from '@/components/shared/TroopCard/troopPresentation';
 import type { ICombatUnits } from '@/types/GlobalTypes';
 
 import styles from './TroopsPanel.module.sass';
 
-const TROOP_CONFIG = [
-  {
-    id: 'porter',
-    title: 'Носильщик',
-    imageUrl: '/assets/units/Носильщик-1-Раса.png',
-  },
-  {
-    id: 'warrior',
-    title: 'Воин',
-    imageUrl: '/assets/units/Воин-1-Раса.png',
-  },
-  {
-    id: 'horseman',
-    title: 'Всадник',
-    imageUrl: '/assets/units/Всадник-1-Раса.png',
-  },
-  {
-    id: 'archer',
-    title: 'Лучник',
-    imageUrl: '/assets/units/Лучник-1-Раса.png',
-  },
-  {
-    id: 'flying',
-    title: 'Летающий',
-    imageUrl: '/assets/units/Летающий-1-Раса.png',
-  },
-] as const;
-
-type TroopType = (typeof TROOP_CONFIG)[number]['id'];
-
-type TroopCard = {
+type TroopData = {
   id: TroopType;
   title: string;
   count: number;
@@ -66,7 +38,7 @@ const TroopsPanel = () => {
       : undefined,
   );
 
-  const troops = useMemo<TroopCard[]>(() => {
+  const troops = useMemo<TroopData[]>(() => {
     if (monsterTroops) {
       return TROOP_CONFIG.map((troop) => ({
         ...troop,
@@ -128,17 +100,15 @@ const TroopsPanel = () => {
                     ) : null
                   }
                 >
-                  <div
-                    className={`${styles.troopCard} ${troop.count === 0 ? styles.troopCardEmpty : ''}`}
-                    aria-label={`${troop.title}: ${troop.count}`}
+                  <TroopCard
+                    type={troop.id}
+                    title={troop.title}
+                    imageUrl={troop.imageUrl}
+                    count={troop.count}
+                    variant="panel"
+                    empty={troop.count === 0}
                     tabIndex={troop.stats ? 0 : -1}
-                  >
-                    <img src={troop.imageUrl} alt="" className={styles.troopImage} />
-                    <div className={styles.troopFooter}>
-                      <span className={styles.countIcon} aria-hidden="true" />
-                      <span className={styles.troopCount}>{troop.count}</span>
-                    </div>
-                  </div>
+                  />
                 </Tooltip>
               </div>
             ))}

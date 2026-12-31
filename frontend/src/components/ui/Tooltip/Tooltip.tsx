@@ -1,4 +1,5 @@
 import {
+  CSSProperties,
   HTMLAttributes,
   ReactNode,
   useCallback,
@@ -21,6 +22,8 @@ interface TooltipPosition {
   placement: TooltipPlacement;
   arrowLeft?: number;
   arrowTop?: number;
+  cursorArrowSide?: TooltipPlacement;
+  cursorArrowOffset?: number;
 }
 
 interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'content'> {
@@ -31,6 +34,7 @@ interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'content'> 
   maxWidth?: number;
   offset?: number;
   preferredPlacement?: TooltipPlacement;
+  anchor?: 'trigger' | 'cursor';
   sideOffset?: number;
   tooltipClassName?: string;
 }
@@ -51,11 +55,13 @@ export function Tooltip({
   maxWidth = 320,
   offset = 10,
   preferredPlacement = 'right',
+  anchor = 'trigger',
   sideOffset = 40,
   tooltipClassName,
   className,
   onMouseEnter,
   onMouseLeave,
+  onMouseMove,
   onFocus,
   onBlur,
   ...rest
@@ -63,8 +69,10 @@ export function Tooltip({
   const tooltipId = useId();
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const closeTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const cursorRef = useRef<{ x: number; y: number } | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const isVisible = isOpen && !disabled && content != null;
   const [position, setPosition] = useState<TooltipPosition>({
     top: 0,
     left: 0,
@@ -107,6 +115,41 @@ export function Tooltip({
     const tooltipRect = tooltip.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
+    const cursor = anchor === 'cursor' ? cursorRef.current : null;
+    if (cursor) {
+      const x = cursor.x;
+      const y = cursor.y;
+      const left = x + offset + tooltipRect.width <= viewportWidth - VIEWPORT_MARGIN
+        ? x + offset
+        : x - offset - tooltipRect.width;
+      const top = y + offset + tooltipRect.height <= viewportHeight - VIEWPORT_MARGIN
+        ? y + offset
+        : y - offset - tooltipRect.height;
+
+      const clampedLeft = clamp(left, VIEWPORT_MARGIN, viewportWidth - tooltipRect.width - VIEWPORT_MARGIN);
+      const clampedTop = clamp(top, VIEWPORT_MARGIN, viewportHeight - tooltipRect.height - VIEWPORT_MARGIN);
+      // Point the tip towards the actual hover coordinate, even after viewport clamping.
+      const cursorArrowSide = y <= clampedTop ? 'top'
+        : y >= clampedTop + tooltipRect.height ? 'bottom'
+        : x <= clampedLeft ? 'left'
+        : x >= clampedLeft + tooltipRect.width ? 'right'
+        : undefined;
+      const cursorArrowOffset = cursorArrowSide === 'top' || cursorArrowSide === 'bottom'
+        ? clamp(x - clampedLeft, ARROW_MARGIN, tooltipRect.width - ARROW_MARGIN)
+        : cursorArrowSide
+          ? clamp(y - clampedTop, ARROW_MARGIN, tooltipRect.height - ARROW_MARGIN)
+          : undefined;
+
+      setPosition({
+        left: clampedLeft,
+        top: clampedTop,
+        placement: 'bottom',
+        cursorArrowSide,
+        cursorArrowOffset,
+      });
+      return;
+    }
+
     const spaces: Record<TooltipPlacement, number> = {
       top: triggerRect.top - VIEWPORT_MARGIN,
       right: viewportWidth - triggerRect.right - VIEWPORT_MARGIN,
@@ -190,16 +233,16 @@ export function Tooltip({
       arrowLeft,
       arrowTop,
     });
-  }, [offset, preferredPlacement, sideOffset]);
+  }, [anchor, offset, preferredPlacement, sideOffset]);
 
   useLayoutEffect(() => {
-    if (!isOpen) return;
+    if (!isVisible) return;
 
     updatePosition();
-  }, [content, isOpen, updatePosition]);
+  }, [content, isVisible, updatePosition]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isVisible) return;
 
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
@@ -208,7 +251,7 @@ export function Tooltip({
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
-  }, [isOpen, updatePosition]);
+  }, [isVisible, updatePosition]);
 
   useEffect(() => {
     return clearCloseTimer;
@@ -219,15 +262,24 @@ export function Tooltip({
       <span
         ref={triggerRef}
         className={clsx(styles.trigger, className)}
-        aria-describedby={isOpen ? tooltipId : undefined}
+        aria-describedby={isVisible ? tooltipId : undefined}
         {...rest}
         onMouseEnter={(event) => {
           onMouseEnter?.(event);
+          if (anchor === 'cursor') cursorRef.current = { x: event.clientX, y: event.clientY };
           openTooltip();
         }}
         onMouseLeave={(event) => {
           onMouseLeave?.(event);
+          cursorRef.current = null;
           closeTooltip();
+        }}
+        onMouseMove={(event) => {
+          onMouseMove?.(event);
+          if (anchor === 'cursor') {
+            cursorRef.current = { x: event.clientX, y: event.clientY };
+            if (isVisible) updatePosition();
+          }
         }}
         onFocus={(event) => {
           onFocus?.(event);
@@ -241,22 +293,25 @@ export function Tooltip({
         {children}
       </span>
 
-      {isOpen && content != null
+      {isVisible
         ? ReactDOM.createPortal(
             <div
               ref={tooltipRef}
               id={tooltipId}
               role="tooltip"
+              data-cursor-arrow={anchor === 'cursor' ? position.cursorArrowSide : undefined}
               className={clsx(
                 styles.tooltip,
                 styles[position.placement],
+                anchor === 'cursor' && styles.cursorTooltip,
                 tooltipClassName,
               )}
               style={{
                 top: position.top,
                 left: position.left,
-                maxWidth,
-              }}
+                '--cursor-arrow-offset': position.cursorArrowOffset !== undefined ? `${position.cursorArrowOffset}px` : undefined,
+                maxWidth: anchor === 'cursor' ? Math.min(maxWidth, Math.max(0, window.innerWidth - VIEWPORT_MARGIN * 2)) : maxWidth,
+              } as CSSProperties}
               onMouseEnter={openTooltip}
               onMouseLeave={closeTooltip}
             >

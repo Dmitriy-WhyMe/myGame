@@ -22,3 +22,45 @@
     pointer-events: auto
     backdrop-filter: blur(2px)
     height: fit-content
+
+.cursorTooltip
+    pointer-events: none
+    box-sizing: border-box
+
+    &[data-cursor-arrow]::before
+        content: ''
+        position: absolute
+        width: 10px
+        height: 10px
+        background: var(--cursor-arrow-fill, rgba(18, 12, 20, .92))
+        border: 0 solid var(--cursor-arrow-border, rgba(255, 255, 255, .78))
+        pointer-events: none
+        box-sizing: border-box
+
+    &[data-cursor-arrow='top']::before
+        top: -6px
+        left: var(--cursor-arrow-offset)
+        transform: translateX(-50%) rotate(45deg)
+        border-top-width: 1px
+        border-left-width: 1px
+
+    &[data-cursor-arrow='bottom']::before
+        bottom: -6px
+        left: var(--cursor-arrow-offset)
+        transform: translateX(-50%) rotate(45deg)
+        border-bottom-width: 1px
+        border-right-width: 1px
+
+    &[data-cursor-arrow='left']::before
+        left: -6px
+        top: var(--cursor-arrow-offset)
+        transform: translateY(-50%) rotate(45deg)
+        border-bottom-width: 1px
+        border-left-width: 1px
+
+    &[data-cursor-arrow='right']::before
+        right: -6px
+        top: var(--cursor-arrow-offset)
+        transform: translateY(-50%) rotate(45deg)
+        border-top-width: 1px
+        border-right-width: 1px

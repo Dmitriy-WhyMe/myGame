@@ -1,3 +1,5 @@
+import type { ResourceType } from './resources.types';
+
 export const KNOWN_MISSION_TARGETS = [
 	'CellResearch',
 	'TransportationResources',
@@ -35,6 +37,9 @@ export interface playerMission {
 	battleTarget?: { profileId?: number; possessionId?: number; monsterId?: number };
 	battleUnits?: Record<string, number>;
 	battleOrigins?: Record<string, number>;
+	battleOriginPossessionId?: number;
+	/** Only new resolved missions have this field. Old reports were already credited. */
+	pendingBattleLoot?: Partial<Record<ResourceType, number>>;
 	battleReport?: BattleMissionReport;
 	returningUnits?: Record<string, number>;
 	startedAt?: number;

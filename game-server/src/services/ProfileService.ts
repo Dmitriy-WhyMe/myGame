@@ -29,6 +29,9 @@ export interface PlayerGameContext {
 	scienceManager: ScienceManager;
 	populationManager: PopulationManager;
 	mainBuildingCapacityApplied: number;
+	// Managers belong to the city loaded when this context was created, not a mutable active flag.
+	managedPossessionId?: number;
+	managedPossessionCellKey?: string;
 }
 
 const MAIN_BUILDING_TEMPLATE_ID = 0;
@@ -67,8 +70,9 @@ export class ProfileService {
 			.map((building) => ({ ...building }));
 	}
 
-	private persistContext(ctx: PlayerGameContext): void {
-		const possession = this.getActivePossession(ctx.profile);
+	private snapshotContext(ctx: PlayerGameContext): void {
+		const possession = ctx.profile.possessions.find(p =>
+			p.id === ctx.managedPossessionId && p.cellKey === ctx.managedPossessionCellKey);
 		if (!possession) return;
 
 		const buildings = ctx.buildingManager
@@ -79,6 +83,10 @@ export class ProfileService {
 		possession.people = ctx.populationManager.getPeople();
 		possession.resources = ctx.resourceManager.getAllResources();
 		ctx.profile.science = ctx.scienceManager.getScience();
+	}
+
+	private persistContext(ctx: PlayerGameContext): void {
+		this.snapshotContext(ctx);
 		upsertProfile(ctx.profile);
 	}
 
@@ -157,6 +165,8 @@ export class ProfileService {
 			populationManager,
 			buildingManager,
 			mainBuildingCapacityApplied: 0,
+			managedPossessionId: activePossession?.id,
+			managedPossessionCellKey: activePossession?.cellKey,
 		};
 
 		this.applyMainBuildingBonusesAbsolute(ctx, initialMainLevel);
@@ -444,8 +454,14 @@ export class ProfileService {
 						ctx.profile.exploredCells = [];
 					}
 
-					if (!ctx.profile.exploredCells.includes(mission.placeArrival.cellKeyPossession)) {
-						ctx.profile.exploredCells.push(mission.placeArrival.cellKeyPossession);
+					const exploredCell = mission.placeArrival.cellKeyPossession;
+					if (!ctx.profile.exploredCells.includes(exploredCell)) {
+						ctx.profile.exploredCells.push(exploredCell);
+					}
+					// Only a successful research arrival sets a date, including repeat visits.
+					// Old resolved missions and failed attempts must not fabricate or reset it.
+					if (/^[1-9]\d*-[1-9]\d*-[1-9]\d*$/.test(exploredCell)) {
+						ctx.profile.exploredAtByCell = { ...ctx.profile.exploredAtByCell, [exploredCell]: now };
 					}
 
 					changed = true;
@@ -497,6 +513,7 @@ export class ProfileService {
 			this.flushReadyConstructionsCtx(ctx),
 		applyMainBuildingBonusesAbsolute: (ctx: PlayerGameContext, lvl: number) =>
 			this.applyMainBuildingBonusesAbsolute(ctx, lvl),
+		snapshotContext: (ctx: PlayerGameContext) => this.snapshotContext(ctx),
 		persistContext: (ctx: PlayerGameContext) => this.persistContext(ctx),
 	};
 }

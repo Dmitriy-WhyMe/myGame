@@ -44,6 +44,8 @@ type ResearchersMeta = {
 	deathMultiplier: number;
 };
 
+type TrainingPayment = () => { success: boolean; error?: string };
+
 type ResearchersTrainingQueue = TrainingQueue;
 type SpiesTrainingQueue = TrainingQueue;
 type ShadowGuardsTrainingQueue = TrainingQueue;
@@ -1172,7 +1174,8 @@ export class BuildingManager {
 	public addResearchersToBuilding(
 		buildingId: string,
 		count: number,
-		options?: { cityId?: number; timeMultiplier?: number; deathMultiplier?: number }
+		options?: { cityId?: number; timeMultiplier?: number; deathMultiplier?: number },
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		if (!Number.isInteger(count) || count <= 0) {
 			return { success: false, error: 'Некорректное количество исследователей' };
@@ -1205,6 +1208,25 @@ export class BuildingManager {
 			return { success: false, error: 'Не удалось инициализировать исследователей' };
 		}
 
+		this.applyResearchersTraining(pb);
+
+		const maxResearchers =
+			template.levels.find((level) => level.level === pb.level)?.numberResearchers ??
+			0;
+		const occupiedResearchers =
+			pb.researchers.aliveResearchers + pb.researchers.trainingInProgress;
+		const freeSlots = Math.max(0, maxResearchers - occupiedResearchers);
+
+		if (count > freeSlots) {
+			return {
+				success: false,
+				error: `Недостаточно мест для исследователей. Доступно: ${freeSlots}`,
+			};
+		}
+
+		// All order constraints are checked before spending anything.
+		const payment = pay?.();
+		if (payment && !payment.success) return payment;
 		const cfg = this.getResearchersCfg();
 		const currentMeta = this.researchersMetaByBuildingId.get(pb.id) ?? {
 			cityId: cfg.cityId,
@@ -1225,22 +1247,6 @@ export class BuildingManager {
 					: currentMeta.deathMultiplier,
 		});
 
-		this.applyResearchersTraining(pb);
-
-		const maxResearchers =
-			template.levels.find((level) => level.level === pb.level)?.numberResearchers ??
-			0;
-		const occupiedResearchers =
-			pb.researchers.aliveResearchers + pb.researchers.trainingInProgress;
-		const freeSlots = Math.max(0, maxResearchers - occupiedResearchers);
-
-		if (count > freeSlots) {
-			return {
-				success: false,
-				error: `Недостаточно мест для исследователей. Доступно: ${freeSlots}`,
-			};
-		}
-
 		this.enqueueResearchersTraining(pb, count);
 
 		return { success: true, building: this.toPublicBuilding(pb) };
@@ -1248,7 +1254,8 @@ export class BuildingManager {
 
 	public addSpiesToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		if (!Number.isInteger(count) || count <= 0) {
 			return { success: false, error: 'Некорректное количество шпионов' };
@@ -1295,6 +1302,9 @@ export class BuildingManager {
 			};
 		}
 
+		// All order constraints are checked before spending anything.
+		const payment = pay?.();
+		if (payment && !payment.success) return payment;
 		this.enqueueSpiesTraining(pb, count);
 
 		return { success: true, building: this.toPublicBuilding(pb) };
@@ -1302,7 +1312,8 @@ export class BuildingManager {
 
 	public addShadowGuardsToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		if (!Number.isInteger(count) || count <= 0) {
 			return { success: false, error: 'Некорректное количество теневых стражей' };
@@ -1357,6 +1368,9 @@ export class BuildingManager {
 			};
 		}
 
+		// All order constraints are checked before spending anything.
+		const payment = pay?.();
+		if (payment && !payment.success) return payment;
 		this.enqueueShadowGuardsTraining(pb, count);
 
 		return { success: true, building: this.toPublicBuilding(pb) };
@@ -1366,7 +1380,8 @@ export class BuildingManager {
 		buildingId: string,
 		count: number,
 		unitType: string,
-		unitTitle: string
+		unitTitle: string,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		if (!Number.isInteger(count) || count <= 0) {
 			return { success: false, error: `Некорректное количество: ${unitTitle}` };
@@ -1417,6 +1432,9 @@ export class BuildingManager {
 			};
 		}
 
+		// All order constraints are checked before spending anything.
+		const payment = pay?.();
+		if (payment && !payment.success) return payment;
 		this.enqueuePortersTraining(pb, count);
 
 		return { success: true, building: this.toPublicBuilding(pb) };
@@ -1424,61 +1442,71 @@ export class BuildingManager {
 
 	public addPortersToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		return this.addCombatUnitsToBuilding(
 			buildingId,
 			count,
 			'porter',
-			'носильщиков'
+			'носильщиков',
+			pay
 		);
 	}
 
 	public addWarriorsToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		return this.addCombatUnitsToBuilding(
 			buildingId,
 			count,
 			'warrior',
-			'воинов'
+			'воинов',
+			pay
 		);
 	}
 
 	public addHorsemenToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		return this.addCombatUnitsToBuilding(
 			buildingId,
 			count,
 			'horseman',
-			'всадников'
+			'всадников',
+			pay
 		);
 	}
 
 	public addArchersToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		return this.addCombatUnitsToBuilding(
 			buildingId,
 			count,
 			'archer',
-			'лучников'
+			'лучников',
+			pay
 		);
 	}
 
 	public addFlyingToBuilding(
 		buildingId: string,
-		count: number
+		count: number,
+		pay?: TrainingPayment
 	): { success: boolean; error?: string; building?: PlayerBuilding } {
 		return this.addCombatUnitsToBuilding(
 			buildingId,
 			count,
 			'flying',
-			'летающих'
+			'летающих',
+			pay
 		);
 	}
 

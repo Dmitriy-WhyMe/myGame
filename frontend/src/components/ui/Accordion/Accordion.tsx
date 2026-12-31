@@ -3,7 +3,8 @@ import styles from './Accordion.module.sass';
 
 export interface AccordionItem {
   id: string;
-  title: ReactNode;
+  title: ReactNode | ((open: boolean) => ReactNode);
+  expandable?: boolean;
   meta?: ReactNode;
   content: ReactNode;
 }
@@ -11,21 +12,26 @@ export interface AccordionItem {
 interface AccordionProps {
   items: readonly AccordionItem[];
   ariaLabel?: string;
+  variant?: 'default' | 'table';
 }
 
 /** Exclusive, initially collapsed accordion; stable item ids key both DOM and selection. */
-export default function Accordion({ items, ariaLabel }: AccordionProps) {
+export default function Accordion({ items, ariaLabel, variant = 'default' }: AccordionProps) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const openItemExists = openId !== null && items.some(item => item.id === openId);
+  const openItemExists = openId !== null && items.some(item => item.id === openId && item.expandable !== false);
 
   useEffect(() => {
     if (openId !== null && !openItemExists) setOpenId(null);
   }, [openId, openItemExists]);
 
   return (
-    <ul className={styles.list} aria-label={ariaLabel}>
+    <ul className={styles.list} data-variant={variant} aria-label={ariaLabel}>
       {items.map(item => {
         const open = openId === item.id;
+        const title = typeof item.title === 'function' ? item.title(open) : item.title;
+        if (item.expandable === false) {
+          return <li key={item.id} className={styles.staticItem}>{title}</li>;
+        }
         return (
           <li key={item.id}>
             <details className={styles.item} open={open}>
@@ -35,7 +41,7 @@ export default function Accordion({ items, ariaLabel }: AccordionProps) {
                 event.preventDefault();
                 setOpenId(current => current === item.id ? null : item.id);
               }}>
-                <span>{item.title}</span>
+                <span>{title}</span>
                 {item.meta !== undefined && <span className={styles.meta}>{item.meta}</span>}
               </summary>
               {open && item.content}

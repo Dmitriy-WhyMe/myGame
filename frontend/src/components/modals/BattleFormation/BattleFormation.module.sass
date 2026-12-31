@@ -2,35 +2,253 @@
 
 .battle
     width: 100%
+    display: grid
+    gap: $const-base
+    padding-bottom: $const-base
     color: $modalText
 
-    h2
-        margin: $const-sm 0
-        font-size: $text-xl
+    &, *
+        box-sizing: border-box
 
-.target
-    padding-bottom: $const-xs
-    border-bottom: 1px solid $modalBorder
-
-.unit
-    display: flex
+.route
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)
+    gap: $const-xs
     align-items: center
-    justify-content: space-between
-    gap: $const-sm
-    padding: $const-xs 0
 
-    input, select
-        width: 80px
-        padding: $const-xs
+.routePanel
+    display: grid
+    gap: calc($const-xs / 3)
+    padding: $const-xs
+    min-width: 0
+    border: 1px solid $modalBorder
+    border-radius: calc($const-xs / 2)
+    background: rgba($modalSurface, .72)
+    overflow-wrap: anywhere
+
+    span, small
+        font-size: $text-xs
+
+    strong
+        font-size: $text-lg
+        line-height: 1.2
+
+.routeArrow
+    color: $modalText
+
+.army, .travel
+    display: grid
+    gap: $const-xs
+    min-width: 0
+
+.armyHeader, .travelHeading
+    display: flex
+    justify-content: space-between
+    align-items: center
+    flex-wrap: wrap
+    gap: calc($const-xs / 2)
+
+    h2
+        margin: 0
+        display: flex
+        align-items: center
+        gap: calc($const-xs / 2)
+        font-size: $text-lg
+
+    > span
+        font-size: $text-sm
+
+.travelHeading
+    justify-content: flex-start
+
+.estimate
+    margin-left: auto
+    font-size: $text-xs
+
+.selectionControls
+    display: flex
+    justify-content: space-between
+    align-items: center
+    flex-wrap: wrap
+    gap: calc($const-xs / 2)
+
+.bulkActions, .quantitySteps
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: calc($const-xs / 3)
+
+    > button
+        padding: calc($const-xs / 2) $const-xs
         color: $modalText
         background: $modalSurface
         border: 1px solid $modalBorder
+        border-radius: calc($const-xs / 3)
+        font-size: $text-sm
+        font-weight: 700
+        cursor: pointer
 
-        &:focus-visible
-            outline: 2px solid $modalText
+        &:hover:not(:disabled)
+            background: $gameUiText
 
-    select
-        width: auto
+        &:disabled
+            opacity: .5
+            cursor: default
+
+.quantitySteps
+    > span
+        font-weight: 700
+        font-size: $text-sm
+
+    > button
+        min-width: calc($const-xl * 2)
+        padding-inline: calc($const-xs / 2)
+
+        &[aria-pressed='true']
+            color: $modalSurface
+            background: $modalText
+
+.units
+    display: grid
+    grid-template-columns: repeat(5, minmax(0, 1fr))
+    gap: calc($const-xs / 2)
+
+.unitCard
+    display: grid
+    justify-items: stretch
+    gap: calc($const-xs / 3)
+    min-width: 0
+    padding: calc($const-xs / 2)
+    color: $gameUiText
+    background: $gameUiBackground
+    border: 1px solid $modalBorder
+    border-radius: calc($const-xs / 2)
+    text-align: center
+    box-shadow: inset 0 0 0 1px rgba($modalAccent, .2)
+
+    &[data-selected='true']
+        border-color: $modalAccent
+        box-shadow: inset 0 0 0 1px $modalAccent
+
+.formationTroop
+    // Keep five selection controls and the action footer visible at ordinary desktop heights.
+    max-width: calc($const-xl * 6)
+    justify-self: center
+
+.available
+    font-size: $text-xs
+    color: $gameUiText
+
+.stepper
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr) auto
+    align-items: stretch
+    gap: calc($const-xs / 4)
+
+    button
+        display: grid
+        place-items: center
+        padding: calc($const-xs / 3)
+        color: $gameUiText
+        background: $gameUiDark
+        border: 1px solid $modalBorder
+        border-radius: calc($const-xs / 4)
+        cursor: pointer
+
+        &:hover:not(:disabled)
+            background: $modalText
+
+        &:disabled
+            opacity: .35
+            cursor: default
+
+    input
+        min-width: 0
+        width: 100%
+        padding: calc($const-xs / 3)
+        text-align: center
+        font-size: $text-sm
+        font-weight: 700
+        font-variant-numeric: tabular-nums
+        appearance: textfield
+        -moz-appearance: textfield
+
+        &::-webkit-inner-spin-button, &::-webkit-outer-spin-button
+            -webkit-appearance: none
+            margin: 0
+
+        &:disabled
+            opacity: .6
+
+.speeds
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    gap: calc($const-xs / 2)
+
+    button
+        position: relative
+        min-width: 0
+        padding: $const-xs calc($const-xs / 3)
+        color: $modalText
+        background: $modalSurface
+        border: 1px solid $modalBorder
+        border-radius: calc($const-xs / 2)
+        font-size: $text-base
+        font-weight: 700
+        cursor: pointer
+        box-shadow: inset 0 1px $accent-light, 0 2px 3px rgba($primary, .13)
+
+        &[aria-pressed='true']
+            color: $modalSurface
+            background: $modalText
+            border-color: $modalBorder
+            box-shadow: inset 0 1px $modalAccent, 0 2px 4px rgba($primary, .27)
+
+            &::after
+                content: ''
+                position: absolute
+                right: 38%
+                bottom: 4px
+                left: 38%
+                height: 2px
+                background: $gameUiText
+                border-radius: 2px
+
+        &:hover:not([aria-pressed='true']):not(:disabled)
+            background: $gameUiText
+
+        &:disabled
+            opacity: .65
+            cursor: default
+
+.times
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: $const-xs
+
+.time
+    display: grid
+    gap: calc($const-xs / 3)
+    padding: $const-xs
+    background: rgba($modalSurface, .7)
+    border: 1px solid $modalBorder
+    border-radius: calc($const-xs / 2)
+
+    > span, small
+        font-size: $text-sm
+
+    strong
+        color: $modalText
+        font-size: $text-2xl
+        line-height: 1.15
+        font-weight: 700
+        font-variant-numeric: tabular-nums
+        overflow-wrap: anywhere
+
+.notice, .error
+    margin: 0
+    font-size: $text-sm
+    text-align: center
 
 .error
     color: $primary
@@ -38,6 +256,54 @@
 .actions
     display: flex
     justify-content: center
+    align-items: center
+    flex-wrap: wrap
     gap: $const-xs
-    margin-top: $const-lg
+    padding-top: calc($const-xs / 2)
+    border-top: 1px solid $modalBorder
 
+.battle :focus-visible
+    outline: 2px solid $modalInfo
+    outline-offset: 2px
+
+@media (max-width: $sm)
+    .battle
+        gap: $const-xs
+
+    .route
+        grid-template-columns: minmax(0, 1fr)
+        gap: calc($const-xs / 3)
+
+    .routeArrow
+        display: none
+
+    .selectionControls
+        justify-content: flex-start
+
+    .quantitySteps > button
+        min-width: calc($const-xl * 1.65)
+
+    .units
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))
+
+    .speeds
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    .times
+        gap: calc($const-xs / 2)
+
+    .time
+        padding: calc($const-xs / 2)
+
+        strong
+            font-size: $text-lg
+
+    .actions
+        justify-content: stretch
+
+        > button
+            flex: 1 1 auto
+            min-width: 0
+
+    .estimate
+        margin-left: 0

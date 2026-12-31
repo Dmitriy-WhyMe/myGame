@@ -1,4 +1,5 @@
 import type express from 'express';
+import { inboxIdentity } from '../services/InboxSession';
 import fs from 'fs';
 import path from 'path';
 
@@ -222,6 +223,41 @@ export function registerMapRoutes(app: express.Application) {
 					.filter((cellKey) => occupiedCellKeys.has(cellKey)),
 			})),
 		});
+	});
+
+	// Research dates are private. The legacy map viewer query is not authentication;
+	// use the existing verified HttpOnly session under its /api/inbox cookie path.
+	app.get('/api/inbox/map-exploration', (req, res) => {
+		res.set('Cache-Control', 'no-store');
+		try {
+			const session = inboxIdentity(req);
+			if (!session) return res.sendStatus(401);
+			const viewer = loadProfiles().find(profile =>
+				profile.id === session.profileId && profile.inboxId === session.inboxId);
+			if (!viewer) return res.sendStatus(401);
+			const mapData = loadMap();
+			if (!mapData) return res.sendStatus(503);
+
+			const researched = new Set(Array.isArray(viewer.exploredCells) ? viewer.exploredCells : []);
+			const exploredCells: string[] = [];
+			const exploredAtByCell: Record<string, number> = {};
+			const now = Date.now();
+			// Filter against the actual map; omit malformed/stale persisted keys and
+			// do not invent dates for legacy explored cells.
+			for (const region of mapData.map) {
+				for (const cell of region.subCells) {
+					const key = `${region.key}-${cell.innerIndex}`;
+					if (!researched.has(key)) continue;
+					exploredCells.push(key);
+					const timestamp = viewer.exploredAtByCell?.[key];
+					if (typeof timestamp === 'number' && Number.isSafeInteger(timestamp) &&
+						timestamp > 0 && timestamp <= now) exploredAtByCell[key] = timestamp;
+				}
+			}
+			return res.json({ profileId: viewer.id, exploredCells, exploredAtByCell });
+		} catch {
+			return res.sendStatus(503);
+		}
 	});
 
 	app.get('/api/map', async (req, res) => {

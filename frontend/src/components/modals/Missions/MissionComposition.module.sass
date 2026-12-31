@@ -1,0 +1,115 @@
+@use '@/SASS/blocks/vars' as *
+
+.composition
+    display: grid
+    gap: $const-xs
+    padding: $const-base
+    color: $gameUiText
+    background: linear-gradient(115deg, $gameUiBackground, $gameUiDark 70%)
+    min-width: 0
+
+.units
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr))
+    gap: calc($const-xs * .75)
+    margin: 0
+    padding: 0
+    list-style: none
+
+.unit
+    min-width: 0
+    max-width: 220px
+
+.notice
+    margin: 0
+    padding: calc($const-xs / 2)
+    font-size: $text-sm
+
+.cargo
+    display: flex
+    gap: calc($const-xs / 2) $const-xs
+    flex-wrap: wrap
+    align-items: center
+    padding: calc($const-xs / 2) $const-xs
+    background: rgba($modalBorder, .13)
+    border-radius: calc($const-xs / 3)
+    width: fit-content
+    max-width: 100%
+    box-sizing: border-box
+
+    > strong
+        font-size: $text-base
+        color: $gameUiText
+
+    ul
+        display: flex
+        flex-wrap: wrap
+        gap: calc($const-xs * .75)
+        margin: 0
+        padding: 0
+        list-style: none
+        max-width: 100%
+
+    li
+        display: flex
+        align-items: center
+        gap: calc($const-xs / 3)
+        color: $modalSurface
+        font-size: $text-base
+
+    img
+        width: calc($const-xl * 1.4)
+        height: calc($const-xl * 1.4)
+        object-fit: contain
+
+    li > strong
+        color: $modalSurface
+        font-variant-numeric: tabular-nums
+
+// Expanded mission details should stay compact even in the widest modal.
+.composition[data-compact='false']
+    --troop-counter-font-size: 27px
+
+    .units
+        grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 136px))
+        justify-content: start
+
+    .unit
+        max-width: 136px
+.composition[data-compact='true']
+    --troop-counter-font-size: 22px
+    width: max-content
+    min-width: min(var(--troop-width), calc(100vw - 42px))
+    max-width: min(644px, calc(100vw - 42px))
+    padding: 0
+    gap: calc($const-xs / 2)
+    background: transparent
+
+    .units
+        grid-template-columns: repeat(auto-fit, minmax(96px, 108px))
+        justify-content: center
+        gap: calc($const-xs / 2)
+
+    .cargo
+        gap: calc($const-xs / 2)
+        padding: calc($const-xs / 3) calc($const-xs / 2)
+        justify-content: center
+        width: 100%
+
+        > strong
+            font-size: $text-base
+
+        ul
+            gap: calc($const-xs / 2)
+
+        li
+            gap: 3px
+            font-size: $text-sm
+
+        img
+            width: 22px
+            height: 22px
+
+@media (max-width: $sm)
+    .composition
+        padding: $const-xs

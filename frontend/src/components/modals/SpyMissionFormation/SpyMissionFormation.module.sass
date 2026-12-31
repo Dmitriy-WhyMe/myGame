@@ -59,20 +59,6 @@
     align-items: center
     gap: $const-xl
 
-.portrait
-    display: grid
-    place-items: center
-    height: 156px
-    color: $modalText
-    background: radial-gradient($modalSurface, $modalAccent)
-    border: 1px solid $modalBorder
-    border-radius: 9px
-
-    img
-        max-width: 100%
-        max-height: 150px
-        object-fit: contain
-
 .unitControls
     min-width: 0
 
@@ -160,12 +146,6 @@
         grid-template-columns: 105px minmax(0, 1fr)
         gap: $const-xs
 
-    .portrait
-        height: 115px
-
-        img
-            max-height: 110px
-
     .stepper
         flex-wrap: wrap
 
@@ -178,9 +158,3 @@
 @media (max-width: $sm)
     .unit
         grid-template-columns: 1fr
-
-    .portrait
-        height: 90px
-
-        img
-            max-height: 88px

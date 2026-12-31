@@ -1,0 +1,140 @@
+@use '@/SASS/blocks/vars' as *
+
+.card
+    display: flex
+    flex-direction: column
+    min-width: 0
+    width: 100%
+    color: $gameUiText
+
+.visual
+    position: relative
+    display: grid
+    grid-template-columns: minmax(0, 1fr)
+    grid-template-rows: minmax(0, 1fr)
+    width: 100%
+    min-width: 0
+    padding: 9% 9% 6%
+    box-sizing: border-box
+    aspect-ratio: 140 / 188
+    overflow: hidden
+    background: url('@/assets/troopsPanel/ref-slot-frame.png') center / 100% 100% no-repeat, radial-gradient(ellipse at 50% 44%, $gameUiBackground, $gameUiDark 86%)
+
+.main
+    display: grid
+    grid-template-columns: minmax(0, 1fr)
+    min-height: 0
+    min-width: 0
+    align-items: center
+    overflow: hidden
+
+.portrait
+    display: block
+    width: 104%
+    height: 100%
+    min-height: 0
+    margin-inline: -2%
+    object-fit: contain
+
+.unknown
+    display: grid
+    place-items: center
+    color: $gameUiText
+    font-size: $text-2xl
+    height: 100%
+
+.counter
+    // Counts sit on the portrait, inside the existing outer golden frame.
+    position: absolute
+    z-index: 1
+    inset-inline-end: 9%
+    inset-block-end: 6%
+    max-width: 82%
+    min-width: 0
+    color: $modalSurface
+    font-size: var(--troop-counter-font-size, #{$text-2xl})
+    font-weight: 700
+    line-height: 1
+    font-variant-numeric: tabular-nums
+    text-shadow: 0 1px 2px $gameUiDark, 0 0 4px $gameUiDark
+    pointer-events: none
+.count
+    min-width: 0
+    white-space: nowrap
+    text-align: right
+
+    &[data-length='long']
+        font-size: .75em
+
+    &[data-length='very-long']
+        font-size: .55em
+
+    &[data-length='huge']
+        font-size: .36em
+
+.empty
+    cursor: default
+    filter: grayscale(.85) brightness(.75)
+
+.stats
+    min-width: 0
+    min-height: 0
+
+.title
+    text-align: center
+    font-weight: 700
+    font-size: $text-sm
+    overflow-wrap: anywhere
+
+.controls
+    min-width: 0
+    width: 100%
+
+// Preserve the original HUD card exactly; cqw is relative to the HUD container.
+.panel
+    grid-area: 1 / 1
+    z-index: 1
+
+    &.visual
+        flex: 0 0 100%
+        max-width: 100%
+        align-self: flex-start
+        min-height: 0
+        padding: 1.35cqw 1.4cqw .95cqw
+
+.compact
+    .visual
+        // The small mission card uses the same artwork with slightly less vertical space.
+        aspect-ratio: 108 / 138
+        padding: 7% 9% 6%
+
+    .counter
+        font-size: var(--troop-counter-font-size, #{$text-lg})
+        font-weight: 700
+
+.large
+    .visual
+        aspect-ratio: 140 / 164
+
+    .counter
+        font-weight: 700
+
+.horizontal
+    .visual
+        aspect-ratio: 180 / 125
+        padding: 6% 7%
+
+    .main
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr)
+        gap: calc($const-xs / 3)
+
+    .portrait
+        width: 100%
+        margin: 0
+
+    .counter
+        font-size: $text-lg
+
+@media (max-width: $sm)
+    .large .counter
+        font-size: var(--troop-counter-font-size, #{$text-xl})

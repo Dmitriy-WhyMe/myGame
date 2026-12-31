@@ -140,10 +140,11 @@ export class ProfileController {
 			const changed = setActivePossession(profile, possessionId);
 			if (changed) upsertProfile(profile);
 
+			const { inboxId: _id, pendingInboxReports: _outbox, exploredAtByCell: _explorationDates, ...publicProfile } = profile;
 			return res.json({
 				success: true,
 				data: {
-					profile,
+					profile: publicProfile,
 					possessions: profile.possessions,
 				},
 			});

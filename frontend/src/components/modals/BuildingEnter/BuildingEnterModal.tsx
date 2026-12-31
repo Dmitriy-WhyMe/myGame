@@ -9,13 +9,15 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react';
-import { useAuthStore, useModalStore } from '@/store/stores';
+import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
+import useSpyViewStore from '@/store/useSpyViewStore';
 import useScienceStore from '@/store/useScienceStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { Button } from '@/components/ui/button/Button';
 import { BuildingLocation, type ICombatUnits, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 import UnitOrder from './UnitOrder';
+import { getTroopPresentation } from '@/components/shared/TroopCard/troopPresentation';
 import styles from './BuildingEnterModal.module.sass';
 
 type BuildingEnterModalProps = {
@@ -69,7 +71,6 @@ const UNIT_ORDER_CONFIGS = [
     ...COMMON_UNIT_ORDER_FIELDS,
     orderEndpoint: '/api/game/buildings/spies/order',
     unitTitle: 'Шпион',
-    imageUrl: '/assets/units/Шпион-1-Раса.png',
   },
   {
     enabledForBuildingTitle: 'Штаб Теневой стражи',
@@ -79,7 +80,6 @@ const UNIT_ORDER_CONFIGS = [
     ...COMMON_UNIT_ORDER_FIELDS,
     orderEndpoint: '/api/game/buildings/shadow-guards/order',
     unitTitle: 'Теневой страж',
-    imageUrl: '/assets/units/Шпион-1-Раса.png',
   },
   {
     enabledForBuildingTitle: 'Лагерь носильщиков',
@@ -88,7 +88,7 @@ const UNIT_ORDER_CONFIGS = [
     ...COMBAT_UNIT_ORDER_DEFAULTS,
     orderEndpoint: '/api/game/buildings/porters/order',
     unitTitle: 'Носильщик',
-    imageUrl: '/assets/units/Носильщик-1-Раса.png',
+
   },
   {
     enabledForBuildingTitle: 'Казармы воинов',
@@ -97,7 +97,7 @@ const UNIT_ORDER_CONFIGS = [
     ...COMBAT_UNIT_ORDER_DEFAULTS,
     orderEndpoint: '/api/game/buildings/warriors/order',
     unitTitle: 'Воин',
-    imageUrl: '/assets/units/Воин-1-Раса.png',
+
   },
   {
     enabledForBuildingTitle: 'Лагерь всадников',
@@ -106,7 +106,7 @@ const UNIT_ORDER_CONFIGS = [
     ...COMBAT_UNIT_ORDER_DEFAULTS,
     orderEndpoint: '/api/game/buildings/horsemen/order',
     unitTitle: 'Всадник',
-    imageUrl: '/assets/units/Всадник-1-Раса.png',
+
   },
   {
     enabledForBuildingTitle: 'Лагерь лучников',
@@ -115,7 +115,7 @@ const UNIT_ORDER_CONFIGS = [
     ...COMBAT_UNIT_ORDER_DEFAULTS,
     orderEndpoint: '/api/game/buildings/archers/order',
     unitTitle: 'Лучник',
-    imageUrl: '/assets/units/Лучник-1-Раса.png',
+
   },
   {
     enabledForBuildingTitle: 'Лагерь летающих',
@@ -124,7 +124,7 @@ const UNIT_ORDER_CONFIGS = [
     ...COMBAT_UNIT_ORDER_DEFAULTS,
     orderEndpoint: '/api/game/buildings/flying/order',
     unitTitle: 'Летающий',
-    imageUrl: '/assets/units/Летающий-1-Раса.png',
+
   },
 ] as const;
 
@@ -173,6 +173,12 @@ const getNumberField = (source: unknown, field: string) => {
   return typeof value === 'number' ? value : 0;
 };
 
+const getKnownCount = (source: unknown, field: string): number | undefined => {
+  if (!source || typeof source !== 'object') return undefined;
+  const value = (source as Record<string, unknown>)[field];
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+};
+
 type UnitOrderConfig = (typeof UNIT_ORDER_CONFIGS)[number];
 type CombatUnitStats = NonNullable<ICombatUnits['stats']>;
 
@@ -185,7 +191,7 @@ const isUnitOrderEnabled = (
   ('enabledForBuildingId' in config && config.enabledForBuildingId === idBuilding);
 
 const getMaxUnits = (config: UnitOrderConfig, currentLevel: unknown) =>
-  'maxLevelField' in config ? getNumberField(currentLevel, config.maxLevelField) : 0;
+  'maxLevelField' in config ? getKnownCount(currentLevel, config.maxLevelField) : undefined;
 
 const getMaxOrderCount = (config: UnitOrderConfig, currentLevel: unknown) => {
   const fallback = 'maxOrderCount' in config ? config.maxOrderCount : undefined;
@@ -257,19 +263,27 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     combatUnitsBuilding,
   } = content;
 
+  // The circular menu holds a snapshot. Read current server-provided combat stats
+  // from the matching building so a science upgrade updates an already open modal.
+  const isSpyView = useSpyViewStore(state => state.isViewing);
+  const liveBuilding = useBuildingsStore(state => !isSpyView && idBuildingBackend
+    ? state.buildings.find(building => building.id === idBuildingBackend && building.buildingId === idBuilding)
+    : undefined);
+  const currentCombatUnits = liveBuilding ? liveBuilding.combatUnits : combatUnitsBuilding;
   const unitStates = useMemo(
     () => ({
-      researchers: researchersBuilding,
-      spies: spiesBuilding,
-      shadowGuards: shadowGuardsBuilding,
-      combatUnits: combatUnitsBuilding,
+      researchers: liveBuilding ? liveBuilding.researchers : researchersBuilding,
+      spies: liveBuilding ? liveBuilding.spies : spiesBuilding,
+      shadowGuards: liveBuilding ? liveBuilding.shadowGuards : shadowGuardsBuilding,
+      combatUnits: currentCombatUnits,
     }),
-    [researchersBuilding, spiesBuilding, shadowGuardsBuilding, combatUnitsBuilding],
+    [liveBuilding, researchersBuilding, spiesBuilding, shadowGuardsBuilding, currentCombatUnits],
   );
 
+  const currentBuildingLevel = liveBuilding?.level ?? lvlBuilding;
   const currentLevel = useMemo(
-    () => levelsBuilding?.find((lvl) => lvl.level === lvlBuilding),
-    [levelsBuilding, lvlBuilding],
+    () => levelsBuilding?.find((lvl) => lvl.level === currentBuildingLevel),
+    [levelsBuilding, currentBuildingLevel],
   );
 
   const effectiveExtractionSpeed = useMemo(() => {
@@ -337,7 +351,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
   return (
     <div className={styles.ModalEnterBuilding}>
       <h2>
-        {titleBuilding} [{lvlBuilding} ур]
+        {titleBuilding} [{currentBuildingLevel} ур]
       </h2>
 
       <div className={styles.ModalEnterBuilding__visual}>
@@ -389,10 +403,12 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
             maxOrderCount={getMaxOrderCount(config, currentLevel)}
             unlimitedUnits={'unlimitedUnits' in config ? config.unlimitedUnits : undefined}
             trainingTimeSec={getTrainingTimeSec(config, currentLevel)}
-            aliveUnits={getNumberField(unitState, config.aliveField)}
+            aliveUnits={getKnownCount(unitState, config.aliveField)}
             trainingUnits={getNumberField(unitState, config.trainingField)}
             trainingReadyAt={getNumberField(unitState, config.nextReadyAtField)}
             unitStateKey={config.unitStateKey}
+            troopType={'combatUnitType' in config ? config.combatUnitType :
+              config.unitStateKey === 'spies' ? 'spy' : config.unitStateKey === 'shadowGuards' ? 'shadowGuard' : undefined}
             fields={{
               alive: config.aliveField,
               training: config.trainingField,
@@ -400,8 +416,10 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
             }}
             orderEndpoint={config.orderEndpoint}
             unitTitle={config.unitTitle}
-            imageUrl={config.imageUrl}
+            imageUrl={'imageUrl' in config ? config.imageUrl : getTroopPresentation('combatUnitType' in config ? config.combatUnitType : 'spy')?.imageUrl ?? ''}
             trainingCost={getTrainingCost(combatUnitStats)}
+            unitLevel={combatUnitStats && Number.isSafeInteger(combatUnitStats.unitLevel) && combatUnitStats.unitLevel > 0
+              ? combatUnitStats.unitLevel : undefined}
             stats={getUnitStats(combatUnitStats)}
           />
         );

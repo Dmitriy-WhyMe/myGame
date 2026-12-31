@@ -51,3 +51,25 @@
 
         .meta
             grid-column: 2
+
+.list[data-variant='table']
+    gap: 0
+
+    .item
+        border: 0
+        border-radius: 0
+        background: transparent
+
+        > summary
+            display: block
+            padding: 0
+            font-weight: normal
+
+            &::before
+                content: none
+
+            > span
+                display: block
+
+    .staticItem
+        min-width: 0

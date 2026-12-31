@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import Accordion from '@/components/ui/Accordion/Accordion';
+import Tooltip from '@/components/ui/Tooltip/Tooltip';
+import MissionComposition from './MissionComposition';
 import { useMissions } from '@/store/useMissionsStore';
 import type { MissionLocation, playerMission } from '@/store/useMissionsStore';
 import styles from './Missions.module.sass';
@@ -62,11 +65,17 @@ const getMissionView = (
   const elapsedSinceUpdate = lastUpdate ? Math.floor((now - lastUpdate) / 1000) : 0;
   const remaining = Math.max(0, serverRemaining - elapsedSinceUpdate);
   const returnSeconds = toSeconds(mission.returnTime);
-  const isReturning = remaining <= returnSeconds;
+  const isReturning = mission.target === 'Battle'
+    ? mission.arrivalResolved === true
+    : remaining <= returnSeconds;
+  const waitingBattle = mission.target === 'Battle' && !mission.arrivalResolved && remaining <= returnSeconds;
+  const waitingReturn = mission.target === 'Battle' && mission.arrivalResolved === true && remaining === 0;
 
   return {
     remaining,
     isReturning,
+    waitingBattle,
+    waitingReturn,
     arrivalClock: formatClockFromNow(fixedTimes.arrivalAt, 0),
     returnClock: formatClockFromNow(fixedTimes.returnAt, 0),
     from: isReturning
@@ -120,7 +129,7 @@ const Missions = () => {
           };
         })
         .filter(({ mission, view }) =>
-          view.remaining > 0 || (mission.target === 'Battle' && !mission.arrivalResolved)),
+          view.remaining > 0 || (mission.target === 'Battle' && (!mission.arrivalResolved || mission.pendingBattleLoot !== undefined))),
     [missions, now, lastUpdate],
   );
 
@@ -146,35 +155,43 @@ const Missions = () => {
           </div>
 
           <div className={styles.Missions__body}>
-            {visibleMissions.map(({ key, mission, view }) => (
-              <div
-                className={styles.Missions__row}
-                key={key}
-              >
-                <span className={styles.Missions__remaining}>
-                  {mission.target === 'Battle' && view.remaining === 0 && !mission.arrivalResolved
-                    ? 'Бой...' : formatRemaining(view.remaining)}
-                </span>
-                <span>{getMissionTitle(mission)}</span>
-                <span
-                  className={mission.battleReport ? undefined : view.isReturning
-                      ? styles.Missions__stateBack
-                      : styles.Missions__stateForward}
-                  title={mission.battleReport?.error}
-                >
-                  {mission.battleReport
-                    ? mission.battleReport.success
-                      ? mission.battleReport.winner === 'a' ? 'Победа'
-                        : mission.battleReport.winner === 'b' ? 'Поражение' : 'Ничья'
-                      : 'Ошибка боя'
-                    : view.isReturning ? '←' : '→'}
-                </span>
-                <span className={styles.Missions__clock}>{view.arrivalClock}</span>
-                <span className={styles.Missions__clock}>{view.returnClock}</span>
-                <span>{view.from}</span>
-                <span>{view.to}</span>
-              </div>
-            ))}
+            <Accordion variant="table" ariaLabel="Активные миссии" items={visibleMissions.map(({ key, mission, view }) => {
+              const battle = mission.target === 'Battle';
+              return {
+                id: key,
+                expandable: battle,
+                title: (open: boolean) => {
+                  const row = (
+                    <span className={styles.Missions__row}>
+                      <span className={styles.Missions__remaining} data-label="Осталось">
+                        {view.waitingBattle && view.remaining === 0 ? 'Бой...' : view.waitingReturn ? 'Возврат...' : formatRemaining(view.remaining)}
+                      </span>
+                      <span data-label="Цель">{getMissionTitle(mission)}</span>
+                      <span
+                        data-label="Состояние"
+                        className={view.isReturning ? styles.Missions__stateBack : styles.Missions__stateForward}
+                        role="img"
+                        aria-label={view.isReturning ? 'Домой' : 'К цели'}
+                        title={view.isReturning ? 'Домой' : 'К цели'}
+                      >
+                        {view.isReturning ? '←' : '→'}
+                      </span>
+                      <span className={styles.Missions__clock} data-label="Доберутся">{view.arrivalClock}</span>
+                      <span className={styles.Missions__clock} data-label="Вернутся">{view.returnClock}</span>
+                      <span data-label="Откуда">{view.from}</span>
+                      <span data-label="Куда">{view.to}</span>
+                    </span>
+                  );
+                  return battle && !open ? (
+                    <Tooltip className={styles.Missions__rowTooltip}
+                      content={<MissionComposition mission={mission} compact />} anchor="cursor" maxWidth={670} tooltipClassName={styles.Missions__tooltip}>
+                      {row}
+                    </Tooltip>
+                  ) : row;
+                },
+                content: battle ? <MissionComposition mission={mission} /> : null,
+              };
+            })} />
           </div>
         </div>
       )}

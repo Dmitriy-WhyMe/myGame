@@ -234,6 +234,23 @@ export class ResourceManager {
 		return true;
 	}
 
+	// An immediate, synchronous paired debit. Restore the exact previous balance
+	// if the second debit fails, even when the starting balance exceeded capacity.
+	public spendResourceIf(type: ResourceType, amount: number, pairedDebit: () => boolean): boolean {
+		this.updateProduction();
+		const resource = this.resources[type];
+		if (!resource || !Number.isFinite(amount) || amount < 0 || resource.count < amount) return false;
+		const originalCount = resource.count;
+		resource.count -= amount;
+		let committed = false;
+		try {
+			committed = pairedDebit();
+			return committed;
+		} finally {
+			if (!committed) resource.count = originalCount;
+		}
+	}
+
 	public addLoot(type: ResourceType, amount: number): boolean {
 		if (!Number.isFinite(amount) || amount < 0) return false;
 		this.updateProduction();

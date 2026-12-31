@@ -278,7 +278,7 @@ export function createAuthController(gameService: GameService) {
 			saveUsers(data);
 
 			startInboxSession(profile, res);
-			const { inboxId: _id, pendingInboxReports: _outbox, ...publicProfile } = profile;
+			const { inboxId: _id, pendingInboxReports: _outbox, exploredAtByCell: _explorationDates, ...publicProfile } = profile;
 			return res.json({ success: true, data: publicProfile });
 		} catch (e) {
 			console.error('register error:', e);
@@ -345,7 +345,7 @@ export function createAuthController(gameService: GameService) {
 			}
 
 			startInboxSession(profile, res);
-			const { inboxId: _id, pendingInboxReports: _outbox, ...publicProfile } = profile;
+			const { inboxId: _id, pendingInboxReports: _outbox, exploredAtByCell: _explorationDates, ...publicProfile } = profile;
 			return res.json({ success: true, data: publicProfile });
 		} catch (e) {
 			console.error('login error:', e);

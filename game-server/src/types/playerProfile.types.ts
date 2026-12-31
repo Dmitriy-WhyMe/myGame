@@ -17,6 +17,8 @@ export interface playerProfile {
 	science?: ScienceState;
 	possessions: Possession[];
 	exploredCells: string[];
+	/** Last server-resolved successful research time, epoch milliseconds; old cells have no date. */
+	exploredAtByCell?: Record<string, number>;
 }
 
 export enum PlayerRace {

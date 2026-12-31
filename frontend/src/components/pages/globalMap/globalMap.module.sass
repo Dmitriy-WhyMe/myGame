@@ -362,3 +362,34 @@
 
     .globalMap__Cell
         height: 68px
+
+
+.globalMap__Grid__Block .emptyCellTooltipTrigger
+    display: flex
+    width: 100%
+    min-width: 0
+
+    > button
+        width: 100%
+
+.emptyCellTooltip[role='tooltip']
+    --cursor-arrow-fill: #{$gameUiBackground}
+    --cursor-arrow-border: #{rgba($modalBorder, .75)}
+    background: $gameUiBackground
+    color: $gameUiText
+    border: 1px solid rgba($modalBorder, .75)
+    box-shadow: 0 6px 20px $gameUiPanelShadow
+    border-radius: calc($const-xs / 2)
+
+.emptyCellTooltipContent
+    display: flex
+    flex-direction: column
+    gap: 5px
+    font-size: 15px
+
+    strong
+        font-weight: 700
+
+    span
+        font-size: 14px
+        color: #dec7a0
