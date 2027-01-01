@@ -11,6 +11,7 @@ import { ScienceManager } from '../core/ScienceManager';
 import {
 	BuildingLocation,
 	PlayerBuilding,
+	type BuildingTooltipStats,
 	BuildingType,
 } from '../types/buildings.types';
 import { Possession, playerProfile } from '../types/playerProfile.types';
@@ -35,6 +36,7 @@ export interface PlayerGameContext {
 	scienceManager: ScienceManager;
 	populationManager: PopulationManager;
 	mainBuildingCapacityApplied: number;
+	buildingEconomicStats?: Record<string, BuildingTooltipStats>;
 	// Managers belong to the city loaded when this context was created, not a mutable active flag.
 	managedPossessionId?: number;
 	managedPossessionCellKey?: string;
@@ -287,6 +289,7 @@ export class ProfileService {
 			warehouseCapacity: ctx.resourceManager.getCapacityAll(),
 			storageAllocation: ctx.resourceManager.getStorageAllocation(),
 			resourceProductionBreakdown: ctx.resourceManager.getProductionBreakdown(),
+			buildingTooltipStats: ctx.buildingManager.getBuildingTooltipStats(ctx.resourceManager.getProductionBreakdown(), ctx.buildingEconomicStats),
 			resources: ctx.resourceManager.getAllResources(),
 			science: ctx.scienceManager.getScience(),
 			scienceTree: ctx.scienceManager.getScienceTree(),
@@ -376,14 +379,15 @@ export class ProfileService {
 	private syncProductionWithBuildings(ctx: PlayerGameContext): void {
 		const productions = ctx.buildingManager.calculateProductionBreakdown();
 		ctx.resourceManager.setProductionRates(productions);
+		ctx.buildingEconomicStats = ctx.buildingManager.getBuildingEconomicStats();
 		ctx.scienceManager.setProductionRate(
-			ctx.buildingManager.calculateScienceProduction()
+			ctx.buildingManager.calculateScienceProduction(ctx.buildingEconomicStats)
 		);
 
 		const currentMainLvl = this.managedPossession(ctx)?.mainBuildingLvl ?? 1;
 		const mainCapacity =
 			this.getMainLevelData(currentMainLvl)?.capacity ?? 0;
-		const warehouseCapacity = ctx.buildingManager.calculateWarehouseCapacity();
+		const warehouseCapacity = ctx.buildingManager.calculateWarehouseCapacity(ctx.buildingEconomicStats);
 		ctx.resourceManager.reloadCapacityFromConfig();
 		ctx.resourceManager.addCapacityAll(mainCapacity + warehouseCapacity);
 

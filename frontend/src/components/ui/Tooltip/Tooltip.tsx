@@ -2,6 +2,7 @@ import {
   CSSProperties,
   HTMLAttributes,
   ReactNode,
+  RefCallback,
   useCallback,
   useEffect,
   useId,
@@ -37,6 +38,7 @@ interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'content'> 
   anchor?: 'trigger' | 'cursor';
   sideOffset?: number;
   tooltipClassName?: string;
+  renderTrigger?: (props: HTMLAttributes<HTMLElement> & {ref: RefCallback<HTMLElement>}) => ReactNode;
 }
 
 const VIEWPORT_MARGIN = 8;
@@ -58,6 +60,7 @@ export function Tooltip({
   anchor = 'trigger',
   sideOffset = 40,
   tooltipClassName,
+  renderTrigger,
   className,
   onMouseEnter,
   onMouseLeave,
@@ -67,7 +70,7 @@ export function Tooltip({
   ...rest
 }: TooltipProps) {
   const tooltipId = useId();
-  const triggerRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<{ x: number; y: number } | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -257,41 +260,21 @@ export function Tooltip({
     return clearCloseTimer;
   }, [clearCloseTimer]);
 
+  // Custom native trigger (e.g. a map building button) preserves geometry/focus/click.
+  const triggerProps: HTMLAttributes<HTMLElement> & {ref: RefCallback<HTMLElement>} = {
+    ...rest,
+    ref: node => {triggerRef.current=node;},
+    className: renderTrigger ? className : clsx(styles.trigger, className),
+    'aria-describedby': isVisible ? tooltipId : undefined,
+    onMouseEnter: event => {onMouseEnter?.(event);if(anchor==='cursor')cursorRef.current={x:event.clientX,y:event.clientY};openTooltip();},
+    onMouseLeave: event => {onMouseLeave?.(event);cursorRef.current=null;closeTooltip();},
+    onMouseMove: event => {onMouseMove?.(event);if(anchor==='cursor'){cursorRef.current={x:event.clientX,y:event.clientY};if(isVisible)updatePosition();}},
+    onFocus: event=>{onFocus?.(event);openTooltip();},
+    onBlur: event=>{onBlur?.(event);closeTooltip();},
+  };
   return (
     <>
-      <span
-        ref={triggerRef}
-        className={clsx(styles.trigger, className)}
-        aria-describedby={isVisible ? tooltipId : undefined}
-        {...rest}
-        onMouseEnter={(event) => {
-          onMouseEnter?.(event);
-          if (anchor === 'cursor') cursorRef.current = { x: event.clientX, y: event.clientY };
-          openTooltip();
-        }}
-        onMouseLeave={(event) => {
-          onMouseLeave?.(event);
-          cursorRef.current = null;
-          closeTooltip();
-        }}
-        onMouseMove={(event) => {
-          onMouseMove?.(event);
-          if (anchor === 'cursor') {
-            cursorRef.current = { x: event.clientX, y: event.clientY };
-            if (isVisible) updatePosition();
-          }
-        }}
-        onFocus={(event) => {
-          onFocus?.(event);
-          openTooltip();
-        }}
-        onBlur={(event) => {
-          onBlur?.(event);
-          closeTooltip();
-        }}
-      >
-        {children}
-      </span>
+      {renderTrigger ? renderTrigger(triggerProps) : <span {...triggerProps}>{children}</span>}
 
       {isVisible
         ? ReactDOM.createPortal(

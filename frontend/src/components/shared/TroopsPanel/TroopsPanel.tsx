@@ -3,7 +3,7 @@ import useBuildingsStore from '@/store/useBuildingsStore';
 import useSpyViewStore from '@/store/useSpyViewStore';
 import Tooltip from '@/components/ui/Tooltip/Tooltip';
 import TroopCard from '@/components/shared/TroopCard/TroopCard';
-import { TROOP_CONFIG, type TroopType } from '@/components/shared/TroopCard/troopPresentation';
+import { TROOP_CONFIG, TROOP_STATS, getTroopMatchups, type TroopType } from '@/components/shared/TroopCard/troopPresentation';
 import type { ICombatUnits } from '@/types/GlobalTypes';
 
 import styles from './TroopsPanel.module.sass';
@@ -24,6 +24,28 @@ const getInitialTroopCounts = (): Record<TroopType, number> =>
     }),
     {} as Record<TroopType, number>,
   );
+
+function TroopMatchups({ type }: { type: TroopType }) {
+  const matchups = getTroopMatchups(type);
+  const troop = TROOP_CONFIG.find(item => item.id === type);
+  if (!matchups || !troop) return null;
+  return (
+    <div className={styles.matchups}>
+      {([
+        { direction: 'right', target: matchups.prey, label: `${troop.title} — преследует: ${matchups.prey.title}` },
+        { direction: 'left', target: matchups.predator, label: `${troop.title} — его преследует: ${matchups.predator.title}` },
+      ] as const).map(({ direction, target, label }) => (
+        <div className={styles.matchup} key={direction} role="img" aria-label={label} title={label}>
+          <img className={styles.matchupIcon} src={troop.iconUrl} alt="" />
+          <span className={styles.swordSlot}>
+            <img className={styles.matchupSword} data-direction={direction} src="/assets/units/icons/sword.webp" alt="" />
+          </span>
+          <img className={styles.matchupIcon} src={target.iconUrl} alt="" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const TroopsPanel = () => {
   const buildings = useBuildingsStore((state) => state.buildings);
@@ -85,17 +107,26 @@ const TroopsPanel = () => {
               <div className={styles.slotWrap} key={troop.id}>
                 <Tooltip
                   className={styles.troopTooltip}
+                  tooltipClassName={styles.troopTooltipContent}
                   preferredPlacement="top"
                   disabled={!troop.stats}
                   content={
                     troop.stats ? (
                       <>
-                        <p><b>{troop.title}</b></p>
-                        <p>Уровень: {troop.stats.unitLevel}</p>
-                        <p>Атака: {troop.stats.attack}</p>
-                        <p>Защита: {troop.stats.defense}</p>
-                        <p>Здоровье: {troop.stats.health}</p>
-                        <p>Грузоподъёмность: {troop.stats.capacity}</p>
+                        <div className={styles.tooltipHeading}>
+                          <b>{troop.title}</b>
+                          <span title="Уровень" aria-label={`Уровень: ${troop.stats.unitLevel}`}>{troop.stats.unitLevel} ур.</span>
+                        </div>
+                        <div className={styles.statList} aria-label="Характеристики">
+                          {TROOP_STATS.map(({ id, title, iconUrl }) => (
+                            <div className={styles.statRow} key={id} role="img"
+                              aria-label={`${title}: ${troop.stats?.[id] ?? '—'}`} title={title}>
+                              <img src={iconUrl} alt="" />
+                              <strong>{troop.stats?.[id] ?? '—'}</strong>
+                            </div>
+                          ))}
+                        </div>
+                        <TroopMatchups type={troop.id} />
                       </>
                     ) : null
                   }

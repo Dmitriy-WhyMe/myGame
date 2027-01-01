@@ -1,0 +1,45 @@
+@use '@/SASS/blocks/vars' as *
+
+.tooltip
+    background: rgba(36, 24, 16, .97)
+    color: #ffe8b7
+    border-color: #b88a46
+    --cursor-arrow-fill: rgba(36, 24, 16, .97)
+    --cursor-arrow-border: #b88a46
+    pointer-events: none
+
+.details
+    width: max-content
+    max-width: min(335px,calc(100vw - 45px))
+    font-variant-numeric: tabular-nums
+
+    header
+        display: flex
+        flex-wrap: wrap
+        align-items: baseline
+        justify-content: space-between
+        gap: 5px 16px
+        color: #fff0cb
+        padding-bottom: 5px
+        margin-bottom: 4px
+        border-bottom: 1px solid rgba(226,182,104,.45)
+
+    header b
+        color: #d6ae6e
+
+.row
+    display: flex
+    align-items: center
+    gap: 5px
+    padding: 2px 0
+
+    svg, img
+        width: 15px
+        height: 15px
+        object-fit: contain
+        flex-shrink: 0
+
+    b
+        margin-left: auto
+        padding-left: 7px
+        white-space: nowrap

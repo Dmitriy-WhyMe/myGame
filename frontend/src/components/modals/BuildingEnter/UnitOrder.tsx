@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Backpack, Coins, Heart, Minus, Plus, ScrollText, Shield, Swords, Timer } from 'lucide-react';
+import { Coins, Minus, Plus, ScrollText, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import TroopCard from '@/components/shared/TroopCard/TroopCard';
+import { TROOP_STATS } from '@/components/shared/TroopCard/troopPresentation';
 import { wsService } from '@/services/wsService';
 import { getAffordableTrainingCount } from './trainingAffordability';
 import useTrainingOrderBudget from './useTrainingOrderBudget';
@@ -382,12 +383,12 @@ const UnitOrder = ({
 
           {stats && (
             <div className={styles.ResearcherBlock__stats}>
-              <div><Swords size={17} /><span>Атака</span><strong>{stats.attack}</strong></div>
-              <div><Shield size={17} /><span>Защита</span><strong>{stats.defense}</strong></div>
-              <div><Heart size={17} /><span>Здоровье</span><strong>{stats.health}</strong></div>
-              {typeof stats.capacity === 'number' && (
-                <div><Backpack size={17} /><span>Вместимость</span><strong>{stats.capacity}</strong></div>
-              )}
+              {TROOP_STATS.map(({ id, title, iconUrl }) => {
+                const value = stats[id];
+                return typeof value === 'number' && (
+                  <div key={id}><img src={iconUrl} alt="" /><span>{id === 'capacity' ? 'Вместимость' : title}</span><strong>{value}</strong></div>
+                );
+              })}
             </div>
           )}
         </div>

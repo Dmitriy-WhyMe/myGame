@@ -208,3 +208,84 @@
     width: 115%
     height: 6.78cqw
     background: url('@/assets/troopsPanel/ref-crest.png') center / 100% 100% no-repeat
+
+.troopTooltipContent[role='tooltip']
+    min-width: 178px
+    padding: 9px 11px
+    border-color: #9c7848
+    background: #20150f
+    color: #f7e8ce
+    font-variant-numeric: tabular-nums
+
+.tooltipHeading
+    display: flex
+    justify-content: space-between
+    align-items: baseline
+    gap: 12px
+    margin-bottom: 5px
+
+    b
+        font-size: 15px
+
+    span
+        white-space: nowrap
+        font-size: 13px
+        color: #d3b88e
+
+.matchups
+    display: grid
+    justify-content: center
+    gap: 3px
+    margin-top: 6px
+    padding-top: 6px
+    border-top: 1px solid rgba(185, 143, 87, .35)
+
+.matchup
+    display: grid
+    grid-template-columns: 38px 56px 38px
+    gap: 4px
+    align-items: center
+
+.matchupIcon
+    width: 38px
+    height: 36px
+    object-fit: contain
+    border-radius: 3px
+
+.swordSlot
+    display: grid
+    place-items: center
+    width: 56px
+    height: 36px
+    overflow: hidden
+
+.matchupSword
+    width: 54px
+    height: 54px
+    margin-block: -9px
+    object-fit: contain
+    transform: rotate(43deg)
+
+    &[data-direction='left']
+        transform: scaleX(-1) rotate(43deg)
+
+.statList
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: 3px 12px
+
+.statRow
+    display: flex
+    align-items: center
+    gap: 5px
+    min-width: 0
+
+    strong
+        overflow-wrap: anywhere
+        font-size: 14px
+
+    img
+        flex: 0 0 25px
+        width: 25px
+        height: 25px
+        object-fit: contain

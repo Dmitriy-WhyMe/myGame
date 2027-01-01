@@ -192,3 +192,14 @@ export interface PlayerBuilding {
 		};
 	};
 }
+
+export interface BuildingTooltipStats {
+	resource?: ResourceType;
+	productionPerHour?: number;
+	sciencePerHour?: number;
+	warehouseCapacity?: number;
+	trainingReadyAt?: number;
+	accommodatesPeople?: number;
+	populationGrowth?: number;
+	numberOfWorkers?: number;
+}

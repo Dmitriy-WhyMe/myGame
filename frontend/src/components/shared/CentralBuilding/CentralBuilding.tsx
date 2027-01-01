@@ -5,6 +5,7 @@ import useCircularMenuStore from '@/store/useCircularMenuStore';
 import { useBuildings } from '@/store/useBuildingsStore';
 import useSpyViewStore from '@/store/useSpyViewStore';
 
+import BuildingTooltip from '@/components/shared/BuildingTooltip/BuildingTooltip';
 import classNames from 'classnames';
 
 import { BuildingLocation } from '@/types/GlobalTypes';
@@ -87,7 +88,7 @@ const CentralBuilding = () => {
   }, [mainBuildingLvl]);
 
   return (
-    <button className={mainClass} onClick={handleClick}>
+    <BuildingTooltip id="main_building" title="Центральное здание" level={mainBuildingLvl} className={mainClass} onClick={handleClick}>
       {isMonsterView ? (
         <span className={styles.monsterIcon} aria-label="Владение монстров">
           <Skull aria-hidden="true" />
@@ -123,7 +124,7 @@ const CentralBuilding = () => {
       >
         В очереди: #{currentQueueItem?.queuePosition ?? '?'}
       </p>
-    </button>
+    </BuildingTooltip>
   );
 };
 

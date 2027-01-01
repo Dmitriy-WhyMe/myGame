@@ -1,5 +1,6 @@
 import { JSX, useEffect, useMemo } from 'react';
 import RhombusCell from '@/components/shared/RhombusCell/RhombusCell';
+import { useSyncBuildingTooltips } from '@/components/shared/BuildingTooltip/useBuildingTooltipFeed';
 import CentralBuilding from '@/components/shared/CentralBuilding/CentralBuilding';
 import useBuildingsStore, { useBuildings } from '@/store/useBuildingsStore';
 import {
@@ -25,6 +26,7 @@ const DEFAULT_BOUNDS: HexBounds = {
 };
 
 export function GeneratorCenterCells(): JSX.Element {
+  useSyncBuildingTooltips();
   const cellsMain = useBuildingsStore((s) => s.cells.Main);
   const getBuildingAtCell = useBuildingsStore((s) => s.getBuildingAtCell);
   const initializeCells = useBuildingsStore((s) => s.initializeCells);

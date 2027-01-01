@@ -19,6 +19,7 @@ import {
 } from './buildings/trainingQueue';
 import {
 	PlayerBuilding,
+	type BuildingTooltipStats,
 	BuildingType,
 	BuildingLocation,
 	CombatBuilding,
@@ -1034,53 +1035,66 @@ export class BuildingManager {
 		])) as ResourceProductionBreakdown;
 	}
 
-	public calculateWarehouseCapacity(): number {
-		let totalCapacity = 0;
-		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
-		const warehouseMultiplier = getEconomicWarehouseCapacityMultiplier(
-			completedScienceLevels
-		);
-
+	public getBuildingEconomicStats(completedScienceLevels = this.getCompletedScienceLevels?.() ?? {}): Record<string, BuildingTooltipStats> {
+		const warehouseMultiplier = getEconomicWarehouseCapacityMultiplier(completedScienceLevels);
+		const settlementMultiplier = getCitySettlementProductionMultiplier(completedScienceLevels);
+		const rows: [string, BuildingTooltipStats][] = [];
 		for (const pb of this.playerBuildings) {
 			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
-			if (pb.type !== BuildingType.Municipal) continue;
-
 			const template = this.getBuildingTemplate(pb.buildingId);
-			if (!template || template.type !== BuildingType.Municipal) continue;
-
-			const levelData = template.levels.find((l) => l.level === pb.level);
-			if (typeof levelData?.capacity !== 'number') continue;
-
-			totalCapacity += levelData.capacity * warehouseMultiplier;
+			if (!template || pb.type !== template.type) continue;
+			const stats: BuildingTooltipStats = {};
+			if (template.type === BuildingType.Extraction) {
+				const level = template.levels.find(l => l.level === pb.level);
+				if (!level) continue;
+				if (typeof level.sciencePerHour === 'number') {
+					stats.sciencePerHour = level.sciencePerHour *
+						(pb.location === BuildingLocation.Township ? settlementMultiplier : 1);
+				}
+				if (typeof level.numberOfWorkers === 'number') stats.numberOfWorkers = level.numberOfWorkers;
+			} else if (template.type === BuildingType.Municipal || template.type === BuildingType.Main) {
+				const level = template.levels.find(l => l.level === pb.level);
+				if (!level) continue;
+				if (typeof level.capacity === 'number') stats.warehouseCapacity = level.capacity *
+					(template.type === BuildingType.Municipal ? warehouseMultiplier : 1);
+				if (typeof level.accommodatesPeople === 'number') stats.accommodatesPeople = level.accommodatesPeople;
+				if (typeof level.populationGrowth === 'number') stats.populationGrowth = level.populationGrowth;
+			}
+			if (Object.keys(stats).length > 0) rows.push([pb.id, stats]);
 		}
-
-		return totalCapacity;
+		return Object.fromEntries(rows);
 	}
 
-	public calculateScienceProduction(): number {
-		let totalProduction = 0;
-		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
-		const settlementProductionMultiplier =
-			getCitySettlementProductionMultiplier(completedScienceLevels);
-
-		for (const pb of this.playerBuildings) {
-			if (pb.isNew && (pb.isConstructing || pb.isQueued)) continue;
-			if (pb.type !== BuildingType.Extraction) continue;
-
-			const template = this.getBuildingTemplate(pb.buildingId);
-			if (!template || template.type !== BuildingType.Extraction) continue;
-
-			const levelData = template.levels.find((l) => l.level === pb.level);
-			if (levelData?.sciencePerHour) {
-				const locationMultiplier =
-					pb.location === BuildingLocation.Township
-						? settlementProductionMultiplier
-						: 1;
-				totalProduction += levelData.sciencePerHour * locationMultiplier;
+	public getBuildingTooltipStats(production: ResourceProductionBreakdown, economicStats = this.getBuildingEconomicStats()): Record<string, BuildingTooltipStats> {
+		const stats = { ...economicStats };
+		for (const resource of Object.values(ResourceType)) {
+			for (const row of production[resource]) {
+				if (row.buildingId === null) continue;
+				stats[row.buildingId] = { ...stats[row.buildingId], resource, productionPerHour: row.productionPerHour };
 			}
 		}
+		for (const pb of this.playerBuildings) {
+			const queues = [this.combatTrainingByBuildingId, this.researchersTrainingByBuildingId,
+				this.spiesTrainingByBuildingId, this.shadowGuardsTrainingByBuildingId];
+			for (const queuesById of queues) {
+				const queue = queuesById.get(pb.id);
+				if (queue?.length) {
+					stats[pb.id] = { ...stats[pb.id], trainingReadyAt: queue[queue.length - 1] };
+					break;
+				}
+			}
+		}
+		return stats;
+	}
 
-		return totalProduction;
+	public calculateWarehouseCapacity(rows = this.getBuildingEconomicStats()): number {
+		// Main capacity is counted separately by ProfileService.
+		return this.playerBuildings.reduce((sum, pb) =>
+			sum + (pb.type === BuildingType.Municipal ? rows[pb.id]?.warehouseCapacity ?? 0 : 0), 0);
+	}
+
+	public calculateScienceProduction(rows = this.getBuildingEconomicStats()): number {
+		return this.playerBuildings.reduce((sum, pb) => sum + (rows[pb.id]?.sciencePerHour ?? 0), 0);
 	}
 
 	public calculateAllProductions(): Record<ResourceType, number> {

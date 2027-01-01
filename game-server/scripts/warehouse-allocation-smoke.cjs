@@ -81,10 +81,11 @@ async function run() {
  game.removeProfile(a.id);
  a.science={productionPerHour:10,lastUpdated:Date.now(),activeStudy:null,progressByScienceId:{},completedScienceLevels:{'economic-merchantship':2,'economic-woodworking':1,'economic-ore-sorting':2,'city-settlement-construction':3}};
  const newBuilding=(id,buildingId,level,location,flags={})=>({id,buildingId,type:'Extraction',level,location,cellPosition:10+a.possessions[1].buildings.length,isConstructing:false,isQueued:false,...flags});
- a.possessions[1].buildings.push(newBuilding('gold1',4,1,'Main'),newBuilding('gold2',4,1,'Township'),newBuilding('wood-upgrade',2,2,'Main',{targetLevel:3,isConstructing:true,constructionEndTime:Date.now()+3600000,isNew:false}),newBuilding('wood-queued',2,1,'Main',{isQueued:true,isNew:true}),newBuilding('ore1',3,1,'Township'),newBuilding('ore-new',3,1,'Main',{isConstructing:true,isNew:true,constructionEndTime:Date.now()+3600000}),newBuilding('lab',1,1,'Main'));
+ a.possessions[1].buildings.push(newBuilding('gold1',4,1,'Main'),newBuilding('gold2',4,1,'Township'),newBuilding('wood-upgrade',2,2,'Main',{targetLevel:3,isConstructing:true,constructionEndTime:Date.now()+3600000,isNew:false}),newBuilding('wood-queued',2,1,'Main',{isQueued:true,isNew:true}),newBuilding('ore1',3,1,'Township'),newBuilding('ore-new',3,1,'Main',{isConstructing:true,isNew:true,constructionEndTime:Date.now()+3600000}),newBuilding('lab',1,1,'Township'),{id:'home',buildingId:6,type:'Municipal',level:2,location:'Main',cellPosition:20,isConstructing:false,isQueued:false},{id:'porter',buildingId:10,type:'Combat',level:3,location:'Main',cellPosition:21,isConstructing:false,isQueued:false});
  const overridePath=path.join(scratch,'src/config/resource/resource.overrides.json');fs.mkdirSync(path.dirname(overridePath),{recursive:true});fs.writeFileSync(overridePath,JSON.stringify({resource:{baseGoldMultiplierProductionPerHour:2,baseWoodMultiplierProductionPerHour:1.5,baseOreMultiplierProductionPerHour:1.25}}));
  require(path.join(runtime,'config/resource/loader')).loadVarsResource();
  game.createProfile(a);const detail=breakdown(snapshot());
+ const result=game.orderPorters(a.id,'porter',3);assert.equal(result.success,true,JSON.stringify(result));
  const row=(type,id)=>detail[type].find(r=>r.buildingId===id);
  const approx=(actual,expected)=>assert(Math.abs(actual-expected)<1e-8,actual+' != '+expected);
  approx(row('gold',null).productionPerHour,2000);
@@ -96,10 +97,29 @@ async function run() {
  assert.equal(detail.gold.length,3);assert.equal(detail.wood.length,2);assert.equal(detail.ore.length,2);
  ws=new WebSocket('ws://'+host+'/ws?profileId='+a.id);await once(ws,'open');
  const msg2=once(ws,'message');ws.send(JSON.stringify({type:'get-game-state'}));
- assert.deepEqual(breakdown(JSON.parse((await msg2)[0]).data),detail);
+
+ const wsState=JSON.parse((await msg2)[0]).data;
+ assert.deepEqual(breakdown(wsState),detail);
+ const tooltip=wsState.buildingTooltipStats;
+ assert.equal(tooltip.main_building.warehouseCapacity,40000);
+ assert.equal(tooltip.main_building.accommodatesPeople,1000);assert.equal(tooltip.main_building.populationGrowth,10);
+ assert.equal(tooltip.warehouse.warehouseCapacity,10000);
+ assert.equal(tooltip.home.accommodatesPeople,2000);assert.equal(tooltip.home.populationGrowth,1000);
+ approx(tooltip.gold1.productionPerHour,row('gold','gold1').productionPerHour);assert.equal(tooltip.gold1.numberOfWorkers,5);
+ approx(tooltip.lab.sciencePerHour,2000*1.2);assert.equal(tooltip.lab.numberOfWorkers,10);
+ assert(!tooltip['wood-queued']);assert(!tooltip['ore-new']);
+ const porter=wsState.buildings.find(b=>b.id==='porter');assert.equal(porter.combatUnits.trainingInProgress,3);
+ assert.equal(tooltip.porter.trainingReadyAt-porter.combatUnits.nextReadyAt,20000);
+ console.log('PASS building tooltip: true warehouse/main/housing/production/lab/worker benefits and exact whole training queue timestamp');
+
  const close2=once(ws,'close');ws.close();await close2;ws=null;
  const appliedAgain=await status(apply(request(allWood)),200);
  assert.deepEqual(breakdown(appliedAgain.data),detail);
+ const mainUpgrade=game.upgradeBuilding(b.id,'main_building');assert.equal(mainUpgrade.success,true,JSON.stringify(mainUpgrade));
+ const upgrading=game.getGameState(b.id);assert.equal(upgrading.buildingTooltipStats.main_building.warehouseCapacity,60000);
+ const realNow=Date.now;try {Date.now=()=>realNow()+120000;const done=game.getGameState(b.id);assert.equal(done.mainBuildingLvl,4);assert.equal(done.buildingTooltipStats.main_building.warehouseCapacity,70000);assert.equal(done.buildingTooltipStats.main_building.accommodatesPeople,1700);assert.equal(done.buildingTooltipStats.main_building.populationGrowth,20);}finally{Date.now=realNow;}
+ assert.equal(b.possessions[0].mainBuildingLvl,1);
+ console.log('PASS central building tooltip updates only on actual upgrade completion in managed possession');
  console.log('PASS production breakdown: base-only, exact sum, science/location/global multiplier, existing upgrade, new queued/construction filtered, actual WS/POST');
  console.log('PASS warehouse allocation: authentic REST/WS, 2 owners/possessions, validation/guard, equal legacy and rounding, real limits, stock overflow/spend/loot, durable reload, failure rollback, main+warehouse resize, people.');
 }

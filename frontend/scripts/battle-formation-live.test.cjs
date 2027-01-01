@@ -21,7 +21,7 @@ function prepare() {
   const kinds = ['porter','warrior','horseman','archer','flying'];
   function buildings(q) {
     return q.map((n,i) => ({id:'fixture-'+i, buildingId:10+(i%5), level:1, location:'Main', cellPosition:i+1,
-      type:'Combat', isConstructing:false, isQueued:false, combatUnits:{unitType:kinds[i%5], stats:{capacity:[200,0,0,0,0][i%5]}, alive:n, total:n+100, trainingInProgress:5}}));
+      type:'Combat', isConstructing:false, isQueued:false, combatUnits:{unitType:kinds[i%5], stats:{capacity:[200,0,0,0,0][i%5],unitLevel:3,attack:100,defense:10,health:100}, alive:n, total:n+100, trainingInProgress:5}}));
   }
   window.__makeBuildings = buildings;
   window.__army = buildings([1000,120,150,160,70,97]);
@@ -78,6 +78,63 @@ function browserExercise() {
   const setQty=(el,value)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,String(value));el.dispatchEvent(new Event('input',{bubbles:true}));};
   return (async()=>{
     await until(()=>q('[aria-label="Глобальная карта"]'),'missing map link');
+    // The real /game HUD should show the same pursuit cycle as the battle service.
+    await until(()=>q('[aria-label="Панель войск"]'),'missing live HUD');
+    window.__sendScoped({buildings:window.__army, missions:[], mainBuildingLvl:1});
+    const hud=()=>q('[aria-label="Панель войск"]');
+    await until(()=>hud().querySelector('[data-troop-type="horseman"]')?.tabIndex===0,'HUD stats missing');
+    const pairs={porter:[],warrior:['Лучник','Всадник'],horseman:['Воин','Летающий'],archer:['Летающий','Воин'],flying:['Всадник','Лучник']};
+    const icons={Лучник:'archer',Всадник:'cavalry',Воин:'warrior',Летающий:'flying'};
+    for(const [type,pair] of Object.entries(pairs)){
+      const card=hud().querySelector('[data-troop-type="'+type+'"]');
+      card.focus();
+      await until(()=>q('[role=tooltip]')?.querySelector('[aria-label^="Грузоподъёмность:"]'),'missing HUD tooltip '+type);
+      const tip=q('[role=tooltip]');
+      const rows=[...tip.querySelectorAll('[role=img]:has([data-direction])')];
+      const stats=[...tip.querySelectorAll('[aria-label="Характеристики"] > [role=img]')];
+      const labels=['Атака','Защита','Здоровье','Грузоподъёмность'];
+      const expectedStats=[100,10,100,type==='porter'?200:0];
+      assert(stats.length===4,'wrong stats row count');
+      const bounds=stats.map(row=>row.getBoundingClientRect());
+      assert(Math.abs(bounds[0].top-bounds[1].top)<1 && Math.abs(bounds[2].top-bounds[3].top)<1 && bounds[2].top>bounds[0].top,'stats not in 2 x 2 grid');
+      assert(Math.abs(bounds[0].left-bounds[2].left)<1 && Math.abs(bounds[1].left-bounds[3].left)<1,'stat columns not aligned');
+      const heading=tip.querySelector('[class*="_tooltipHeading_"]');
+      const [name,level]=heading.children;
+      assert(level.innerText==='3 ур.' && level.getAttribute('aria-label')==='Уровень: 3' && Math.abs(name.getBoundingClientRect().top-level.getBoundingClientRect().top)<8,'title/rank not aligned');
+
+      for(const [i,row] of stats.entries()){
+        assert(row.getAttribute('aria-label')===labels[i]+': '+expectedStats[i],'stat value/accessibility changed');
+        assert(row.innerText.trim()===String(expectedStats[i]),'unexpected visible label');
+        assert(row.querySelector('img')?.getAttribute('src')==='/assets/units/icons/'+['attack','defense','health','capacity'][i]+'.webp','wrong stat icon');
+      }
+
+      const unit=Object.keys(icons).find(name=>icons[name]===(type==='horseman'?'cavalry':type));
+      assert(rows.length===pair.length,'wrong row count '+type);
+      assert(/^\/assets\/units\/[^/]+\.png$/.test(card.querySelector('img')?.getAttribute('src')??''),'main portrait replaced '+type);
+      await until(()=>[...tip.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0),'icon failed to decode '+type);
+      for(const img of tip.querySelectorAll('img')){
+        const canvas=document.createElement('canvas');
+        canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+        const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+        const sample=ctx.getImageData(0,0,1,1).data;
+        assert(sample[3]===0,'icon corner not transparent '+img.src);
+      }
+      for(const [i,row] of rows.entries()){
+        const [own,sword,target]=row.querySelectorAll('img');
+        assert(own.getAttribute('src')==='/assets/units/icons/'+icons[unit]+'.webp','wrong own icon '+type);
+        assert(target.getAttribute('src')==='/assets/units/icons/'+icons[pair[i]]+'.webp','wrong target '+type);
+        assert(sword.getAttribute('src')==='/assets/units/icons/sword.webp' && sword.dataset.direction===['right','left'][i],'wrong sword direction');
+        assert(row.getAttribute('aria-label')?.includes(unit) && row.getAttribute('aria-label')?.includes(pair[i]),'missing accessible matchup');
+        assert(own.getBoundingClientRect().width===38&&target.getBoundingClientRect().width===38,'wrong icon sizing');
+      }
+      assert(!/Преследует|Преследуют/i.test(tip.innerText),'unexpected visible matchup text');
+      card.blur();await until(()=>!q('[role=tooltip]'),'stale HUD tooltip');
+    }
+    const hoverCard=hud().querySelector('[data-troop-type="archer"]');
+    hoverCard.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
+    await until(()=>q('[role=tooltip]')?.querySelector('[data-direction="right"]'),'hover tooltip missing');
+    hoverCard.dispatchEvent(new MouseEvent('mouseout',{bubbles:true,relatedTarget:document.body}));
+    await until(()=>!q('[role=tooltip]'),'hover tooltip did not close');
     q('[aria-label="Глобальная карта"]').click();
     await until(()=>location.pathname==='/globalMap'&&q('[aria-label="Клетка 5, Forest"]'),'map target not found');
     q('[aria-label="Клетка 5, Forest"]').click();
@@ -182,6 +239,15 @@ async function main() {
     let ready=false;
     for(let i=0;i<150&&!ready;i++){const r=await evaluate('document.readyState==="complete" && !!document.querySelector(\'[aria-label="Глобальная карта"]\')');ready=r.result?.result?.value===true;if(!ready)await sleep(50);}
     assert(ready,'initial game screen did not load');
+    if(process.env.PREVIEW_HUD==='1'){
+      const preview=await evaluate("(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100;i++){const card=document.querySelector('[aria-label=\"Панель войск\"] [data-troop-type=\"horseman\"]');if(card?.tabIndex===0){card.focus();await wait(250);return !!document.querySelector('[role=tooltip]')}await wait(50)}return false})()");
+      assert(preview.result?.result?.value===true,'HUD preview unavailable');
+      const shot=await cdp('Page.captureScreenshot',{format:'png'});
+      const destination=path.join(path.dirname(base),'troop-tooltip-'+width+'x'+height+'.png');
+      fs.writeFileSync(destination,Buffer.from(shot.result.data,'base64'));
+      await evaluate('document.activeElement?.blur()');
+      console.log('HUD Preview: '+destination);
+    }
     const reply=await evaluate('('+browserExercise.toString()+')()');
     assert(!reply.result?.exceptionDetails && !reply.error,reply.result?.exceptionDetails?.exception?.description||JSON.stringify(reply.error));
     console.log('PASS battle modal:',reply.result.result.value);

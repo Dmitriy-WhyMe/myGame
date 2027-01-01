@@ -309,7 +309,7 @@
 
         > div
             display: grid
-            grid-template-columns: $const-lg 1fr auto
+            grid-template-columns: 25px 1fr auto
             align-items: center
             gap: 7px
             min-height: 38px
@@ -319,8 +319,10 @@
             border: 1px solid $modalAccent
             border-radius: 8px
 
-            svg
-                color: $modalText
+            img
+                width: 25px
+                height: 25px
+                object-fit: contain
 
             strong
                 color: $modalText

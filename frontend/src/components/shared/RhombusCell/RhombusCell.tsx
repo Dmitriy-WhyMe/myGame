@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
+import BuildingTooltip from '@/components/shared/BuildingTooltip/BuildingTooltip';
 import Construction from '@/components/modals/Construction/Construction';
 
 import { useCircularMenuStore, useModalStore, useSettingsStore } from '@/store/stores';
@@ -166,8 +167,7 @@ const RhombusCell = ({
 
   const isCellEmpty = type === 'empty';
 
-  return (
-    <button className={isCellEmpty ? styles.empty : styles.cell} onClick={handleClick}>
+  const content = <>
       {(type === 'center' || type === 'township') && species === 'grid' && (
         <p className={styles.numberCell}>Номер ячейки: {number}</p>
       )}
@@ -222,8 +222,12 @@ const RhombusCell = ({
       ) : null}
 
       {resourceType === TypeResourceCell.Ore ? <div className={styles.resource} /> : null}
-    </button>
-  );
+    </>;
+  const className=isCellEmpty ? styles.empty : styles.cell;
+  return playerBuildingId && building?.title
+    ? <BuildingTooltip id={playerBuildingId} title={building.title} level={playerBuilding?.level??lvlBuilding??0}
+        catalog={building} className={className} onClick={handleClick}>{content}</BuildingTooltip>
+    : <button className={className} onClick={handleClick}>{content}</button>;
 };
 
 export default RhombusCell;
