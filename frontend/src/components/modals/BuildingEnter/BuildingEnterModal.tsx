@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import {
   Castle,
+  ChevronLeft,
+  ChevronRight,
   FlaskConical,
   Gem,
   Home,
@@ -14,7 +16,7 @@ import useSpyViewStore from '@/store/useSpyViewStore';
 import useScienceStore from '@/store/useScienceStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { Button } from '@/components/ui/button/Button';
-import { BuildingLocation, type ICombatUnits, TypeBuilding } from '@/types/GlobalTypes';
+import { BuildingLocation, type ICombatUnits, type PlayerBuilding, TypeBuilding } from '@/types/GlobalTypes';
 import { ResourceType } from '@/types/ResourceTypes';
 import UnitOrder from './UnitOrder';
 import { getTroopPresentation } from '@/components/shared/TroopCard/troopPresentation';
@@ -240,8 +242,18 @@ const getUnitStats = (combatUnitStats: CombatUnitStats | null) => {
   return undefined;
 };
 
+// Only enterable buildings of the exact same catalog type.
+const getSiblingBuildings = (buildings: PlayerBuilding[], buildingTypeId: number) =>
+  buildings
+    .filter(building => building.buildingId === buildingTypeId
+      && building.level > 0 && !building.isConstructing && !(building.isQueued && building.isNew))
+    .sort((a, b) => Number(a.location === BuildingLocation.Township)
+      - Number(b.location === BuildingLocation.Township)
+      || a.cellPosition - b.cellPosition || a.id.localeCompare(b.id));
+
 const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
   const closeModal = useModalStore((state) => state.closeModal);
+  const openModal = useModalStore((state) => state.openModal);
   const profile = useAuthStore((s) => s.profile);
   const completedScienceLevels = useScienceStore((s) => s.completedScienceLevels);
   const scienceTree = useScienceStore((s) => s.scienceTree);
@@ -269,6 +281,40 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
   const liveBuilding = useBuildingsStore(state => !isSpyView && idBuildingBackend
     ? state.buildings.find(building => building.id === idBuildingBackend && building.buildingId === idBuilding)
     : undefined);
+  const buildings = useBuildingsStore(state => state.buildings);
+  const siblings = useMemo(() => !isSpyView && idBuildingBackend && idBuilding > 0
+    ? getSiblingBuildings(buildings, idBuilding)
+    : [], [buildings, idBuilding, idBuildingBackend, isSpyView]);
+  const canNavigate = siblings.length > 1 && siblings.some(building => building.id === idBuildingBackend);
+
+  const switchBuilding = (direction: -1 | 1) => {
+    if (useSpyViewStore.getState().isViewing || !idBuildingBackend) return;
+    // Re-read the live list in case a server update arrived since rendering.
+    const candidates = getSiblingBuildings(useBuildingsStore.getState().buildings, idBuilding);
+    const index = candidates.findIndex(building => building.id === idBuildingBackend);
+    if (index < 0 || candidates.length < 2) return;
+    const target = candidates[(index + direction + candidates.length) % candidates.length];
+    const nextContent: ICircularMenuContent = {
+      ...content,
+      idBuildingBackend: target.id,
+      lvlBuilding: target.level,
+      numberCell: target.cellPosition,
+      typeCell: target.location,
+      isConstructing: target.isConstructing,
+      isQueued: target.isQueued,
+      researchersBuilding: target.researchers,
+      spiesBuilding: target.spies,
+      shadowGuardsBuilding: target.shadowGuards,
+      combatUnitsBuilding: target.combatUnits,
+    };
+    openModal(
+      <BuildingEnterModal content={nextContent} />,
+      'default',
+      titleBuilding ? `${titleBuilding} [${target.level} ур.]` : undefined,
+      useModalStore.getState().modalSize,
+    );
+  };
+
   const currentCombatUnits = liveBuilding ? liveBuilding.combatUnits : combatUnitsBuilding;
   const unitStates = useMemo(
     () => ({
@@ -355,6 +401,12 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
       </h2>
 
       <div className={styles.ModalEnterBuilding__visual}>
+        {canNavigate && (
+          <button type="button" className={styles.ModalEnterBuilding__navigation}
+            onClick={() => switchBuilding(-1)} aria-label="Предыдущее здание" title="Предыдущее здание этого типа">
+            <ChevronLeft size={32} strokeWidth={2.5} aria-hidden="true" />
+          </button>
+        )}
         {imageUrlBuilding ? (
           <img
             src={imageUrlBuilding}
@@ -368,11 +420,17 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
             <span>Изображение здания из игры</span>
           </div>
         )}
+        {canNavigate && (
+          <button type="button" className={styles.ModalEnterBuilding__navigation}
+            onClick={() => switchBuilding(1)} aria-label="Следующее здание" title="Следующее здание этого типа">
+            <ChevronRight size={32} strokeWidth={2.5} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <div className={styles.ModalEnterBuilding__cellsNumber}>
+      <div className={styles.ModalEnterBuilding__cellsNumber} aria-live="polite">
         <MapPin size={18} aria-hidden="true" />
-        Ячейка {numberCell}
+        Ячейка {numberCell}{typeCell === BuildingLocation.Township ? ' · Посёлок' : ''}
       </div>
 
       <ExtractionInfo
@@ -396,7 +454,7 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
 
         return (
           <UnitOrder
-            key={`${config.unitStateKey}-${config.orderEndpoint}`}
+            key={`${idBuildingBackend}-${config.unitStateKey}-${config.orderEndpoint}`}
             profile={profile}
             buildingId={idBuildingBackend}
             maxUnits={getMaxUnits(config, currentLevel)}

@@ -253,6 +253,8 @@ export class ProfileService {
 			this.getEffectiveConstructionSpeedMultiplier(ctx);
 
 		return {
+			profileId: ctx.profile.id,
+			possessionId: ctx.managedPossessionId,
 			resources: ctx.resourceManager.getAllResources(),
 			science: ctx.scienceManager.getScience(),
 			scienceTree: ctx.scienceManager.getScienceTree(),

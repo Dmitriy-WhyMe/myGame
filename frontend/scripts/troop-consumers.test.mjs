@@ -26,7 +26,8 @@ try {
   for (const type of ['porter','warrior','horseman','archer','flying']) {
     assert.match(formation,new RegExp('data-troop-type="'+type+'"'));
   }
-  assert.match(formation,/Доступно:/);
+  assert.doesNotMatch(formation,/>Доступно:/);
+  assert.doesNotMatch(formation,/>Воины<\/span>/);
   assert.match(formation,/aria-label="Уменьшить: Воины"/);
   assert.match(formation,/aria-label="Количество: Воины"/);
   assert.match(formation,/aria-label="Увеличить: Воины"/);

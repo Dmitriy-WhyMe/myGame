@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Clock3, Minus, Plus, Swords } from 'lucide-react';
 import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
 import useMissionsStore from '@/store/useMissionsStore';
+import useSpyViewStore from '@/store/useSpyViewStore';
 import type { ICircularMenuContent } from '@/store/useCircularMenuStore';
 import { Button } from '@/components/ui/button/Button';
 import TroopCard from '@/components/shared/TroopCard/TroopCard';
 import { TROOP_CONFIG } from '@/components/shared/TroopCard/troopPresentation';
 import { getBattleTravelTime } from './battleTravelTime';
+import { useBattleArmy } from './useBattleArmy';
 import styles from './BattleFormation.module.sass';
 
 const titles = {
@@ -24,9 +26,7 @@ const speeds = [
 
 const quantitySteps = [1, 10, 100, 1000, 10000] as const;
 
-type UnitType = (typeof units)[number]['type'];
 type SpeedMode = (typeof speeds)[number]['key'];
-type Counts = Partial<Record<UnitType, number>>;
 const number = new Intl.NumberFormat('ru-RU');
 const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const dateTime = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -47,11 +47,9 @@ function formatDuration(seconds: number) {
 
 const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
   const profile = useAuthStore(state => state.profile);
-  const buildings = useBuildingsStore(state => state.buildings);
   const setBuildings = useBuildingsStore(state => state.setBuildings);
   const setMissions = useMissionsStore(state => state.setMissions);
   const closeModal = useModalStore(state => state.closeModal);
-  const [selected, setSelected] = useState<Counts>({});
   const [speedMode, setSpeedMode] = useState<SpeedMode>('fast');
   const [stepSize, setStepSize] = useState<(typeof quantitySteps)[number]>(1);
   const [error, setError] = useState('');
@@ -67,36 +65,23 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const available = useMemo(() => {
-    const counts: Record<UnitType, number> = { porter: 0, warrior: 0, horseman: 0, archer: 0, flying: 0 };
-    for (const building of buildings) {
-      const troop = building.combatUnits;
-      if (troop && Object.prototype.hasOwnProperty.call(counts, troop.unitType)) {
-        const type = troop.unitType as UnitType;
-        counts[type] += Math.max(0, Math.floor(troop.alive ?? 0));
-      }
-    }
-    return counts;
-  }, [buildings]);
-
-  const selectedCounts = Object.fromEntries(units.map(({ type }) => [
-    type, Math.max(0, Math.min(available[type], selected[type] ?? 0)),
-  ])) as Record<UnitType, number>;
+  const { ready, available, selectedCounts, selectAll, clearSelection, changeCount, getSendCounts }
+    = useBattleArmy(profile?.id, origin?.id);
   const availableTotal = Object.values(available).reduce((sum, count) => sum + count, 0);
   const selectedTotal = Object.values(selectedCounts).reduce((sum, count) => sum + count, 0);
   const canAttack = Boolean(profile?.id && validTarget && selectedTotal > 0) && !sending;
 
-  const changeCount = (type: UnitType, value: string | number) => {
-    const count = Number(value);
-    setSelected(current => ({
-      ...current,
-      [type]: Number.isFinite(count)
-        ? Math.max(0, Math.min(available[type], Math.floor(count))) : 0,
-    }));
-  };
-
   const attack = async () => {
     if (!profile?.id || !canAttack) return;
+    const confirmedCounts = getSendCounts();
+    if (!confirmedCounts || !Object.values(confirmedCounts).some(count => count > 0)) return;
+    const openedModal = useModalStore.getState().modalContent;
+    const stillCurrent = () => {
+      const current = useAuthStore.getState().profile;
+      const city = current?.possessions?.find(p => p.active) ?? current?.possessions?.[0];
+      return current?.id === profile.id && city?.id === origin?.id && !useSpyViewStore.getState().isViewing
+        && useModalStore.getState().modalContent === openedModal;
+    };
     setSending(true);
     setError('');
     try {
@@ -112,11 +97,12 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
                 targetProfileId: target.targetProfileId,
                 targetPossessionId: target.targetPossessionId,
               }),
-          units: Object.fromEntries(Object.entries(selectedCounts).filter(([, count]) => count > 0)),
+          units: Object.fromEntries(Object.entries(confirmedCounts).filter(([, count]) => count > 0)),
           speedMode,
         }),
       });
       const payload = await response.json().catch(() => null);
+      if (!stillCurrent()) return;
       if (!response.ok || !payload?.success) {
         setError(payload?.error ?? 'Не удалось отправить армию');
         return;
@@ -125,7 +111,7 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
       if (Array.isArray(payload.data?.missions)) setMissions(payload.data.missions);
       closeModal();
     } catch {
-      setError('Не удалось связаться с сервером');
+      if (stillCurrent()) setError('Не удалось связаться с сервером');
     } finally {
       setSending(false);
     }
@@ -174,14 +160,14 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
       <section className={styles.army} aria-label="Состав армии">
         <header className={styles.armyHeader}>
           <h2><Swords size={20} aria-hidden="true" /> Выберите отряды</h2>
-          <span>Выбрано: <strong>{number.format(selectedTotal)}</strong> / {number.format(availableTotal)}</span>
+          <span>Выбрано: <strong>{number.format(selectedTotal)}</strong> / {ready ? number.format(availableTotal) : '—'}</span>
         </header>
         <div className={styles.selectionControls}>
           <div className={styles.bulkActions} role="group" aria-label="Выбор всех отрядов">
-            <button type="button" onClick={() => setSelected({ ...available })} disabled={sending || selectedTotal >= availableTotal}>
+            <button type="button" onClick={selectAll} disabled={sending || selectedTotal >= availableTotal}>
               Выбрать всех
             </button>
-            <button type="button" onClick={() => setSelected({})} disabled={sending || selectedTotal === 0}>
+            <button type="button" onClick={clearSelection} disabled={sending || selectedTotal === 0}>
               Убрать всех
             </button>
           </div>
@@ -198,9 +184,8 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
             return (
               <div className={styles.unitCard} data-selected={count > 0} key={unit.type}>
                 <TroopCard type={unit.type} title={unit.title} variant="large" className={styles.formationTroop}
-                  count={number.format(max)} showTitle empty={max === 0}
-                  ariaLabel={`${unit.title}: доступно ${number.format(max)}`} />
-                <span className={styles.available}>Доступно: {number.format(max)}</span>
+                  count={ready ? number.format(max) : '—'} empty={max === 0}
+                  ariaLabel={ready ? `${unit.title}: доступно ${number.format(max)}` : `${unit.title}: количество уточняется`} />
                 <div className={styles.stepper}>
                   <button type="button" aria-label={'Уменьшить: ' + unit.title} onClick={() => changeCount(unit.type, count - stepSize)} disabled={sending || count <= 0}>
                     <Minus size={16} aria-hidden="true" />
@@ -215,7 +200,8 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
             );
           })}
         </div>
-        {availableTotal === 0 && <p className={styles.notice}>Нет доступных боевых юнитов</p>}
+        {!ready ? <p className={styles.notice}>Уточняем состав армии…</p>
+          : availableTotal === 0 && <p className={styles.notice}>Нет доступных боевых юнитов</p>}
       </section>
 
       {error && <p className={styles.error} role="alert">{error}</p>}

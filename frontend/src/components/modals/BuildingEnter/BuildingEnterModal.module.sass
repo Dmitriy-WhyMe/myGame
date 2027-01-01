@@ -12,8 +12,39 @@
         display: flex
         align-items: center
         justify-content: center
+        gap: clamp(8px, 3vw, 22px)
+        width: 100%
+        max-width: 470px
         min-height: 185px
-        margin: 2px 0 2px
+        margin: 2px auto
+
+    &__navigation
+        display: inline-flex
+        flex: 0 0 auto
+        align-items: center
+        justify-content: center
+        width: clamp(38px, 8vw, 54px)
+        height: 54px
+        padding: 0
+        color: $modalText
+        background: linear-gradient(180deg, $modalSurface, $modalAccent)
+        border: 1px solid $modalBorder
+        border-radius: 9px
+        box-shadow: 0 2px 4px rgba($modalText, .15)
+        cursor: pointer
+        transition: background .15s, color .15s, border-color .15s
+
+        &:hover
+            color: $modalSurface
+            background: $modalText
+            border-color: $modalText
+
+        &:focus-visible
+            outline: 2px solid $modalText
+            outline-offset: 3px
+
+        &:active
+            transform: translateY(1px)
 
     &__placeholder
         display: flex
@@ -32,6 +63,7 @@
         width: 100%
         height: 180px
         max-width: 290px
+        min-width: 0
         margin: 0 auto $const-sm
         object-fit: contain
 
