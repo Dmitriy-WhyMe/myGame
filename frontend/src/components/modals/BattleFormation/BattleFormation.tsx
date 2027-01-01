@@ -100,7 +100,8 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
     setSending(true);
     setError('');
     try {
-      const response = await fetch('/api/game/battle/attack', {
+      const response = await fetch(target.targetMonsterId ? '/api/inbox/battle/attack' : '/api/game/battle/attack', {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

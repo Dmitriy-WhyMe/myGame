@@ -117,6 +117,8 @@ function normalizeMap(raw: MapResponse): { meta: MapMeta; map: BigCell[] } {
   return { meta: raw.meta, map: normalized };
 }
 
+let latestMapRequest = 0;
+let mapOwner: number | undefined;
 export const useMapStore = create<MapState>((set, get) => ({
   map: [],
   meta: null,
@@ -125,18 +127,23 @@ export const useMapStore = create<MapState>((set, get) => ({
   error: null,
 
   fetchMap: async (profileId?: number) => {
+    const request = ++latestMapRequest;
+    if (mapOwner !== profileId) {
+      mapOwner = profileId;
+      set({ map: [], meta: null });
+    }
     const isInitialLoad = get().map.length === 0;
     set({ isLoading: isInitialLoad, error: null });
     try {
-      const response = await fetch(
-        profileId ? `/api/map?profileId=${profileId}` : '/api/map',
-      );
+      let response = await fetch(profileId ? `/api/inbox/map?profileId=${profileId}` : '/api/map', { credentials: 'include' });
+      if (profileId && response.status === 401) response = await fetch('/api/map');
 
       if (!response.ok) {
         throw new Error(`Ошибка загрузки карты: ${response.statusText}`);
       }
 
       const data = (await response.json()) as MapResponse;
+      if (request !== latestMapRequest) return;
       const normalized = normalizeMap(data);
 
       set({
@@ -145,6 +152,7 @@ export const useMapStore = create<MapState>((set, get) => ({
         isLoading: false,
       });
     } catch (error: unknown) {
+      if (request !== latestMapRequest) return;
       const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
       console.error('Map fetch error:', error);
       set({

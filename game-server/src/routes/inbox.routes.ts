@@ -8,7 +8,7 @@ export function registerInboxRoutes(app: express.Application, game: GameService)
 	app.post('/api/inbox/logout', (req, res) => {
 		endInboxSession(req, res); res.sendStatus(204);
 	});
-	app.get('/api/inbox/reports/battle', async (req, res) => {
+	for (const category of ['battle', 'research'] as const) app.get('/api/inbox/reports/' + category, async (req, res) => {
 		res.set('Cache-Control', 'no-store');
 		try {
 			const session = inboxIdentity(req);
@@ -26,11 +26,11 @@ export function registerInboxRoutes(app: express.Application, game: GameService)
 				res.status(401).json({ error: 'Войдите в игру для просмотра отчётов' }); return;
 			}
 			const active = () => game.getProfile(session.profileId) === profile;
-			const result = await listReports(profile, active);
+			const result = await listReports(profile, active, category);
 			if (!active() || !inboxIdentity(req)) { res.sendStatus(401); return; }
 			res.json(result);
 		} catch {
-			res.status(503).json({ error: 'Сервис боевых отчётов временно недоступен' });
+			res.status(503).json({ error: 'Сервис отчётов временно недоступен' });
 		}
 	});
 }

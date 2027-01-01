@@ -62,6 +62,9 @@ export default class App {
 			gameService: (this.app.locals.gameService as any) ?? undefined,
 		});
 
+		const game=this.app.locals.gameService as GameService;
+		game.startResearchScheduler();
+		this.server.once('close',()=>game.stopResearchScheduler());
 		return this.server;
 	}
 

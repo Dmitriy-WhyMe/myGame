@@ -68,3 +68,22 @@ export function upsertProfiles(profiles: readonly playerProfile[]): void {
 	}
 	saveProfiles(data);
 }
+
+/** Queue reconciliation and event acknowledgments must fail closed on unreadable storage. */
+export function loadProfilesStrict(): ProfilesFileSchema {
+	const parsed=JSON.parse(fs.readFileSync(PROFILES_FILE,'utf8'));
+	if (!parsed||!Array.isArray(parsed.profiles)) throw Error('Invalid profiles storage');
+	return {profiles:parsed.profiles as playerProfile[]};
+}
+
+export function upsertProfileStrict(profile:playerProfile):void {
+	const data=loadProfilesStrict();
+	const i=data.profiles.findIndex(p=>p.id===profile.id);
+	if (i===-1 || (data.profiles[i].inboxId && data.profiles[i].inboxId!==profile.inboxId)) throw Error('Research profile changed or deleted');
+	data.profiles[i]=profile;
+	const temporary=`${PROFILES_FILE}.${randomUUID()}.tmp`;
+	try {
+		fs.writeFileSync(temporary,JSON.stringify(data,null,2),{flag:'wx'});
+		fs.renameSync(temporary,PROFILES_FILE);
+	} finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
+}

@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import useModalStore from '@/store/useModalStore';
-import { getBattleReports } from './inbox';
+import { getBattleReports, getResearchReports } from './inbox';
 import { useInboxFeed } from './useInboxFeed';
 import Accordion from '@/components/ui/Accordion/Accordion';
 import BattleReportDetails from './BattleReportDetails';
@@ -16,8 +16,8 @@ const tabs = [
 type Tab = typeof tabs[number]['id'];
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
 
-function BattleReports() {
-  const { rows, error, authRequired } = useInboxFeed(getBattleReports);
+function Reports({ research }: { research: boolean }) {
+  const { rows, error, authRequired } = useInboxFeed(research ? getResearchReports : getBattleReports);
   const logout = useAuthStore(state => state.logout);
   const closeModal = useModalStore(state => state.closeModal);
   const navigate = useNavigate();
@@ -36,14 +36,14 @@ function BattleReports() {
       </div> : error && <p role="alert" className={styles.notice}>{error}</p>}
       {!rows && !error && <p role="status" className={styles.notice}>Загружаем отчёты…</p>}
       {rows?.length === 0 && !error && <div className={styles.empty}>
-        <strong>Боевых отчётов пока нет</strong>
-        <p>Здесь появятся результаты завершённых боевых миссий.</p>
+        <strong>{research ? 'Отчётов исследователей пока нет' : 'Боевых отчётов пока нет'}</strong>
+        <p>{research ? 'Здесь появится результат каждой исследовательской миссии.' : 'Здесь появятся результаты завершённых боевых миссий.'}</p>
       </div>}
-      {!!rows?.length && <Accordion ariaLabel="Список боевых отчётов" items={rows.map(report => ({
+      {!!rows?.length && <Accordion ariaLabel={research ? 'Отчёты исследователей' : 'Список боевых отчётов'} items={rows.map(report => ({
         id: report.id,
         title: report.title,
         meta: <time dateTime={new Date(report.createdAt).toISOString()}>{dateFormat.format(report.createdAt)}</time>,
-        content: <BattleReportDetails report={report} />,
+        content: research ? <p className={styles.researchDetail}>{report.text}</p> : <BattleReportDetails report={report} />,
       }))} />}
     </div>
   );
@@ -73,10 +73,10 @@ export default function Messages() {
       </div>
       {tabs.map(({ id }) => <div key={id} role="tabpanel" id={'inbox-panel-' + id}
         aria-labelledby={'inbox-tab-' + id} hidden={tab !== id} tabIndex={0} className={styles.panel}>
-        {tab !== id ? null : id === 'battle' ? <BattleReports /> :
+        {tab !== id ? null : id !== 'chats' ? <Reports research={id === 'research'} /> :
           <div className={styles.empty}>
-            <strong>{id === 'chats' ? 'Чаты пока недоступны' : 'Раздел исследователей пока недоступен'}</strong>
-            <p>{id === 'chats' ? 'Результаты боевых миссий можно посмотреть во вкладке «Боевые отчёты».' : 'Сейчас доступны только отчёты о боевых миссиях.'}</p>
+            <strong>Чаты пока недоступны</strong>
+            <p>Отчёты о миссиях доступны в соседних вкладках.</p>
           </div>}
       </div>)}
     </section>

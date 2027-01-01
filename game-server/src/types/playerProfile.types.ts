@@ -5,6 +5,7 @@ import { PlayerResources } from './resources.types';
 import { ScienceState } from './science.types';
 
 import type { InboxReport } from '../services/InboxService';
+import type { ResearchAutoConfig } from './research.types';
 
 export interface playerProfile {
 	inboxId?: string;
@@ -19,6 +20,8 @@ export interface playerProfile {
 	exploredCells: string[];
 	/** Last server-resolved successful research time, epoch milliseconds; old cells have no date. */
 	exploredAtByCell?: Record<string, number>;
+	autoResearch?: ResearchAutoConfig[];
+	monsterDiscoveries?: Record<string, string>;
 }
 
 export enum PlayerRace {

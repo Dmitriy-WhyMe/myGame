@@ -1,6 +1,12 @@
 // src/services/GameService.ts
+import { isMonsterDiscovered } from './MonsterDiscovery';
 import fs from 'fs';
 import path from 'path';
+import { randomUUID } from 'crypto';
+import type { ResearchAutoConfig, ResearchOrigin, ResearchSpeed } from '../types/research.types';
+import { changeResearchAuto, freeResearchersByBuilding, isResearchSpeed, researchAutoState, scheduleResearch } from './ResearchAutomation';
+import { ResearchSchedulerBridge } from './ResearchSchedulerBridge';
+import { hasActiveResearchAuto, needsResearchJob, nextResearchDueAt, RESEARCH_WAIT_MS } from './ResearchTiming';
 import { ProfileService } from './ProfileService';
 import { BuildingService } from './BuildingService';
 import { ResourceService } from './ResourceService';
@@ -10,11 +16,11 @@ import { ResourceType, type PlayerResources } from '../types/resources.types';
 import { BuildingManager } from '../core/BuildingManager';
 import { ResourceManager } from '../core/ResourceManager';
 import { getMaxPlayerMissions, getMissionSpeedMultiplier, getTargetMissionMultiplier } from '../domain/missions';
-import { enqueueReport, flushReports, makeBattleReport } from './InboxService';
+import { enqueueReport, flushReports, makeBattleReport, deferResearchDelivery, commitResearchDelivery } from './InboxService';
 import { BattleServiceClient, type BattleUnit } from './BattleServiceClient';
 import { getCombatUnitPublicStats } from '../core/buildings/combatUnits';
 import type { PlayerBuilding } from '../types/buildings.types';
-import { loadProfilesSafe, upsertProfile, upsertProfiles } from '../storage/profiles.store';
+import { loadProfilesSafe, loadProfilesStrict, upsertProfile, upsertProfiles } from '../storage/profiles.store';
 import type { playerMission } from '../types/missions.types';
 import {
 	MonsterServiceClient,
@@ -59,6 +65,7 @@ type MapBigCell = {
 };
 
 type MapData = {
+	meta?: { bigWidth?: number; bigHeight?: number };
 	map: MapBigCell[];
 };
 
@@ -69,9 +76,32 @@ export class GameService {
 	private readonly battles = new BattleServiceClient();
 	private readonly monsters = new MonsterServiceClient();
 	private readonly resolvingBattles = new Set<string>();
+	private readonly researchDirty=new Set<number>();
+	private readonly researchOpportunity=new Map<number,string>();
+	private researchOccupiedCache?:{expires:number;cells:Set<string>};
+	private mapCache?:{version:string;map:MapData};
+	private readonly researchScheduler=new ResearchSchedulerBridge({
+		reconcile:()=>loadProfilesStrict().profiles
+			.filter(profile=>needsResearchJob(profile)||this.researchDirty.has(profile.id))
+			.map(profile=>({profileId:profile.id,dueAt:this.researchDirty.has(profile.id)?Date.now():nextResearchDueAt(profile,true)!})),
+		dueAt:(profileId,urgent)=>this.researchDueAt(profileId,urgent),
+		process:profileId=>this.processResearchJob(profileId),
+	});
+	public startResearchScheduler():void { this.researchScheduler.start(); }
+	public stopResearchScheduler():void { this.researchScheduler.stop(); }
+
+	private researchDueAt(profileId:number,urgent=false):number|null {
+		const profile=this.getProfile(profileId)??loadProfilesStrict().profiles.find(p=>p.id===profileId);
+		return profile?(this.researchDirty.has(profileId)?Date.now():nextResearchDueAt(profile,urgent)):null;
+	}
+	private wakeResearch(profileId:number,urgent=true):void {
+		const profile=this.getProfile(profileId);
+		if (profile && needsResearchJob(profile)) this.researchScheduler.notify(profileId,urgent);
+	}
 
 	// ====== profiles ======
 	public createProfile(profile: playerProfile): void {
+		this.researchOccupiedCache=undefined;
 		this.profiles.createProfile(profile);
 	}
 
@@ -80,7 +110,11 @@ export class GameService {
 	}
 
 	public removeProfile(profileId: number): void {
+		this.researchOccupiedCache=undefined;
+		this.researchDirty.delete(profileId);
+		this.researchOpportunity.delete(profileId);
 		this.profiles.removeProfile(profileId);
+		this.researchScheduler.notify(profileId,false);
 	}
 
 	// ====== buildings ======
@@ -99,15 +133,21 @@ export class GameService {
 	}
 
 	public upgradeBuilding(profileId: number, buildingId: string): any {
-		return this.buildings.upgradeBuilding(profileId, buildingId);
+		const result=this.buildings.upgradeBuilding(profileId, buildingId);
+		if (result.success) this.wakeResearch(profileId);
+		return result;
 	}
 
 	public deleteBuilding(profileId: number, buildingId: string): any {
-		return this.buildings.deleteBuilding(profileId, buildingId);
+		const result=this.buildings.deleteBuilding(profileId, buildingId);
+		if (result.success) this.wakeResearch(profileId);
+		return result;
 	}
 
 	public completeBuilding(profileId: number, buildingId: string): any {
-		return this.buildings.completeBuilding(profileId, buildingId);
+		const result=this.buildings.completeBuilding(profileId, buildingId);
+		if (result.success) this.wakeResearch(profileId);
+		return result;
 	}
 
 	public getBuildingManager(profileId: number): BuildingManager {
@@ -119,7 +159,9 @@ export class GameService {
 		buildingId: string,
 		count: number
 	): any {
-		return this.buildings.orderResearchers(profileId, buildingId, count);
+		const result=this.buildings.orderResearchers(profileId, buildingId, count);
+		if (result.success) this.wakeResearch(profileId);
+		return result;
 	}
 
 	public orderSpies(
@@ -604,7 +646,7 @@ export class GameService {
 				return { success: false, error: 'Некорректная цель атаки' };
 			}
 			const monster = await this.monsters.getMonster(target.monsterId);
-			if (!monster.ok) return { success: false, error: 'Владение монстров не найдено' };
+			if (!monster.ok || !isMonsterDiscovered(profile, monster.data)) return { success: false, error: 'Владение монстров не найдено' };
 			targetCell = monster.data.cell_key;
 			title = `Логово [${monster.data.level}]`;
 		} else {
@@ -667,6 +709,7 @@ export class GameService {
 		};
 		profile.missions.push(mission);
 		this.profiles._internal.persistContext(context);
+		this.wakeResearch(profileId,false);
 		return { success: true, mission, missions: profile.missions,
 			buildings: context.buildingManager.getPlayerBuildings() };
 	}
@@ -928,115 +971,149 @@ export class GameService {
 		};
 	}
 
-	public startCellResearch(
-		profileId: number,
-		cellKey: string,
-		speedMode = 'fast'
-	): any {
-		if (typeof cellKey !== 'string' || cellKey.trim().length === 0) {
-			return { success: false, error: 'cellKey is required' };
-		}
-
+	public startCellResearch(profileId: number, cellKey: string, speedMode = 'fast'): any {
+		if (typeof cellKey !== 'string' || cellKey.trim().length === 0) return { success: false, error: 'cellKey is required' };
 		const profile = this.profiles.getProfile(profileId);
 		if (!profile) return { success: false, error: 'Profile not found' };
-
-		if (!Array.isArray(profile.missions)) profile.missions = [];
-
-		const maxMissions = getMaxPlayerMissions(
-			this.profiles
-				.getContext(profileId)
-				.scienceManager.getCompletedScienceLevels()
-		);
-		if (profile.missions.length >= maxMissions) {
+		const ctx = this.profiles.getContext(profileId);
+		if (profile.missions.length >= getMaxPlayerMissions(ctx.scienceManager.getCompletedScienceLevels())) {
 			return { success: false, error: 'Достигнут лимит миссий' };
 		}
-
-		if (this.isCellOccupied(cellKey)) {
-			return { success: false, error: 'Клетка уже занята' };
-		}
-
-		if (this.getFreeResearchers(profileId) <= 0) {
-			return { success: false, error: 'Нет доступных исследователей' };
-		}
-
-		const targetCell = this.findMapSubCell(cellKey);
-		if (!targetCell) {
-			return { success: false, error: 'Клетка не найдена' };
-		}
-
-		if (
-			profile.missions.some(
-				(mission) => mission.placeArrival.cellKeyPossession === cellKey
-			)
-		) {
+		if (this.isCellOccupied(cellKey)) return { success: false, error: 'Клетка уже занята' };
+		const target = this.findMapSubCell(cellKey);
+		if (!target) return { success: false, error: 'Клетка не найдена' };
+		if (profile.missions.some(m => m.placeArrival.cellKeyPossession === cellKey)) {
 			return { success: false, error: 'Эта клетка уже исследуется' };
 		}
+		const active = profile.possessions.find(p => p.active) ?? profile.possessions[0];
+		const available = freeResearchersByBuilding(ctx);
+		const source = [...available].find(([item,count]) => item.possession.id === active?.id && count > 0)?.[0];
+		if (!source) return { success: false, error: 'Нет доступных исследователей' };
+		const mission = this.appendResearchMission(profileId, source.origin, source.possession, cellKey, target.terrain,
+			isResearchSpeed(speedMode) ? speedMode : 'fast');
+		try { this.profiles.persistResearchContext(ctx); }
+		catch(error) { profile.missions=profile.missions.filter(m=>m!==mission); throw error; }
+		this.wakeResearch(profileId,false);
+		return { success: true, mission, missions: profile.missions, gameState: this.getGameState(profileId) };
+	}
 
-		const activePossession =
-			profile.possessions?.find((possession) => possession.active) ??
-			profile.possessions?.[0];
-
-		if (!activePossession) {
-			return { success: false, error: 'Активное владение не найдено' };
-		}
-
-		const speedConfig = RESEARCH_SPEEDS[speedMode] ?? RESEARCH_SPEEDS.fast;
-		const deathChanceReduction = getSpecialFieldResearchDeathChanceReduction(
-			this.profiles
-				.getContext(profileId)
-				.scienceManager.getCompletedScienceLevels()
-		);
-		const distanceCells = this.getCellDistance(activePossession.cellKey, cellKey);
-		const baseGetThereTime = Math.max(
-			60,
-			distanceCells * SECONDS_PER_CELL_AT_FULL_SPEED
-		);
+	/** One shared dispatch implementation for manual and automatic missions. */
+	private appendResearchMission(profileId: number, origin: ResearchOrigin,
+		possession: playerProfile['possessions'][number], cellKey: string, terrain: string,
+		speedMode: ResearchSpeed, auto?: ResearchAutoConfig): playerMission {
+		const ctx = this.profiles.getContext(profileId);
+		const speedConfig = RESEARCH_SPEEDS[speedMode];
+		const deathChanceReduction = getSpecialFieldResearchDeathChanceReduction(ctx.scienceManager.getCompletedScienceLevels());
+		const distanceCells = this.getCellDistance(possession.cellKey, cellKey);
+		const baseGetThereTime = Math.max(60, distanceCells * SECONDS_PER_CELL_AT_FULL_SPEED);
 		const timeMultiplier = getTargetMissionMultiplier('CellResearch');
-		const getThereTime = Math.round(
-			(baseGetThereTime / speedConfig.speedMultiplier) * timeMultiplier
-		);
+		const getThereTime = Math.round(baseGetThereTime / speedConfig.speedMultiplier * timeMultiplier);
 		const returnTime = getThereTime;
 		const startedAt = Date.now();
 		const arrivalAt = startedAt + getThereTime * 1000;
 		const returnAt = startedAt + (getThereTime + returnTime) * 1000;
-
 		const mission: playerMission = {
-			target: 'CellResearch',
-			timeMultiplier,
-			baseGetThereTimeSec: baseGetThereTime,
-			baseReturnTimeSec: baseGetThereTime,
-			speedMode,
-			deathChance: Math.max(0, speedConfig.deathChance - deathChanceReduction),
-			arrivalResolved: false,
-			startedAt,
-			arrivalAt,
-			returnAt,
-			timeRemaining: String(getThereTime + returnTime),
-			getThereTime: String(getThereTime),
-			returnTime: String(returnTime),
-			exitLocation: {
-				idProfile: String(profile.id),
-				titlePossession: activePossession.title,
-				typePossession: activePossession.type,
-				cellKeyPossession: activePossession.cellKey,
+			target:'CellResearch', timeMultiplier, baseGetThereTimeSec:baseGetThereTime,
+			baseReturnTimeSec:baseGetThereTime, speedMode,
+			deathChance:Math.max(0,speedConfig.deathChance-deathChanceReduction),
+			researchId:randomUUID(), researchOrigin:origin, researchAutoPassId:auto?.passId,
+			arrivalResolved:false, startedAt, arrivalAt, returnAt,
+			timeRemaining:String(getThereTime+returnTime), getThereTime:String(getThereTime), returnTime:String(returnTime),
+			exitLocation:{
+				idProfile:String(profileId), titlePossession:possession.title,
+				typePossession:possession.type, cellKeyPossession:possession.cellKey,
 			},
-			placeArrival: {
-				idProfile: '',
-				titlePossession: 'Клетка',
-				typePossession: targetCell.terrain,
-				cellKeyPossession: cellKey,
-			},
+			placeArrival:{ idProfile:'', titlePossession:'Клетка', typePossession:terrain, cellKeyPossession:cellKey },
 		};
+		ctx.profile.missions.push(mission);
+		return mission;
+	}
 
-		profile.missions.push(mission);
-		upsertProfile(profile);
+	public getResearchAuto(profileId: number): any {
+		return {...researchAutoState(this.profiles.getContext(profileId),this.loadMapData()),schedulerAvailable:this.researchScheduler.available};
+	}
 
-		return {
-			success: true,
-			mission,
-			missions: profile.missions,
-			gameState: this.getGameState(profileId),
-		};
+	public setResearchAuto(profileId:number,request:unknown):any {
+		const ctx=this.profiles.getContext(profileId);
+		const map=this.loadMapData();
+		const previous=ctx.profile.autoResearch===undefined?undefined:structuredClone(ctx.profile.autoResearch);
+		const error=changeResearchAuto(ctx,map,request);
+		if (error) return {success:false,error};
+		try { this.profiles.persistResearchContext(ctx); }
+		catch(error) { ctx.profile.autoResearch=previous; throw error; }
+		// Rust dispatches the first due job. A stopped final config still sends
+		// a delete/reschedule intent, since dispatched missions are not cancelled.
+		this.researchScheduler.notify(profileId,true);
+		return {success:true,data:{...researchAutoState(ctx,map),schedulerAvailable:this.researchScheduler.available}};
+	}
+
+	private occupiedResearchCells():Set<string> {
+		const now=Date.now();
+		if (this.researchOccupiedCache && this.researchOccupiedCache.expires>now) return this.researchOccupiedCache.cells;
+		const cells=new Set(loadProfilesStrict().profiles.flatMap(p=>(p.possessions??[]).map(city=>city.cellKey)));
+		this.researchOccupiedCache={expires:now+30000,cells};
+		return cells;
+	}
+	private dispatchResearchAuto(profileId:number,map:MapData):boolean {
+		const ctx=this.profiles.getContext(profileId);
+		if (!hasActiveResearchAuto(ctx.profile)) return false;
+		return scheduleResearch(ctx,map,this.occupiedResearchCells(),(item,cell,key,cfg)=>{
+			this.appendResearchMission(profileId,item.origin,item.possession,key,cell.terrain,cfg.speedMode,cfg);
+			return true;
+		});
+	}
+
+	/** One leased due event; no broad game-state poll or countdown writes. */
+	public processResearchJob(profileId:number):number|null {
+		let profile=this.getProfile(profileId);
+		if (!profile) {
+			const stored=loadProfilesStrict().profiles.find(p=>p.id===profileId);
+			if (!stored||!needsResearchJob(stored)) return null;
+			this.createProfile(stored);
+			profile=this.getProfile(profileId);
+		}
+		if (!profile) return null;
+		const ctx=this.profiles.getContext(profileId);
+		const now=Date.now();
+		let changed=this.researchDirty.has(profileId);
+		let mapUnavailable=false;
+		const previousReports=new Set(profile.pendingInboxReports??[]);
+		try {
+			changed=this.profiles.processResearchEvents(ctx,now)||changed;
+			deferResearchDelivery(profile,previousReports);
+			if (hasActiveResearchAuto(profile)) {
+				changed=this.profiles.prepareResearchBuildings(ctx)||changed;
+				const science=ctx.scienceManager.getScience();
+				const savedStudy=profile.science?.activeStudy;
+				const currentStudy=science.activeStudy;
+				if (JSON.stringify(profile.science?.completedScienceLevels??{})!==JSON.stringify(science.completedScienceLevels) ||
+					(savedStudy?.scienceId??null)!==(currentStudy?.scienceId??null) ||
+					(savedStudy?.level??null)!==(currentStudy?.level??null) ||
+					Math.abs((savedStudy?.finishAt??0)-(currentStudy?.finishAt??0))>1000) changed=true;
+				// Preserve the pre-existing ability to release a battle slot for a
+				// waiting auto job offline, but do not assign battle-only profiles to Rust.
+				for (const mission of profile.missions) if (mission.target==='Battle'&&Number.isFinite(mission.returnAt)) {
+					mission.timeRemaining=String(Math.max(0,Math.ceil((mission.returnAt!-now)/1000)));
+				}
+				this.processBattleMissions(profileId);
+				const map=this.loadMapData();
+				if (map) changed=this.dispatchResearchAuto(profileId,map)||changed;
+				else mapUnavailable=true;
+			}
+			if (changed) {
+				this.researchDirty.add(profileId);
+				this.profiles.persistResearchContext(ctx);
+				commitResearchDelivery(profile);
+				this.researchDirty.delete(profileId);
+			}
+			const next=nextResearchDueAt(profile,false,Date.now());
+			return mapUnavailable?Math.min(next??Number.MAX_SAFE_INTEGER,Date.now()+RESEARCH_WAIT_MS):next;
+		} catch(error) {
+			// A failed strict save must not delete the job or deliver unsaved reports.
+			deferResearchDelivery(profile,previousReports);
+			this.researchDirty.add(profileId);
+			throw error;
+		}
 	}
 
 	// ====== resources ======
@@ -1053,14 +1130,25 @@ export class GameService {
 	}
 
 	public selectScience(profileId: number, scienceId: string): any {
-		return this.profiles.selectScience(profileId, scienceId);
+		const result=this.profiles.selectScience(profileId, scienceId);
+		if (result.success) this.wakeResearch(profileId);
+		return result;
 	}
 
 	// ====== state ======
 	public getGameState(profileId: number): any {
 		const state = this.profiles.getGameState(profileId);
-		return this.processBattleMissions(profileId)
-			? this.profiles.getGameState(profileId) : state;
+		const result=this.processBattleMissions(profileId)?this.profiles.getGameState(profileId):state;
+		const profile=this.getProfile(profileId);
+		if (profile && hasActiveResearchAuto(profile)) {
+			const max=getMaxPlayerMissions(this.profiles.getContext(profileId).scienceManager.getCompletedScienceLevels());
+			const fingerprint=JSON.stringify([profile.missions.length,max,result.buildings.filter(b=>b.buildingId===7)
+				.map(b=>[b.id,b.level,b.isConstructing,b.isQueued,b.researchers?.aliveResearchers,b.researchers?.nextReadyAt])]);
+			const previous=this.researchOpportunity.get(profileId);
+			this.researchOpportunity.set(profileId,fingerprint);
+			if (previous!==undefined && previous!==fingerprint) this.wakeResearch(profileId);
+		} else this.researchOpportunity.delete(profileId);
+		return result;
 	}
 
 	private processBattleMissions(profileId: number): boolean {
@@ -1127,6 +1215,7 @@ export class GameService {
 			});
 		}
 		if (Number(mission.timeRemaining) <= 0) this.finishBattleMission(profileId, mission);
+		this.wakeResearch(profileId,false);
 	}
 
 	private readonly blockedBattleReturns = new WeakSet<playerMission>();
@@ -1188,13 +1277,19 @@ export class GameService {
 		context.profile.missions = context.profile.missions.filter((item) => item !== mission);
 		// One persisted profile snapshot contains both the loot credit and the removed mission.
 		this.profiles._internal.persistContext(context);
+		this.wakeResearch(profileId);
 		return true;
 	}
 
 	private loadMapData(): MapData | null {
 		try {
-			if (!fs.existsSync(MAP_FILE)) return null;
-			return JSON.parse(fs.readFileSync(MAP_FILE, 'utf-8')) as MapData;
+			const stat=fs.statSync(MAP_FILE,{bigint:true});
+			const version=[stat.ino,stat.mtimeNs,stat.ctimeNs,stat.size].join(':');
+			if (this.mapCache?.version===version) return this.mapCache.map;
+			const map=JSON.parse(fs.readFileSync(MAP_FILE,'utf8')) as MapData;
+			if (!Array.isArray(map.map)) return null;
+			this.mapCache={version,map};
+			return map;
 		} catch {
 			return null;
 		}
@@ -1226,25 +1321,6 @@ export class GameService {
 		}
 
 		return false;
-	}
-
-	private getFreeResearchers(profileId: number): number {
-		const aliveResearchers = this.profiles
-			.getBuildingManager(profileId)
-			.getPlayerBuildings()
-			.filter((building) => building.type === BuildingType.Special)
-			.reduce(
-				(total, building) => total + (building.researchers?.aliveResearchers ?? 0),
-				0
-			);
-
-		const busyResearchers =
-			this.profiles
-				.getProfile(profileId)
-				?.missions.filter((mission) => mission.target === 'CellResearch').length ??
-			0;
-
-		return Math.max(0, aliveResearchers - busyResearchers);
 	}
 
 	private parseCellKey(cellKey: string):

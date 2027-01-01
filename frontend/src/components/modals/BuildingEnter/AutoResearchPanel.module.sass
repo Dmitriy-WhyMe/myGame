@@ -1,0 +1,292 @@
+@use '@/SASS/blocks/vars' as *
+
+.panel
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-width: 0
+    padding: 12px 0
+    border-top: 1px solid $modalBorder
+
+    &, *
+        box-sizing: border-box
+
+    button, input
+        font: inherit
+
+        &:focus-visible
+            outline: 2px solid $modalText
+            outline-offset: 2px
+
+        &:disabled
+            opacity: .48
+            cursor: not-allowed
+
+.heading
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 8px
+
+    > div
+        display: flex
+        align-items: center
+        gap: 8px
+
+    h3
+        margin: 0
+        font-size: 19px
+        color: $modalText
+
+.gear
+    display: grid
+    place-items: center
+    flex: 0 0 36px
+    width: 36px
+    height: 36px
+    background: $modalSurface
+    border: 1px solid $modalBorder
+    border-radius: 7px
+    color: $modalText
+    cursor: pointer
+
+    &[aria-expanded='true']
+        color: $modalSurface
+        background: $modalText
+
+.controls
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 8px
+
+.sector
+    display: flex
+    align-items: center
+    gap: 5px
+
+    > span
+        font-weight: 700
+
+.coordinate
+    display: flex
+    align-items: stretch
+    width: 60px
+    height: 38px
+    background: $modalSurface
+    border: 1px solid $modalBorder
+    border-radius: 7px
+
+    &:has(input[aria-invalid='true'])
+        border-color: #9c3d29
+
+    input
+        flex: 1 1 0
+        min-width: 0
+        width: 0
+        border: 0
+        border-radius: 7px 0 0 7px
+        height: 36px
+        background: transparent
+
+.coordinateArrows
+    display: grid
+    grid-template-rows: 1fr 1fr
+    flex: 0 0 18px
+    align-items: stretch
+    border-left: 1px solid $modalBorder
+
+    button
+        display: grid
+        place-items: center
+        min-width: 0
+        min-height: 0
+        padding: 0
+        background: transparent
+        color: $modalText
+        border: 0
+        cursor: pointer
+
+        &:first-child
+            border-radius: 0 6px 0 0
+            border-bottom: 1px solid rgba($modalBorder, .45)
+
+        &:last-child
+            border-radius: 0 0 6px 0
+
+        &:hover:not(:disabled)
+            background: rgba($modalAccent, .35)
+
+.coordinate input, .reserve input
+    height: 38px
+    appearance: textfield
+    padding: 3px 4px
+    color: $modalText
+    background: $modalSurface
+    border: 1px solid $modalBorder
+    border-radius: 7px
+    text-align: center
+    font-weight: 700
+
+    &[aria-invalid='true']
+        border-color: #9c3d29
+
+    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button
+        appearance: none
+        margin: 0
+
+
+.coordinate input
+    border: 0
+    border-radius: 7px 0 0 7px
+    height: 36px
+    background: transparent
+
+.speeds
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    flex: 1 1 300px
+    gap: 5px
+
+    button
+        min-width: 0
+        min-height: 38px
+        padding: 5px 6px
+        color: $modalText
+        background: $modalSurface
+        border: 1px solid $modalBorder
+        border-radius: 7px
+        font-size: 13px
+        font-weight: 700
+        cursor: pointer
+
+        &[aria-pressed='true']
+            color: $modalSurface
+            background: $modalText
+
+.action
+    display: flex
+    flex: 0 0 auto
+    align-items: center
+    gap: 6px
+    min-width: 99px
+    min-height: 38px
+    padding: 6px 12px
+    font-size: 15px
+
+.progress
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 8px
+    color: $modalText
+    font-size: 13px
+
+.active, .inactive
+    display: inline-flex
+    align-items: center
+    gap: 6px
+    font-weight: 700
+
+    i
+        width: 8px
+        height: 8px
+        border-radius: 50%
+        background: currentColor
+
+.active
+    color: #426326
+
+.inactive
+    color: #806344
+
+.progressDetails
+    display: flex
+    flex-wrap: wrap
+    gap: 6px 15px
+    font-variant-numeric: tabular-nums
+
+.settings
+    display: flex
+    flex-direction: column
+    gap: 12px
+    padding: 12px
+    background: rgba($modalSurface, .72)
+    border: 1px solid $modalBorder
+    border-radius: 8px
+
+.settingsHeader
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 8px
+
+    button
+        display: grid
+        place-items: center
+        padding: 3px
+        background: transparent
+        border: 0
+        color: $modalText
+        cursor: pointer
+
+.repeat, .reserve
+    display: flex
+    align-items: center
+    gap: 9px
+    font-size: 14px
+
+.repeat input
+    flex: 0 0 auto
+    width: 19px
+    height: 19px
+    accent-color: $modalSuccess
+
+.reserve
+    justify-content: space-between
+
+    input
+        flex: 0 0 58px
+        width: 58px
+
+.pendingMessage
+    font-size: 13px
+    font-weight: 700
+    color: $modalText
+
+.settingsActions
+    display: flex
+    flex-wrap: wrap
+    gap: 8px
+
+    button
+        flex: 1 1 140px
+        min-width: 0
+        min-height: 38px
+        font-size: 14px
+        padding: 8px 10px
+
+.error
+    margin: 0
+    color: #8c301d
+    font-size: 14px
+    font-weight: 700
+
+@media (max-width: 760px)
+    .controls
+        gap: 8px
+
+    .speeds
+        order: 2
+        flex-basis: 100%
+
+    .action
+        margin-left: auto
+
+@media (max-width: 400px)
+    .speeds
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    .reserve
+        align-items: flex-start

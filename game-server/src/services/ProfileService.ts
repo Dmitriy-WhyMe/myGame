@@ -20,7 +20,11 @@ import {
 	getCityConstructionSpeedMultiplier,
 } from '../config/science';
 import { normalizeProfileMissions } from '../domain/missions';
-import { upsertProfile } from '../storage/profiles.store';
+import { upsertProfile, upsertProfileStrict } from '../storage/profiles.store';
+import { publishResearchReport } from './InboxService';
+import { recordMonsterDiscovery } from './MonsterDiscovery';
+import { killResearcherAtOrigin, markResearchAttemptCompleted } from './ResearchAutomation';
+import { migrateResearchClock, projectResearchMission, RESEARCH_WAIT_MS } from './ResearchTiming';
 
 export interface PlayerGameContext {
 	profile: playerProfile;
@@ -83,6 +87,11 @@ export class ProfileService {
 		possession.people = ctx.populationManager.getPeople();
 		possession.resources = ctx.resourceManager.getAllResources();
 		ctx.profile.science = ctx.scienceManager.getScience();
+	}
+
+	public persistResearchContext(ctx:PlayerGameContext):void {
+		this.snapshotContext(ctx);
+		upsertProfileStrict(ctx.profile);
 	}
 
 	private persistContext(ctx: PlayerGameContext): void {
@@ -249,7 +258,7 @@ export class ProfileService {
 			scienceTree: ctx.scienceManager.getScienceTree(),
 			people: ctx.populationManager.getPeople(),
 			buildings: ctx.buildingManager.getPlayerBuildings(),
-			missions: ctx.profile.missions,
+			missions: ctx.profile.missions.map(m => projectResearchMission(m)),
 			exploredCells: ctx.profile.exploredCells,
 			mainBuildingLvl: currentMainLvl,
 			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
@@ -413,86 +422,93 @@ export class ProfileService {
 	}
 
 	// Нужны BuildingService / ResourceService:
-	private tickMissions(ctx: PlayerGameContext): void {
-		if (!Array.isArray(ctx.profile.missions) || ctx.profile.missions.length === 0) {
-			this.missionLastTickByProfileId.set(ctx.profile.id, Date.now());
+	/** Research arrivals/returns resolve only from a leased Rust queue job. */
+	public processResearchEvents(ctx: PlayerGameContext, now=Date.now()): boolean {
+		let changed=false;
+		ctx.profile.missions=ctx.profile.missions.filter(mission=>{
+			if (mission.target!=='CellResearch') return true;
+			if (migrateResearchClock(mission,now)) changed=true;
+			const arrivalAt=mission.arrivalAt!;
+			const returnAt=mission.returnAt!;
+			if (!mission.arrivalResolved) {
+				if (now<arrivalAt || now<(mission.researchRetryAt??0)) return true;
+				if (!mission.researchOutcome) {
+					const deathChance=Number(mission.deathChance)||0;
+					mission.researchOutcome=Math.random()*100<deathChance?'death':'success';
+					mission.researchOutcomeAt=now;
+				}
+				if (mission.researchOutcome==='death') {
+					killResearcherAtOrigin(ctx,mission);
+					publishResearchReport(ctx.profile,mission,false,null,now);
+					markResearchAttemptCompleted(ctx,mission);
+					changed=true;
+					return false;
+				}
+				let found;
+				try {
+					found=recordMonsterDiscovery(ctx.profile,mission.placeArrival.cellKeyPossession,mission.researchOutcomeAt??now);
+				} catch {
+					// Keep the already rolled outcome and retry later, never reroll.
+					mission.researchRetryAt=now+RESEARCH_WAIT_MS;
+					changed=true;
+					return true;
+				}
+				delete mission.researchRetryAt;
+				publishResearchReport(ctx.profile,mission,true,found?{level:found.level}:null,now);
+				markResearchAttemptCompleted(ctx,mission);
+				const cell=mission.placeArrival.cellKeyPossession;
+				if (!Array.isArray(ctx.profile.exploredCells)) ctx.profile.exploredCells=[];
+				if (!ctx.profile.exploredCells.includes(cell)) ctx.profile.exploredCells.push(cell);
+				if (/^[1-9]\d*-[1-9]\d*-[1-9]\d*$/.test(cell)) ctx.profile.exploredAtByCell={...ctx.profile.exploredAtByCell,[cell]:now};
+				mission.arrivalResolved=true;
+				mission.timeRemaining=String(Math.max(0,Math.ceil((returnAt-now)/1000)));
+				changed=true;
+			}
+			if (mission.arrivalResolved && now>=returnAt) {changed=true;return false;}
+			return true;
+		});
+		return changed;
+	}
+
+	/** Refresh actual training/upgrade opportunities at a due event, without a broad state poll. */
+	public prepareResearchBuildings(ctx:PlayerGameContext):boolean {
+		const managed=ctx.profile.possessions.find(p=>p.id===ctx.managedPossessionId && p.cellKey===ctx.managedPossessionCellKey);
+		const signature=(buildings:PlayerBuilding[])=>JSON.stringify(buildings.filter(b=>b.buildingId===7)
+			.map(b=>[b.id,b.level,b.isConstructing,b.isQueued,b.researchers?.aliveResearchers,b.researchers?.trainingInProgress,b.researchers?.nextReadyAt]));
+		const before=signature((managed?.buildings??[]) as unknown as PlayerBuilding[]);
+		const completed=ctx.buildingManager.completeAllReadyBuildings();
+		if (completed.length) {
+			this.applyStorageCapacityFromCompleted(ctx,completed);
+			this.applyMainBuildingFromCompleted(ctx,completed);
+			this.syncProductionWithBuildings(ctx);
+			ctx.buildingManager.processQueue();
+		}
+		const after=signature(ctx.buildingManager.getPlayerBuildings());
+		return completed.length>0 || before!==after;
+	}
+
+	/** Existing non-research tick path remains for the rest of the game. */
+	private tickMissions(ctx:PlayerGameContext):void {
+		if (!Array.isArray(ctx.profile.missions)||ctx.profile.missions.length===0) {
+			this.missionLastTickByProfileId.set(ctx.profile.id,Date.now());
 			return;
 		}
-
-		const now = Date.now();
-		const lastTick = this.missionLastTickByProfileId.get(ctx.profile.id) ?? now;
-		const elapsedSec = Math.floor((now - lastTick) / 1000);
-
-		if (elapsedSec <= 0 && !ctx.profile.missions.some((mission) => mission.target === 'Battle')) return;
-
-		let changed = false;
-
-		const activeMissions = ctx.profile.missions
-			.map((mission) => {
-				const remaining = Number(mission.timeRemaining);
-				const nextRemaining = mission.target === 'Battle' && Number.isFinite(mission.returnAt)
-					? Math.max(0, Math.ceil(((mission.returnAt as number) - now) / 1000))
-					: Math.max(0, (Number.isFinite(remaining) ? remaining : 0) - elapsedSec);
-				const returnTime = Number(mission.returnTime);
-				const hasArrived =
-					mission.target === 'CellResearch' &&
-					!mission.arrivalResolved &&
-					Number.isFinite(returnTime) &&
-					nextRemaining <= returnTime;
-
-				if (hasArrived) {
-					const deathChance = Number((mission as any).deathChance) || 0;
-					const died = Math.random() * 100 < deathChance;
-
-					if (died) {
-						ctx.buildingManager.killOneResearcher();
-						changed = true;
-						return null;
-					}
-
-					if (!Array.isArray(ctx.profile.exploredCells)) {
-						ctx.profile.exploredCells = [];
-					}
-
-					const exploredCell = mission.placeArrival.cellKeyPossession;
-					if (!ctx.profile.exploredCells.includes(exploredCell)) {
-						ctx.profile.exploredCells.push(exploredCell);
-					}
-					// Only a successful research arrival sets a date, including repeat visits.
-					// Old resolved missions and failed attempts must not fabricate or reset it.
-					if (/^[1-9]\d*-[1-9]\d*-[1-9]\d*$/.test(exploredCell)) {
-						ctx.profile.exploredAtByCell = { ...ctx.profile.exploredAtByCell, [exploredCell]: now };
-					}
-
-					changed = true;
-					return {
-						...mission,
-						arrivalResolved: true,
-						timeRemaining: String(nextRemaining),
-					};
-				}
-
-				if (String(nextRemaining) !== mission.timeRemaining) changed = true;
-				if (mission.target === 'Battle') {
-					mission.timeRemaining = String(nextRemaining);
-					return mission;
-				}
-
-				return {
-					...mission,
-					timeRemaining: String(nextRemaining),
-				};
-			})
-			.filter((mission): mission is NonNullable<typeof mission> => Boolean(mission))
-			.filter((mission) => {
-				const isActive = Number(mission.timeRemaining) > 0;
-				if (!isActive && mission.target !== 'Battle') changed = true;
-				return isActive || mission.target === 'Battle';
-			});
-
-		ctx.profile.missions = activeMissions;
-		this.missionLastTickByProfileId.set(ctx.profile.id, now);
-
+		const now=Date.now(), lastTick=this.missionLastTickByProfileId.get(ctx.profile.id)??now;
+		const elapsedSec=Math.floor((now-lastTick)/1000);
+		if (elapsedSec<=0&&!ctx.profile.missions.some(m=>m.target==='Battle')) return;
+		let changed=false;
+		ctx.profile.missions=ctx.profile.missions.filter(mission=>{
+			if (mission.target==='CellResearch') return true;
+			const remaining=Number(mission.timeRemaining);
+			const next=mission.target==='Battle'&&Number.isFinite(mission.returnAt)?
+				Math.max(0,Math.ceil((mission.returnAt!-now)/1000)):
+				Math.max(0,(Number.isFinite(remaining)?remaining:0)-elapsedSec);
+			if (mission.timeRemaining!==String(next)) changed=true;
+			mission.timeRemaining=String(next);
+			if (next<=0&&mission.target!=='Battle') {changed=true;return false;}
+			return true;
+		});
+		this.missionLastTickByProfileId.set(ctx.profile.id,lastTick+Math.max(0,elapsedSec)*1000);
 		if (changed) upsertProfile(ctx.profile);
 	}
 

@@ -151,7 +151,12 @@ async fn publish(
     app.save(&mailbox, report).await
 }
 fn router(app: App) -> Router {
+    let research = App { root: app.root.join("research"), ..app.clone() };
+    let research_routes = Router::new()
+        .route("/mailboxes/{mailbox}/research-reports", get(list).post(publish))
+        .with_state(research);
     Router::new()
+        .merge(research_routes)
         .route("/health", get(|| async { "ok" }))
         .route(
             "/mailboxes/{mailbox}/battle-reports",

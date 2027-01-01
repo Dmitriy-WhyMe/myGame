@@ -1,3 +1,4 @@
+import { isMonsterDiscovered } from '../../services/MonsterDiscovery';
 import { Request, Response } from 'express';
 import { GameService } from '../../services/GameService';
 import { BuildingLocation } from '../../types/buildings.types';
@@ -797,6 +798,10 @@ export class GameController {
 					return;
 				}
 
+				if (!isMonsterDiscovered(this.gameService.getProfile(profileId), monsterResult.data)) {
+					res.status(404).json({ success: false, error: 'Владение монстров не найдено' });
+					return;
+				}
 				result = this.gameService.spyMonster(profileId, monsterResult.data, count);
 			} else {
 				if (

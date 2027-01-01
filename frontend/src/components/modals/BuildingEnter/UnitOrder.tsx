@@ -6,6 +6,8 @@ import { wsService } from '@/services/wsService';
 import { getAffordableTrainingCount } from './trainingAffordability';
 import useTrainingOrderBudget from './useTrainingOrderBudget';
 import type { PlayerProfile } from '@/types/PlayerProfileTypes';
+import useSpyViewStore from '@/store/useSpyViewStore';
+import AutoResearchPanel from './AutoResearchPanel';
 import styles from './BuildingEnterModal.module.sass';
 
 type UnitFields = {
@@ -97,7 +99,9 @@ const UnitOrder = ({
     useState(trainingReadyAt);
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState('');
-  const activePossessionId = profile?.possessions?.find(possession => possession.active)?.id;
+  const activePossession = profile?.possessions?.find(possession => possession.active);
+  const activePossessionId = activePossession?.id;
+  const isSpyView = useSpyViewStore(state => state.isViewing);
   const { budget, getFreshBudget, requestRefresh } = useTrainingOrderBudget(buildingId, profile?.id, activePossessionId);
   // The special training endpoints use fixed per-unit prices; combat prices
   // come from the server's current, science-adjusted unit stats.
@@ -388,6 +392,15 @@ const UnitOrder = ({
           )}
         </div>
       </div>
+      {unitStateKey === 'researchers' && !isSpyView && profile && buildingId && activePossession && (
+        <AutoResearchPanel
+          key={`${profile.id}:${activePossession.id}:${buildingId}`}
+          profileId={profile.id}
+          possessionId={activePossession.id}
+          buildingId={buildingId}
+          originCellKey={activePossession.cellKey}
+        />
+      )}
       <div className={styles.ResearcherBlock__training}>
         <p><ScrollText size={18} /> Заказано: <strong>{currentTrainingUnits}</strong></p>
         {currentTrainingReadyAt ? (

@@ -1,4 +1,5 @@
 // src/routes/game.routes.ts
+import { inboxIdentity } from '../services/InboxSession';
 import type express from 'express';
 import type { GameController } from '../api/controllers/GameController';
 
@@ -47,8 +48,28 @@ export function registerGameRoutes(
 			'/api/game/buildings/flying/order',
 			gameController.orderFlying
 		);
-	app.post('/api/game/spies/spy', gameController.spyPossession);
-	app.post('/api/game/battle/attack', gameController.startBattleMission);
+	// Monster actions require the same verified player session as the private map.
+	// Legacy PvP routes must not allow a supplied profileId to probe another player's discoveries.
+	const ownedMonsterAction: express.RequestHandler = (req, res, next) => {
+		try {
+			const session = inboxIdentity(req);
+			if (!session || session.profileId !== req.body?.profileId ||
+				req.app.locals.gameService.getProfile(session.profileId)?.inboxId !== session.inboxId) {
+				res.status(401).json({ success: false, error: 'Войдите в игру снова' }); return;
+			}
+			next();
+		} catch { res.sendStatus(503); }
+	};
+	const legacyPlayerAction: express.RequestHandler = (req, res, next) => {
+		if (req.body?.targetMonsterId !== undefined) {
+			res.status(404).json({ success: false, error: 'Владение монстров не найдено' }); return;
+		}
+		next();
+	};
+	app.post('/api/inbox/spies/spy', ownedMonsterAction, gameController.spyPossession);
+	app.post('/api/inbox/battle/attack', ownedMonsterAction, gameController.startBattleMission);
+	app.post('/api/game/spies/spy', legacyPlayerAction, gameController.spyPossession);
+	app.post('/api/game/battle/attack', legacyPlayerAction, gameController.startBattleMission);
 	app.post(
 		'/api/game/researchers/cell-research',
 		gameController.startCellResearch

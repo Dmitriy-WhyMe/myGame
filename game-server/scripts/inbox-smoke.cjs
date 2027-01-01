@@ -14,7 +14,8 @@ async function rust(name, portKey) {
 	const probe = require('node:net').createServer(); probe.listen(0,'127.0.0.1'); await once(probe,'listening');
 	const selected = probe.address().port; await new Promise(resolve => probe.close(resolve));
 	const exe = name + (process.platform === 'win32' ? '.exe' : '');
-	const child = spawn(path.join(services, 'target/debug', exe), [], {
+	const binary = name === 'inbox-service' && process.env.INBOX_TEST_EXE ? process.env.INBOX_TEST_EXE : path.join(services, 'target/debug', exe);
+	const child = spawn(binary, [], {
 		env: { ...process.env, [portKey]: String(selected) }, cwd: scratch, windowsHide: true,
 		stdio: ['ignore', 'pipe', 'pipe'],
 	});
@@ -352,8 +353,8 @@ async function run() {
 	const advanceResearch=async(deathChance,arrived)=>{
 		const mission=rankProfile.missions[0];
 		mission.deathChance=deathChance;
-		mission.timeRemaining=arrived?'1':String(Number(mission.returnTime)+1);
-		game.profiles.missionLastTickByProfileId.set(c.profile.id,Date.now()-2000);
+		mission.arrivalAt=Date.now()-1; mission.returnAt=arrived?Date.now()-1:Date.now()+Number(mission.returnTime)*1000-1;
+		game.processResearchJob(c.profile.id);
 		await httpState(c.profile.id);
 	};
 	await startResearch();

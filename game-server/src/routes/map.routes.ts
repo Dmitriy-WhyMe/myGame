@@ -1,5 +1,6 @@
 import type express from 'express';
 import { inboxIdentity } from '../services/InboxSession';
+import { isMonsterDiscovered } from '../services/MonsterDiscovery';
 import fs from 'fs';
 import path from 'path';
 
@@ -260,7 +261,17 @@ export function registerMapRoutes(app: express.Application) {
 		}
 	});
 
-	app.get('/api/map', async (req, res) => {
+	app.get(['/api/map', '/api/inbox/map'], async (req, res) => {
+		res.set('Cache-Control', 'no-store');
+		const profiles = loadProfiles();
+		let viewer: playerProfile | undefined;
+		if (req.path === '/api/inbox/map') {
+			try {
+				const session = inboxIdentity(req);
+				viewer = session && profiles.find(p => p.id === session.profileId && p.inboxId === session.inboxId);
+				if (!viewer || Number(req.query.profileId ?? viewer.id) !== viewer.id) return res.sendStatus(401);
+			} catch { return res.sendStatus(503); }
+		}
 		const mapData = loadMap();
 
 		if (!mapData) {
@@ -271,24 +282,12 @@ export function registerMapRoutes(app: express.Application) {
 			});
 		}
 
-		const profiles = loadProfiles();
-		const users = loadUsers();
-		const monstersResult = await monsterService.getMonsters();
-		const monsters = monstersResult.ok ? monstersResult.data : [];
-		if (!monstersResult.ok && monstersResult.error.code !== 'DISABLED') {
-			console.warn(`[MapRoutes] ${monstersResult.error.message}`);
+		let visible: MonsterMarker[] = [];
+		if (viewer && Object.keys(viewer.monsterDiscoveries ?? {}).length) {
+			const result = await monsterService.getMonsters();
+			if (result.ok) visible = result.data.filter(marker => isMonsterDiscovered(viewer, marker));
 		}
-
-		const profileId =
-			typeof req.query.profileId === 'string' ? Number(req.query.profileId) : undefined;
-		const enriched = enrichMapWithSettlements(
-			mapData,
-			profiles,
-			users,
-			monsters,
-			profileId
-		);
-
+		const enriched = enrichMapWithSettlements(mapData, profiles, loadUsers(), visible, viewer?.id);
 		return res.json(enriched);
 	});
 }

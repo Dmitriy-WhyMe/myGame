@@ -1,4 +1,5 @@
 import type { ResourceType } from './resources.types';
+import type { ResearchOrigin } from './research.types';
 
 export const KNOWN_MISSION_TARGETS = [
 	'CellResearch',
@@ -33,6 +34,12 @@ export interface playerMission {
 	baseReturnTimeSec: number;
 	speedMode?: string;
 	deathChance?: number;
+	researchId?: string;
+	researchOrigin?: ResearchOrigin;
+	researchAutoPassId?: string;
+	researchOutcome?: 'success' | 'death';
+	researchOutcomeAt?: number;
+	researchRetryAt?: number;
 	arrivalResolved?: boolean;
 	battleTarget?: { profileId?: number; possessionId?: number; monsterId?: number };
 	battleUnits?: Record<string, number>;

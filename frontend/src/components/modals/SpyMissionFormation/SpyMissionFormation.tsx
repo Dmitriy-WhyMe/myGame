@@ -173,7 +173,8 @@ const SpyMissionFormation = ({ target }: SpyMissionFormationProps) => {
     setIsSending(true);
 
     try {
-      const res = await fetch('/api/game/spies/spy', {
+      const res = await fetch(target.targetMonsterId ? '/api/inbox/spies/spy' : '/api/game/spies/spy', {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

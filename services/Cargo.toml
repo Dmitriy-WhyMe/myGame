@@ -1,5 +1,5 @@
 [workspace]
-members = ["monster-service", "battle-service", "inbox-service"]
+members = ["monster-service", "battle-service", "inbox-service", "research-service"]
 resolver = "2"
 
 [workspace.package]

@@ -1,3 +1,4 @@
+import { currentMonsterCells } from './MonsterDiscovery';
 import fs from 'fs';
 import path from 'path';
 import { playerProfile } from '../types/playerProfile.types';
@@ -117,6 +118,7 @@ export class MapService {
 		if (!this.mapData) return null;
 
 		const occupied = this.getOccupiedCells();
+		const monsterCells = currentMonsterCells();
 		const { bigWidth, bigHeight } = this.mapData.meta;
 
 		const queue: { x: number; y: number }[] = [START_CELL];
@@ -142,7 +144,7 @@ export class MapService {
 					const candidates: SubCell[] = [];
 
 					for (const subCell of bigCellData.subCells) {
-						if (occupiedIndices.has(subCell.innerIndex)) continue;
+						if (occupiedIndices.has(subCell.innerIndex) || monsterCells.has(`${currentKey}-${subCell.innerIndex}`)) continue;
 
 						const neighbors = getNeighborIndexes(subCell.innerIndex, SUB_COLS);
 						let hasNeighbor = false;

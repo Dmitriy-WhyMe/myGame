@@ -1,11 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { randomBytes, randomUUID } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import type { playerMission } from '../types/missions.types';
 import type { playerProfile } from '../types/playerProfile.types';
 import { upsertProfile } from '../storage/profiles.store';
 
+export type ReportCategory = 'battle' | 'research';
 export interface InboxReport {
+	category?: ReportCategory; // Outbox metadata. Legacy reports are battle reports.
 	id: string;
 	title: string;
 	text: string;
@@ -70,6 +72,27 @@ export function makeBattleReport(mission: playerMission, result: Outcome, isDefe
 		text: lines.join('\n').slice(0, 4000), createdAt: Date.now() };
 }
 
+/** Queued in the same profile mutation as arrivalResolved. No network or eager save. */
+export function publishResearchReport(profile: playerProfile, mission: playerMission & { researchId?: string },
+	success: boolean, found: { name?: string; level?: number } | null | undefined, resolvedAt: number): void {
+	const cell = mission.placeArrival.cellKeyPossession;
+	const from = mission.exitLocation.cellKeyPossession;
+	const stamp = mission.arrivalAt || resolvedAt;
+	const hash = createHash('sha256').update(JSON.stringify([profile.id, from, cell, mission.startedAt, mission.arrivalAt])).digest('hex');
+	const id = mission.researchId || [hash.slice(0,8), hash.slice(8,12), hash.slice(12,16), hash.slice(16,20), hash.slice(20,32)].join('-');
+	if (profile.pendingInboxReports?.some(r => r.id === id && r.category === 'research')) return;
+	const status = !success ? 'Исследователь погиб' : found ? 'Обнаружено владение монстров' : 'Ячейка исследована';
+	const terrainNames: Record<string, string> = { Forest: 'Лес', Desert: 'Пустыня', Mountains: 'Горы', 'Dead Land': 'Мёртвые земли' };
+	const terrain = terrainNames[mission.placeArrival.typePossession];
+	const lines = ['Ячейка: ' + cell, 'Откуда: ' + from];
+	if (success && typeof terrain === 'string') lines.push('Местность: ' + terrain);
+	if (!success) lines.push('Исследование не завершено.');
+	else if (found) lines.push((found.name?.trim() || 'Владение монстров') + (found.level ? ' · уровень ' + found.level : ''));
+	else lines.push('Владений монстров не обнаружено.');
+	enqueueReport(profile, { id, category: 'research', title: status + ' · ' + cell,
+		text: lines.join('\n'), createdAt: stamp }, false);
+}
+
 function gatewayKey(): string {
 	const keyFile = process.env.INBOX_KEY_FILE || path.resolve(__dirname, '../../../services/saves/inbox.key');
 	try { return fs.readFileSync(keyFile, 'utf8').trim(); }
@@ -86,14 +109,14 @@ function gatewayKey(): string {
 	return key;
 }
 
-async function request(id: string, report?: InboxReport) {
+async function request(id: string, report?: InboxReport, category: ReportCategory = report?.category ?? 'battle') {
 	const url = new URL(process.env.INBOX_SERVICE_URL || 'http://127.0.0.1:8083');
 	if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
 		throw new Error('Inbox service must be on loopback');
-	url.pathname = `/mailboxes/${encodeURIComponent(id)}/battle-reports`;
+	url.pathname = `/mailboxes/${encodeURIComponent(id)}/${category}-reports`;
 	const response = await fetch(url, { method: report ? 'POST' : 'GET', redirect: 'error',
 		headers: { 'x-inbox-key': gatewayKey(), 'Content-Type': 'application/json' },
-		body: report ? JSON.stringify(report) : undefined, signal: AbortSignal.timeout(2500) });
+		body: report ? JSON.stringify({ id: report.id, title: report.title, text: report.text, createdAt: report.createdAt }) : undefined, signal: AbortSignal.timeout(2500) });
 	if (!response.ok) throw new Error(`Inbox service HTTP ${response.status}`);
 	return response;
 }
@@ -106,28 +129,61 @@ export function enqueueReport(profile: playerProfile, report: InboxReport, persi
 	if (persist) upsertProfile(profile);
 }
 
-const deliveries = new WeakMap<playerProfile, Promise<void>>();
-export async function flushReports(profile: playerProfile, stillActive: () => boolean): Promise<void> {
-	const active = deliveries.get(profile);
-	if (active) return active;
-	if (!profile.pendingInboxReports?.length) return;
+// Reports created by the leased research handler are not deliverable until
+// its authoritative profile snapshot has been saved successfully.
+const uncommittedResearch=new WeakSet<InboxReport>();
+export function deferResearchDelivery(profile:playerProfile,previous:ReadonlySet<InboxReport>):void {
+	for(const report of profile.pendingInboxReports??[]) if(report.category==='research'&&!previous.has(report)) uncommittedResearch.add(report);
+}
+export function commitResearchDelivery(profile:playerProfile):void {
+	for(const report of profile.pendingInboxReports??[]) uncommittedResearch.delete(report);
+}
+
+const deliveries = new WeakMap<playerProfile, Map<ReportCategory, Promise<void>>>();
+const categoryOf = (report: InboxReport): ReportCategory => report.category ?? 'battle';
+
+async function flushCategory(profile: playerProfile, stillActive: () => boolean, category: ReportCategory): Promise<void> {
+	let active = deliveries.get(profile);
+	if (!active) {
+		active = new Map();
+		deliveries.set(profile, active);
+	}
+	const pending = active.get(category);
+	if (pending) return pending;
 	const run = (async () => {
 		const id = mailbox(profile);
-		while (stillActive() && profile.pendingInboxReports?.length) {
-			const batch = profile.pendingInboxReports.slice(0, 25);
-			for (const report of batch) await request(id, report);
-			if (!stillActive()) return; // A deleted profile must not be re-created by a stale delivery.
-			const sent = new Set(batch.map(r => r.id));
-			profile.pendingInboxReports = profile.pendingInboxReports.filter(r => !sent.has(r.id));
+		while (stillActive()) {
+			const batch = profile.pendingInboxReports?.filter(r => categoryOf(r) === category && !uncommittedResearch.has(r)).slice(0, 25);
+			if (!batch?.length) return;
+			for (const report of batch) {
+				if (!stillActive()) return;
+				await request(id, report);
+			}
+			if (!stillActive()) return; // A deleted profile must not be re-created by stale delivery.
+			const sent = new Set(batch);
+			// A concurrent category delivery or new enqueue may have updated the outbox.
+			// Always filter the current queue, retaining every other category.
+			profile.pendingInboxReports = profile.pendingInboxReports?.filter(r => !sent.has(r));
 			upsertProfile(profile);
 		}
 	})();
-	deliveries.set(profile, run);
-	try { await run; } finally { deliveries.delete(profile); }
+	active.set(category, run);
+	try { await run; } finally { active.delete(category); }
 }
 
-export async function listReports(profile: playerProfile, stillActive: () => boolean): Promise<{ reports: InboxReport[] }> {
-	await flushReports(profile, stillActive);
+export async function flushReports(profile: playerProfile, stillActive: () => boolean): Promise<void> {
+	if (!profile.pendingInboxReports?.length) return;
+	// Both feeds attempt delivery even when one category is temporarily unavailable.
+	const results = await Promise.allSettled((['battle', 'research'] as const).map(category =>
+		profile.pendingInboxReports?.some(r => categoryOf(r) === category)
+			? flushCategory(profile, stillActive, category) : Promise.resolve()));
+	const failure = results.find(result => result.status === 'rejected');
+	if (failure?.status === 'rejected') throw failure.reason;
+}
+
+export async function listReports(profile: playerProfile, stillActive: () => boolean, category: ReportCategory = 'battle'): Promise<{ reports: InboxReport[] }> {
+	if (profile.pendingInboxReports?.some(r => categoryOf(r) === category))
+		await flushCategory(profile, stillActive, category);
 	if (!stillActive()) throw new Error('Inactive mailbox');
-	return await (await request(mailbox(profile))).json() as { reports: InboxReport[] };
+	return await (await request(mailbox(profile), undefined, category)).json() as { reports: InboxReport[] };
 }
