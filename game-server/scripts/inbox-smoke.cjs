@@ -450,9 +450,9 @@ async function run() {
 	process.env.INBOX_SERVICE_URL = await rust('inbox-service','INBOX_SERVICE_PORT');
 	const list = async (cookie, url=inbox) => {const r=await http(url,undefined,cookie);assert.equal(r.status,200);return (await r.json()).reports;};
 	const ar=await list(a.cookie), br=await list(b.cookie);
-	assert.equal(ar.length,1); assert.match(ar[0].title,/Победа/); assert.match(ar[0].text,/воины: 3/);
-	assert.equal(br.length,1); assert.match(br[0].title,/Поражение/); assert.equal((await list(a.cookie)).length,1);
-	assert.deepEqual(await list(c.cookie,inbox+'?profileId='+a.profile.id),[]);
+	assert.equal(ar.length,1); assert.match(ar[0].title,/Победа/); assert.match(ar[0].text,/воины: 3/); assert.match(ar[0].text,/^Тип боя: Игроки\n/);
+	assert.equal(br.length,1); assert.match(br[0].title,/Поражение/); assert.match(br[0].text,/^Тип боя: Игроки\n/); assert.equal((await list(a.cookie)).length,1);
+	assert.equal((await http(inbox+'?profileId='+a.profile.id,undefined,c.cookie)).status,400);
 	assert.equal(attacker.pendingInboxReports.length,0);
 	const monsterTime=Date.now(), monsterBefore=balance(a.profile.id);
 	attacker.missions.push({target:'Battle', timeMultiplier:1,speedMode:'veryFast',baseGetThereTimeSec:60,baseReturnTimeSec:60,
@@ -493,7 +493,7 @@ async function run() {
 	assert.deepEqual(blockedReturning.pendingBattleLoot,monsterLoot);
 	assert.deepEqual(balance(a.profile.id),add(monsterBefore,monsterLoot));
 	const monsterReport = (await list(a.cookie)).find(r=>r.title.includes('Логово'));
-	assert.match(monsterReport.title,/Победа/); assert.match(monsterReport.text,/Добыча/);
+	assert.match(monsterReport.title,/Победа/); assert.match(monsterReport.text,/^Тип боя: Монстры\n/); assert.match(monsterReport.text,/Добыча/);
 	assert.match(monsterReport.text,/Логово зачищено/);
 	assert.equal((await fetch(process.env.MONSTER_SERVICE_URL+'/monsters/1')).status,404);
 	assert(!fs.readFileSync(process.env.INBOX_SESSION_FILE,'utf8').includes(a.cookie.split('=')[1]));

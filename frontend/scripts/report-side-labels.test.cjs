@@ -38,3 +38,14 @@ test('ambiguous ownership and missing or malformed locations remain neutral', ()
   const ownNamedLair = getReportSideLabels(report('Player (34-12-51)','Логово [1] (34-12-31)'),['34-12-31']);
   assert(!ownNamedLair.attackers.own && ownNamedLair.defenders.own && !ownNamedLair.defenders.text.includes('Монстры'));
 });
+
+test('explicit player disables lair-name heuristic; explicit monsters honor ownership safety', () => {
+  const lairNamedPlayer={...report('Player (34-12-51)','Логово [1] (34-12-31)'),kind:'player'};
+  const p=getReportSideLabels(lairNamedPlayer,[]);
+  assert(!p.attackers.own && !p.defenders.own && !p.defenders.text.includes('Монстры'));
+  const m={...report('Player (34-12-51)','Чужое имя (34-12-31)'),kind:'monster'};
+  const x=getReportSideLabels(m,[]);
+  assert(x.attackers.own && x.defenders.text.includes('Монстры'));
+  const own=getReportSideLabels(m,['34-12-31']);
+  assert(!own.attackers.own && own.defenders.own && !own.defenders.text.includes('Монстры'));
+});

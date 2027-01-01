@@ -163,7 +163,8 @@ export function markResearchAttemptCompleted(ctx: PlayerGameContext, mission: pl
 	if (cfg) cfg.completed = Math.min(RESEARCH_SECTOR_CELLS,cfg.completed+1);
 }
 
-export function scheduleResearch(ctx: PlayerGameContext, map: ResearchMap, occupiedCells: Set<string>,
+export function scheduleResearch(ctx: PlayerGameContext, map: ResearchMap, occupiedCells: ReadonlySet<string>,
+	knownMonsterAt: (key:string) => boolean,
 	dispatch: (item: ResearchBuilding, cell: Sector['subCells'][number], key: string, cfg: ResearchAutoConfig) => boolean): boolean {
 	const configs = configured(ctx);
 	const buildings = getResearchBuildings(ctx);
@@ -197,8 +198,9 @@ export function scheduleResearch(ctx: PlayerGameContext, map: ResearchMap, occup
 			if (!cell) { cfg.nextCell++; changed=true; continue; }
 			// Occupied settlements and destinations already assigned to another
 			// mission cannot be dispatched under existing rules. Skip deterministically
-			// for this pass; later repeats may reconsider them. Never skip monsters.
-			if (occupiedCells.has(key) || occupiedByMission.has(key)) {
+			// for this pass; later repeats may reconsider them. Skip only the exact
+			// still-existing monster instance already known to this profile.
+			if (occupiedCells.has(key) || occupiedByMission.has(key) || knownMonsterAt(key)) {
 				cfg.nextCell++; cfg.completed=Math.min(RESEARCH_SECTOR_CELLS,cfg.completed+1); changed=true; continue;
 			}
 			if (available <= 0 ||

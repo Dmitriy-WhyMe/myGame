@@ -31,7 +31,7 @@ const BuildingEnter = ({
       <BuildingEnterModal content={CircularMenuContent} />,
       'default',
       title,
-      hasUnitOrder ? 'training' : 'small',
+      CircularMenuContent.idBuilding === 0 ? 'large' : hasUnitOrder ? 'training' : 'small',
     );
     onClose();
   }, [CircularMenuContent, onClose, openModal]);

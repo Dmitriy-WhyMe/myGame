@@ -1,0 +1,309 @@
+@use '@/SASS/blocks/vars' as *
+
+.panel
+    width: 100%
+    color: $modalText
+    font-variant-numeric: tabular-nums
+    margin-bottom: 6px
+
+    &, *
+        box-sizing: border-box
+
+    h3
+        display: flex
+        align-items: center
+        gap: 7px
+        margin: 0 0 8px
+        font-size: 19px
+        line-height: 1.15
+
+.overview
+    display: grid
+    grid-template-columns: minmax(0, 1fr) minmax(205px, .53fr)
+    gap: clamp(14px, 2.5vw, 30px)
+    border-top: 1px solid $modalBorder
+    padding-top: 10px
+
+.resources
+    min-width: 0
+
+    table
+        width: 100%
+        table-layout: fixed
+        border-collapse: collapse
+        font-size: clamp(12px, 1.5vw, 15px)
+        text-align: right
+
+    td, th
+        padding: 7px 5px
+        border-bottom: 1px solid rgba($modalBorder, .45)
+        overflow-wrap: anywhere
+
+    thead th
+        font-size: .87em
+        font-weight: 500
+
+    th:first-child
+        text-align: left
+
+    th:first-child
+        width: 25%
+
+    th:nth-child(2)
+        width: 26%
+
+    th:nth-child(3)
+        width: 20%
+
+    th:nth-child(4)
+        width: 29%
+
+    td
+        font-weight: 700
+        white-space: nowrap
+        font-size: clamp(11px, 1.2vw, 15px)
+
+.resourceName
+    display: inline-flex
+    gap: 5px
+    align-items: center
+
+    img
+        width: 24px
+        height: 24px
+        object-fit: contain
+
+.preview
+    color: #4a5d13
+
+.volume
+    display: flex
+    justify-content: space-between
+    align-items: baseline
+    flex-wrap: wrap
+    gap: 5px
+    margin-top: 12px
+
+.track
+    height: 7px
+    margin: 5px 0
+    background: rgba($modalText,.15)
+    border-radius: 6px
+    overflow: hidden
+
+    i
+        display: block
+        height: 100%
+        background: #987139
+
+.note
+    display: block
+    margin: 6px 0
+    font-size: 12px
+    line-height: 1.35
+
+.allocation
+    min-width: 0
+    display: flex
+    flex-direction: column
+    align-items: stretch
+    padding: 0 2px
+
+    h3
+        text-align: center
+        justify-content: center
+
+.pie
+    position: relative
+    align-self: center
+    width: clamp(152px, 15vw, 180px)
+    aspect-ratio: 1
+    margin: 1px 14px 5px
+    border: 1px solid #845a31
+    border-radius: 50%
+    box-shadow: inset 0 0 0 2px rgba(255,244,197,.45), 0 2px 6px rgba(52,37,18,.2)
+
+.anchor
+    position: absolute
+    height: 50%
+    width: 1px
+    background: rgba(57,36,17,.4)
+    left: 50%
+    top: 0
+
+.hub
+    display: grid
+    place-items: center
+    width: 35%
+    height: 35%
+    position: absolute
+    top: 32.5%
+    left: 32.5%
+    color: #fae3b1
+    border-radius: 50%
+    border: 1px solid #ddbb78
+    background: #493523
+    pointer-events: none
+
+.handle
+    position: absolute
+    z-index: 1
+    display: grid
+    place-items: center
+    width: 34px
+    height: 34px
+    transform: translate(-50%, -50%)
+    touch-action: none
+    cursor: grab
+    background: transparent
+    border: 0
+    padding: 0
+    border-radius: 50%
+
+    &::before
+        content: ''
+        width: 15px
+        height: 15px
+        border-radius: 50%
+        background: #5a3924
+        border: 3px solid #ffe4a3
+        box-shadow: 0 0 0 1px #704823, 0 1px 3px #604324
+
+    &:active
+        cursor: grabbing
+
+.sliceIcon
+    width: 18%
+    height: 15%
+    position: absolute
+    object-fit: contain
+    transform: translate(-50%,-50%)
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4))
+
+.rate
+    cursor: help
+    text-decoration: underline dotted
+    text-underline-offset: 3px
+
+.productionDetails
+    min-width: min(230px, calc(100vw - 42px))
+    max-width: calc(100vw - 42px)
+    font-weight: 400
+
+    strong
+        display: block
+        margin-bottom: 5px
+
+    small
+        display: block
+        margin-top: 6px
+
+    p
+        margin: 4px 0
+
+.productionList
+    max-height: min(320px, 42vh)
+    overflow: auto
+
+    table
+        width: 100%
+        border-collapse: collapse
+        font-size: 13px
+
+    th, td
+        padding: 4px 7px
+        border-bottom: 1px solid rgba(255,255,255,.15)
+
+    th:first-child, td:first-child
+        text-align: left
+
+    th:nth-child(2), td:nth-child(2)
+        text-align: center
+
+    th:last-child, td:last-child
+        text-align: right
+        white-space: nowrap
+
+.buttons
+    display: flex
+    justify-content: flex-end
+    gap: 6px
+    margin-top: 9px
+
+    button
+        padding: 6px 10px
+        border-radius: 5px
+        background: $modalSurface
+        color: $modalText
+        border: 1px solid $modalBorder
+        cursor: pointer
+        font-weight: 700
+
+        &:last-child
+            background: #657f21
+            color: #fff3d4
+            border-color: #667b20
+
+        &:disabled
+            opacity: .5
+            cursor: default
+
+.population
+    margin-top: 9px
+    padding: 9px 0 0
+    border-top: 1px solid $modalBorder
+
+    dl
+        display: grid
+        gap: 8px
+        grid-template-columns: repeat(auto-fit,minmax(115px,1fr))
+        margin: 0
+
+    dt
+        font-size: 13px
+
+    dd
+        font-size: 16px
+        font-weight: 700
+        margin: 2px 0 0
+
+.feedback
+    display: block
+    height: 2.7em
+    line-height: 1.35
+    font-size: 12px
+    margin-top: 3px
+    overflow: auto
+
+.notice
+    text-align: center
+
+@media (max-width: 680px)
+    .overview
+        grid-template-columns: minmax(0,1fr)
+
+    .allocation
+        align-items: stretch
+
+        .pie
+            width: min(160px,85%)
+            margin: 8px
+
+        .buttons
+            justify-content: center
+
+        .feedback
+            text-align: center
+
+    .resources td, .resources th
+        padding: 6px 2px
+
+    .resources th
+        font-size: 11px
+
+    .resourceName
+        gap: 2px
+
+        img
+            width: 16px
+            height: 16px

@@ -37,7 +37,8 @@ export function getReportSideLabels(
   // GameService formats monsters as "Логово [level]" and sends reports
   // only to the attacking player. If the target is currently owned by this
   // player, do not assume a monster from its possibly user-chosen title.
-  const monster = !!target && !targetOwn && !ambiguous && /^Логово\s*\[\d+\]$/u.test(target.title);
+  const monster = !!target && !targetOwn && !ambiguous && (report.kind === 'monster' ||
+    report.kind === undefined && /^Логово\s*\[\d+\]$/u.test(target.title));
   if (monster && target) {
     return {
       attackers: label(from, !!from, 'Атакующие'),

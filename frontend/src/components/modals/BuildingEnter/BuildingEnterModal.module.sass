@@ -5,6 +5,18 @@
     padding: 0
     color: $modalText
 
+    &[data-central]
+        .ModalEnterBuilding__visual
+            min-height: 0
+
+        .ModalEnterBuilding__img
+            height: clamp(84px, 13vh, 142px)
+            margin-bottom: 0
+
+        .ModalEnterBuilding__cellsNumber
+            margin: 4px 0 8px
+            font-size: $text-base
+
     & > h2
         display: none
 

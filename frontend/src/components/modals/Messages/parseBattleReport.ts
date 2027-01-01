@@ -12,6 +12,7 @@ export interface BattleResource {
 }
 
 export interface ParsedBattleReport {
+  kind?: 'monster' | 'player';
   from?: string;
   target?: string;
   rounds?: number;
@@ -80,12 +81,19 @@ function readLoot(raw: string): BattleResource[] | null {
  * If a recognizable report is incomplete/malformed, return null so the UI
  * can show the original text verbatim instead of presenting invented values.
  */
+export function readBattleMetadata(text: string): { kind?: 'monster' | 'player'; body: string } {
+  const match = /^Тип боя: (Монстры|Игроки)(?:\r?\n|$)/u.exec(text);
+  if (!match) return { body: text };
+  return { kind: match[1] === 'Монстры' ? 'monster' : 'player', body: text.slice(match[0].length) };
+}
+
 export function parseBattleReport(text: string): ParsedBattleReport | null {
   if (typeof text !== 'string' || !text.trim()) return null;
 
-  const report: ParsedBattleReport = { attackers: [], defenders: [], loot: [], notes: [] };
+  const { kind, body } = readBattleMetadata(text);
+  const report: ParsedBattleReport = { ...(kind ? { kind } : {}), attackers: [], defenders: [], loot: [], notes: [] };
   const seen = new Set<string>();
-  for (const line of text.split(/\r?\n/)) {
+  for (const line of body.split(/\r?\n/)) {
     const match = /^\s*(Откуда|Цель|Раундов|Атакующие|Защитники|Добыча)\s*:\s*(.*?)\s*$/iu.exec(line);
     if (!match) {
       if (line.trim()) report.notes.push(line);

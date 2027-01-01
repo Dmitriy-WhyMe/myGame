@@ -10,17 +10,27 @@ const MAX_AGE_MS = 5000; // A healthy socket pushes a full snapshot every second
 const record = (value: unknown) =>
   value !== null && typeof value === 'object' ? value as Record<string, unknown> : undefined;
 
-function countArmy(buildings: unknown[]): Counts | undefined {
+type Capacities = Partial<Record<TroopType, number | null>>;
+
+function readArmy(buildings: unknown[]) {
+  const capacities: Capacities = {};
   const counts = { ...zero };
   for (const building of buildings) {
     const troop = record(record(building)?.combatUnits);
     if (!troop || typeof troop.unitType !== 'string' || !Object.prototype.hasOwnProperty.call(zero, troop.unitType)) continue;
     const type = troop.unitType as TroopType;
     if (typeof troop.alive !== 'number' || !Number.isSafeInteger(troop.alive) || troop.alive < 0) return;
+    // All camps of a type share the player's science rank. Do not invent a
+    // value when the snapshot has missing or inconsistent stats.
+    if (troop.alive > 0) {
+      const raw = record(troop.stats)?.capacity;
+      const value = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : null;
+      capacities[type] = capacities[type] === undefined || capacities[type] === value ? value : null;
+    }
     counts[type] += troop.alive;
     if (!Number.isSafeInteger(counts[type])) return;
   }
-  return counts;
+  return { available: counts, capacities };
 }
 
 const clamp = (value: number, max: number) =>
@@ -28,18 +38,18 @@ const clamp = (value: number, max: number) =>
 const clampAll = (selected: Counts, available: Counts): Counts =>
   Object.fromEntries(TROOP_CONFIG.map(({ id }) => [id, clamp(selected[id], available[id])])) as Counts;
 
-type State = { scope: string | null; available: Counts; selected: Counts };
+type State = { scope: string | null; available: Counts; capacities: Capacities; selected: Counts };
 type Action =
   | { type: 'reset' }
-  | { type: 'snapshot'; scope: string; available: Counts }
+  | { type: 'snapshot'; scope: string; available: Counts; capacities: Capacities }
   | { type: 'count'; scope: string | null; unit: TroopType; value: number }
   | { type: 'all' | 'none'; scope: string | null };
-const empty: State = { scope: null, available: zero, selected: zero };
+const empty: State = { scope: null, available: zero, capacities: {}, selected: zero };
 
 function reduce(state: State, action: Action): State {
   if (action.type === 'reset') return empty;
   if (action.type === 'snapshot') {
-    return { scope: action.scope, available: action.available,
+    return { scope: action.scope, available: action.available, capacities: action.capacities,
       selected: action.scope === state.scope ? clampAll(state.selected, action.available) : zero };
   }
   if (!action.scope || action.scope !== state.scope) return state;
@@ -74,11 +84,12 @@ export function useBattleArmy(profileId: number | undefined, possessionId: numbe
       if (!data || !Array.isArray(data.buildings) || data.profileId !== profileId ||
         data.possessionId !== possessionId || useSpyViewStore.getState().isViewing) return;
       if (typeof data.timestamp === 'number' && data.timestamp < newestTime) return;
-      const available = countArmy(data.buildings);
-      if (!available) return;
+      const army = readArmy(data.buildings);
+      if (!army) return;
+      const { available } = army;
       if (typeof data.timestamp === 'number' && Number.isFinite(data.timestamp)) newestTime = data.timestamp;
       latest.current = { scope, counts: available, receivedAt: Date.now() };
-      dispatch({ type: 'snapshot', scope, available });
+      dispatch({ type: 'snapshot', scope, ...army });
       window.clearTimeout(expiry);
       expiry = window.setTimeout(invalidate, MAX_AGE_MS);
     });
@@ -92,6 +103,13 @@ export function useBattleArmy(profileId: number | undefined, possessionId: numbe
   }, [scope, profileId, possessionId]);
 
   const ready = scope !== null && state.scope === scope;
+  let capacity: number | null = ready ? 0 : null;
+  for (const { id } of TROOP_CONFIG) {
+    if (capacity === null || state.selected[id] === 0) continue;
+    const perUnit = state.capacities[id];
+    capacity = perUnit == null ? null : capacity + state.selected[id] * perUnit;
+    if (!Number.isSafeInteger(capacity)) capacity = null;
+  }
   const getSendCounts = () => {
     const snapshot = latest.current;
     const profile = useAuthStore.getState().profile;
@@ -102,7 +120,7 @@ export function useBattleArmy(profileId: number | undefined, possessionId: numbe
     return clampAll(state.selected, snapshot.counts);
   };
   return {
-    ready, available: ready ? state.available : zero, selectedCounts: ready ? state.selected : zero,
+    ready, capacity, available: ready ? state.available : zero, selectedCounts: ready ? state.selected : zero,
     changeCount: (unit: TroopType, value: string | number) => dispatch({ type: 'count', scope, unit, value: Number(value) }),
     selectAll: () => dispatch({ type: 'all', scope }),
     clearSelection: () => dispatch({ type: 'none', scope }),

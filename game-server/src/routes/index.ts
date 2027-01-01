@@ -1,3 +1,4 @@
+import { registerStorageRoutes } from './storage.routes';
 // src/routes/index.ts
 import express from 'express';
 import path from 'path';
@@ -37,6 +38,7 @@ export function registerRoutes(app: express.Application, deps: Deps) {
 	registerMapRoutes(app);
 	registerGameRoutes(app, deps.gameController);
 	registerInboxRoutes(app, deps.gameService);
+	registerStorageRoutes(app, deps.gameService);
 	registerResearchAutoRoutes(app, deps.gameService);
 
 	// static

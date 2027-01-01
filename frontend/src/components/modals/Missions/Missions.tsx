@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ShieldCheck } from 'lucide-react';
 import Accordion from '@/components/ui/Accordion/Accordion';
 import Tooltip from '@/components/ui/Tooltip/Tooltip';
 import MissionComposition from './MissionComposition';
@@ -52,6 +52,15 @@ const getLocationLabel = (location: MissionLocation, withTitle = true) => {
   return cell || title || '-';
 };
 
+const sortLabels = {
+  remaining: 'Осталось',
+  type: 'Цель',
+} as const;
+type SortKey = keyof typeof sortLabels;
+type SortDirection = 'asc' | 'desc';
+type MissionSort = { key: SortKey; direction: SortDirection };
+const missionCollator = new Intl.Collator('ru', { numeric: true });
+
 const getMissionKey = (mission: playerMission, index: number) =>
   `${mission.target}-${mission.startedAt ?? index}-${mission.exitLocation.cellKeyPossession}-${mission.placeArrival.cellKeyPossession}`;
 
@@ -90,6 +99,7 @@ const getMissionView = (
 const Missions = () => {
   const { missions, isLoading, lastUpdate } = useMissions();
   const [now, setNow] = useState(Date.now());
+  const [sort, setSort] = useState<MissionSort>({ key: 'remaining', direction: 'asc' });
   const fixedTimesRef = useRef(new Map<string, { arrivalAt: number; returnAt: number }>());
 
   useEffect(() => {
@@ -133,6 +143,44 @@ const Missions = () => {
     [missions, now, lastUpdate],
   );
 
+  const sortedMissions = useMemo(() => [...visibleMissions].sort((a, b) => {
+    let compared: number;
+    switch (sort.key) {
+      case 'remaining':
+        compared = a.view.remaining - b.view.remaining;
+        break;
+      case 'type':
+        compared = missionCollator.compare(getMissionTitle(a.mission), getMissionTitle(b.mission));
+        break;
+    }
+    // Within a mission type, keep the nearest completion first. A stable final
+    // tie-breaker keeps open accordions and identical deadlines in place on updates.
+    return (sort.direction === 'asc' ? compared : -compared)
+      || a.view.remaining - b.view.remaining || a.key.localeCompare(b.key);
+  }), [visibleMissions, sort]);
+
+  function changeSort(key: SortKey) {
+    setSort(current => ({
+      key,
+      direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc',
+    }));
+  }
+
+  const sortHeader = (key: SortKey) => {
+    const active = sort.key === key;
+    const Icon = active ? (sort.direction === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return (
+      <button type="button" className={styles.Missions__sortHeader}
+        data-sort-key={key} aria-pressed={active}
+        aria-label={`Сортировать: ${sortLabels[key]}${active ? (sort.direction === 'asc' ? ', по возрастанию' : ', по убыванию') : ''}`}
+        title={active && sort.direction === 'asc' ? 'По убыванию' : 'По возрастанию'}
+        onClick={() => changeSort(key)}>
+        <span>{sortLabels[key]}</span>
+        <Icon size={14} aria-hidden="true" />
+      </button>
+    );
+  };
+
   return (
     <div className={styles.Missions}>
       {visibleMissions.length === 0 ? (
@@ -145,17 +193,30 @@ const Missions = () => {
       ) : (
         <div className={styles.Missions__table}>
           <div className={styles.Missions__head}>
-            <span>Осталось</span>
-            <span>Цель</span>
+            {sortHeader('remaining')}
+            {sortHeader('type')}
             <span>Состояние</span>
             <span>Доберутся</span>
             <span>Вернутся</span>
             <span>Откуда</span>
             <span>Куда</span>
           </div>
+          <div className={styles.Missions__mobileSort}>
+            <label>
+              Сортировка
+              <select aria-label="Сортировка миссий" value={sort.key}
+                onChange={event => setSort({ key: event.target.value as SortKey, direction: 'asc' })}>
+                {Object.entries(sortLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+              </select>
+            </label>
+            <button type="button" aria-label={sort.direction === 'asc' ? 'Сортировка по возрастанию, изменить порядок' : 'Сортировка по убыванию, изменить порядок'}
+              title="Изменить порядок" onClick={() => changeSort(sort.key)}>
+              {sort.direction === 'asc' ? <ArrowUp size={18} aria-hidden="true" /> : <ArrowDown size={18} aria-hidden="true" />}
+            </button>
+          </div>
 
           <div className={styles.Missions__body}>
-            <Accordion variant="table" ariaLabel="Активные миссии" items={visibleMissions.map(({ key, mission, view }) => {
+            <Accordion variant="table" ariaLabel="Активные миссии" items={sortedMissions.map(({ key, mission, view }) => {
               const battle = mission.target === 'Battle';
               return {
                 id: key,

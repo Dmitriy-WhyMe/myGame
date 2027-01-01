@@ -1,3 +1,4 @@
+import { withoutStorageAllocation } from '../../core/storageAllocation';
 // src/api/controllers/ProfileController.ts
 import { Request, Response } from 'express';
 
@@ -141,11 +142,12 @@ export class ProfileController {
 			if (changed) upsertProfile(profile);
 
 			const { inboxId: _id, pendingInboxReports: _outbox, exploredAtByCell: _explorationDates, autoResearch: _autoResearch, monsterDiscoveries: _discoveries, ...publicProfile } = profile;
+			const possessions = profile.possessions.map(withoutStorageAllocation);
 			return res.json({
 				success: true,
 				data: {
-					profile: publicProfile,
-					possessions: profile.possessions,
+					profile: { ...publicProfile, possessions },
+					possessions,
 				},
 			});
 		} catch (e) {

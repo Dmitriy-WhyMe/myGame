@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Clock3, Minus, Plus, Swords } from 'lucide-react';
+import { ArrowRight, Backpack, Clock3, Minus, Plus, Swords } from 'lucide-react';
 import { useAuthStore, useBuildingsStore, useModalStore } from '@/store/stores';
 import useMissionsStore from '@/store/useMissionsStore';
 import useSpyViewStore from '@/store/useSpyViewStore';
@@ -65,7 +65,7 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const { ready, available, selectedCounts, selectAll, clearSelection, changeCount, getSendCounts }
+  const { ready, capacity, available, selectedCounts, selectAll, clearSelection, changeCount, getSendCounts }
     = useBattleArmy(profile?.id, origin?.id);
   const availableTotal = Object.values(available).reduce((sum, count) => sum + count, 0);
   const selectedTotal = Object.values(selectedCounts).reduce((sum, count) => sum + count, 0);
@@ -160,7 +160,12 @@ const BattleFormation = ({ target }: { target: ICircularMenuContent }) => {
       <section className={styles.army} aria-label="Состав армии">
         <header className={styles.armyHeader}>
           <h2><Swords size={20} aria-hidden="true" /> Выберите отряды</h2>
-          <span>Выбрано: <strong>{number.format(selectedTotal)}</strong> / {ready ? number.format(availableTotal) : '—'}</span>
+          <div className={styles.armySummary}>
+            <span>Выбрано: <strong>{number.format(selectedTotal)}</strong> / {ready ? number.format(availableTotal) : '—'}</span>
+            <span title="Общая вместимость до боя. Добыча зависит от выживших войск и ресурсов цели.">
+              <Backpack size={16} aria-hidden="true" /> Грузоподъёмность: <strong>{capacity === null ? '—' : number.format(capacity)}</strong>
+            </span>
+          </div>
         </header>
         <div className={styles.selectionControls}>
           <div className={styles.bulkActions} role="group" aria-label="Выбор всех отрядов">

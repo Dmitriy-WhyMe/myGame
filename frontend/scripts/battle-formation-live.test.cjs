@@ -21,7 +21,7 @@ function prepare() {
   const kinds = ['porter','warrior','horseman','archer','flying'];
   function buildings(q) {
     return q.map((n,i) => ({id:'fixture-'+i, buildingId:10+(i%5), level:1, location:'Main', cellPosition:i+1,
-      type:'Combat', isConstructing:false, isQueued:false, combatUnits:{unitType:kinds[i%5], alive:n, total:n+100, trainingInProgress:5}}));
+      type:'Combat', isConstructing:false, isQueued:false, combatUnits:{unitType:kinds[i%5], stats:{capacity:[200,0,0,0,0][i%5]}, alive:n, total:n+100, trainingInProgress:5}}));
   }
   window.__makeBuildings = buildings;
   window.__army = buildings([1000,120,150,160,70,97]);
@@ -67,9 +67,11 @@ function browserExercise() {
   const badge=type=>numeric(troop(type)?.querySelector('[class*="_counter_"] span'));
   const types=['porter','warrior','horseman','archer','flying'];
   const labels=['Носильщики','Воины','Всадники','Лучники','Летающие'];
-  const assertArmy=async(max,selected)=>{
+  const capacity=()=>army().querySelector('span[title] strong')?.innerText.replace(/\s/g,'');
+  const assertArmy=async(max,selected,expectedCapacity=selected[0]*200)=>{
     const total=q=>q.reduce((s,n)=>s+n,0);
     await until(()=> max.every((n,i)=>badge(types[i])===n && Number(input(i).max)===n && Number(input(i).value)===selected[i])
+      && capacity()===String(expectedCapacity)
       && army().querySelector('header').innerText.replace(/\s/g,'').includes(total(selected)+'/'+total(max)),
       'Wrong army: '+JSON.stringify({expected:max,selected,overlay:types.map(badge),available:types.map((_,i)=>input(i).max),input:types.map((_,i)=>input(i).value)}));
   };
@@ -100,6 +102,12 @@ function browserExercise() {
     setQty(input(0),100);await assertArmy([167,300,150,270,5],[100,0,0,0,0]);
     window.__sendScoped({resources:{gold:{count:11}}});await wait(60);
     await assertArmy([167,300,150,270,5],[100,0,0,0,0]);
+    const improved=window.__army.map(b=>({...b,combatUnits:{...b.combatUnits,stats:{capacity:b.combatUnits.unitType==='porter'?300:0}}}));
+    window.__sendScoped({buildings:improved});
+    await assertArmy([167,300,150,270,5],[100,0,0,0,0],30000);
+    window.__sendScoped({buildings:improved.map(b=>({...b,combatUnits:{...b.combatUnits,stats:{}}}))});
+    await assertArmy([167,300,150,270,5],[100,0,0,0,0],'—');
+    window.__sendScoped({buildings:window.__army});
     const foreign = window.__makeBuildings([999,999,999,999,999]);
     for(const frame of [{buildings:foreign},{profileId:1,possessionId:1,buildings:foreign},{profileId:900001,possessionId:2,buildings:foreign}]) {
       window.__sendRaw(frame); await wait(60);
@@ -118,7 +126,7 @@ function browserExercise() {
     oldSocket.onclose?.({code:1006,reason:'fixture reconnect',wasClean:false});
     await until(()=>window.__socket!==oldSocket && window.__socket.readyState===1 && army()?.querySelector('input'),'modal did not recover after socket reconnect');
     await until(()=>types.every((t,i)=>!Number.isFinite(badge(t)) && input(i).disabled),'outdated counts actionable on reconnect');
-    assert(push('Атаковать').disabled,'submit available during reconnect');
+    assert(push('Атаковать').disabled && capacity()==='—','stale army during reconnect');
     window.__sendRaw({profileId:900002,possessionId:1,buildings:foreign});await wait(60);
     assert(types.every((t,i)=>!Number.isFinite(badge(t)) && input(i).disabled),'foreign packet initialized reconnected form');
     window.__holdSnapshots=false;window.__setArmy([10,0,6,0,2]);

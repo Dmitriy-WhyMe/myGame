@@ -36,6 +36,44 @@
         > span
             padding: 0 calc($const-xs / 2)
 
+    &__sortHeader
+        display: flex
+        align-items: center
+        justify-content: flex-start
+        gap: 4px
+        min-width: 0
+        min-height: 36px
+        padding: 3px calc($const-xs / 2)
+        color: $modalText
+        background: transparent
+        border: 0
+        border-radius: 4px
+        font: inherit
+        text-align: left
+        cursor: pointer
+
+        > span
+            min-width: 0
+            overflow-wrap: anywhere
+
+        svg
+            flex-shrink: 0
+            opacity: .48
+
+        &[aria-pressed='true'] svg
+            opacity: 1
+            color: $modalText
+
+        &:hover
+            background: rgba($modalAccent, .35)
+
+        &:focus-visible
+            outline: 2px solid $modalInfo
+            outline-offset: -2px
+
+    &__mobileSort
+        display: none
+
     &__body
         min-height: 0
         overflow-y: auto
@@ -86,6 +124,47 @@
 @media (max-width: $sm)
     .Missions__head
         display: none
+
+    .Missions__mobileSort
+        display: flex
+        align-items: center
+        gap: 8px
+        padding: 8px $const-xs
+        background: linear-gradient($modalSurface, $gameUiText)
+        border-bottom: 1px solid $modalBorder
+
+        label
+            display: flex
+            flex: 1 1 auto
+            min-width: 0
+            align-items: center
+            gap: 8px
+            font-size: $text-sm
+            font-weight: 700
+
+        select, button
+            min-height: 34px
+            color: $modalText
+            background: $modalSurface
+            border: 1px solid $modalBorder
+            border-radius: 5px
+
+        select
+            min-width: 0
+            flex: 1 1 auto
+            font: inherit
+            padding: 0 6px
+
+        button
+            display: grid
+            width: 36px
+            flex: 0 0 36px
+            place-items: center
+            cursor: pointer
+
+        :focus-visible
+            outline: 2px solid $modalInfo
+            outline-offset: 1px
 
     .Missions__row
         grid-template-columns: repeat(2, minmax(0, 1fr))

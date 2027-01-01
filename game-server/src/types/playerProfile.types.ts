@@ -1,7 +1,7 @@
 import { PeopleState } from '../core/PopulationManager';
 import { Building, MunicipalBuilding } from './buildings.types';
 import { playerMission } from './missions.types';
-import { PlayerResources } from './resources.types';
+import { PlayerResources, type StorageAllocation } from './resources.types';
 import { ScienceState } from './science.types';
 
 import type { InboxReport } from '../services/InboxService';
@@ -51,5 +51,6 @@ export interface Possession {
 	buildings: (Building | MunicipalBuilding)[];
 	people: PeopleState;
 	resources: PlayerResources;
+	storageAllocation?: StorageAllocation;
 	cellKey: string;
 }

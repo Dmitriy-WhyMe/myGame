@@ -1,5 +1,6 @@
+import { withoutStorageAllocation } from '../core/storageAllocation';
 // src/services/GameService.ts
-import { isMonsterDiscovered } from './MonsterDiscovery';
+import { currentMonsterCells, isMonsterDiscovered } from './MonsterDiscovery';
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
@@ -12,7 +13,7 @@ import { BuildingService } from './BuildingService';
 import { ResourceService } from './ResourceService';
 import type { playerProfile } from '../types/playerProfile.types';
 import { BuildingLocation, BuildingType } from '../types/buildings.types';
-import { ResourceType, type PlayerResources } from '../types/resources.types';
+import { ResourceType, type StorageAllocation, type PlayerResources } from '../types/resources.types';
 import { BuildingManager } from '../core/BuildingManager';
 import { ResourceManager } from '../core/ResourceManager';
 import { getMaxPlayerMissions, getMissionSpeedMultiplier, getTargetMissionMultiplier } from '../domain/missions';
@@ -359,7 +360,7 @@ export class GameService {
 			targetSnapshot: spySuccess
 				? this.profiles.getSpySnapshot(targetProfileId, targetPossessionId)
 				: undefined,
-			targetPossession,
+			targetPossession: withoutStorageAllocation(targetPossession),
 		};
 	}
 
@@ -982,6 +983,13 @@ export class GameService {
 		if (this.isCellOccupied(cellKey)) return { success: false, error: 'Клетка уже занята' };
 		const target = this.findMapSubCell(cellKey);
 		if (!target) return { success: false, error: 'Клетка не найдена' };
+		try {
+			const monster = currentMonsterCells(true).get(cellKey);
+			if (monster && isMonsterDiscovered(profile, monster))
+				return { success: false, error: 'Владение монстров уже обнаружено' };
+		} catch {
+			return { success: false, error: 'Данные карты временно недоступны' };
+		}
 		if (profile.missions.some(m => m.placeArrival.cellKeyPossession === cellKey)) {
 			return { success: false, error: 'Эта клетка уже исследуется' };
 		}
@@ -1054,10 +1062,14 @@ export class GameService {
 		this.researchOccupiedCache={expires:now+30000,cells};
 		return cells;
 	}
-	private dispatchResearchAuto(profileId:number,map:MapData):boolean {
+	private dispatchResearchAuto(profileId:number,map:MapData,monsters:ReturnType<typeof currentMonsterCells>):boolean {
 		const ctx=this.profiles.getContext(profileId);
 		if (!hasActiveResearchAuto(ctx.profile)) return false;
-		return scheduleResearch(ctx,map,this.occupiedResearchCells(),(item,cell,key,cfg)=>{
+		const knownMonsterAt = (key:string) => {
+			const monster=monsters.get(key);
+			return !!monster && isMonsterDiscovered(ctx.profile,monster);
+		};
+		return scheduleResearch(ctx,map,this.occupiedResearchCells(),knownMonsterAt,(item,cell,key,cfg)=>{
 			this.appendResearchMission(profileId,item.origin,item.possession,key,cell.terrain,cfg.speedMode,cfg);
 			return true;
 		});
@@ -1097,8 +1109,12 @@ export class GameService {
 				}
 				this.processBattleMissions(profileId);
 				const map=this.loadMapData();
-				if (map) changed=this.dispatchResearchAuto(profileId,map)||changed;
-				else mapUnavailable=true;
+				if (map) {
+					let monsters:ReturnType<typeof currentMonsterCells>|undefined;
+					try { monsters=currentMonsterCells(true); }
+					catch { mapUnavailable=true; }
+					if (monsters) changed=this.dispatchResearchAuto(profileId,map,monsters)||changed;
+				} else mapUnavailable=true;
 			}
 			if (changed) {
 				this.researchDirty.add(profileId);
@@ -1133,6 +1149,10 @@ export class GameService {
 		const result=this.profiles.selectScience(profileId, scienceId);
 		if (result.success) this.wakeResearch(profileId);
 		return result;
+	}
+
+	public setStorageAllocation(profileId: number, possessionId: number, allocation: StorageAllocation) {
+		return this.profiles.setStorageAllocation(profileId, possessionId, allocation);
 	}
 
 	// ====== state ======

@@ -26,3 +26,14 @@ export interface ProductionData {
 	producedAmount: number; // сколько произведено за это время
 	currentRate: number; // текущая скорость (ресурсов/час)
 }
+
+/** Per-resource shares in basis points, totalling 10000. */
+export type StorageAllocation = Record<ResourceType, number>;
+
+export interface ResourceProductionSource {
+	buildingId: string | null;
+	title: string;
+	level: number | null;
+	productionPerHour: number;
+}
+export type ResourceProductionBreakdown = Record<ResourceType, ResourceProductionSource[]>;

@@ -1,3 +1,5 @@
+import { warehouseLimits, withoutStorageAllocation } from '../core/storageAllocation';
+import { ResourceType, type StorageAllocation } from '../types/resources.types';
 import {
 	BuildingManager,
 	CompletedBuildingInfo,
@@ -74,9 +76,13 @@ export class ProfileService {
 			.map((building) => ({ ...building }));
 	}
 
-	private snapshotContext(ctx: PlayerGameContext): void {
-		const possession = ctx.profile.possessions.find(p =>
+	private managedPossession(ctx: PlayerGameContext): Possession | undefined {
+		return ctx.profile.possessions.find(p =>
 			p.id === ctx.managedPossessionId && p.cellKey === ctx.managedPossessionCellKey);
+	}
+
+	private snapshotContext(ctx: PlayerGameContext): void {
+		const possession = this.managedPossession(ctx);
 		if (!possession) return;
 
 		const buildings = ctx.buildingManager
@@ -105,14 +111,13 @@ export class ProfileService {
 		if (missionsChanged) upsertProfile(profile);
 
 		const activePossession = this.getActivePossession(profile);
-		const resourceManager = new ResourceManager(activePossession?.resources);
+		const resourceManager = new ResourceManager(activePossession?.resources, activePossession?.storageAllocation);
 		const scienceManager = new ScienceManager(profile.science);
 		const populationManager = new PopulationManager(activePossession?.people);
 
 		const initialMainLevel =
-			profile.possessions?.[0]?.mainBuildingLvl &&
-			profile.possessions[0].mainBuildingLvl > 0
-				? profile.possessions[0].mainBuildingLvl
+			activePossession?.mainBuildingLvl && activePossession.mainBuildingLvl > 0
+				? activePossession.mainBuildingLvl
 				: 1;
 
 		const mainBuildingPb: PlayerBuilding = {
@@ -231,6 +236,30 @@ export class ProfileService {
 		this.flushReadyConstructionsCtx(ctx);
 	}
 
+	public setStorageAllocation(profileId: number, possessionId: number, allocation: StorageAllocation) {
+		const ctx = this.getContext(profileId);
+		const city = this.managedPossession(ctx);
+		if (!city || city.id !== possessionId || this.getActivePossession(ctx.profile) !== city) return null;
+		this.snapshotContext(ctx); // settle production under old limits
+		const manager = ctx.resourceManager;
+		const warehouseCapacity = manager.getCapacityAll();
+		const caps = warehouseLimits(warehouseCapacity, allocation);
+		const resources = { ...city.resources };
+		for (const type of Object.values(ResourceType)) {
+			resources[type] = { ...city.resources[type], maxCapacity: caps[type] };
+		}
+		const updated = { ...city, resources, storageAllocation: { ...allocation } };
+		// Commit before exposing the new limits. On a disk failure neither the balances
+		// nor any live/public share has been changed by the redistribution.
+		upsertProfileStrict({ ...ctx.profile,
+			possessions: ctx.profile.possessions.map(p => p === city ? updated : p) });
+		manager.setStorageAllocation(allocation);
+		city.resources = resources;
+		city.storageAllocation = updated.storageAllocation;
+		return { profileId, possessionId, resources, people: city.people, warehouseCapacity,
+			storageAllocation: updated.storageAllocation, resourceProductionBreakdown: manager.getProductionBreakdown(), timestamp: Date.now() };
+	}
+
 	public getGameState(profileId: number) {
 		const ctx = this.getContext(profileId);
 
@@ -238,7 +267,7 @@ export class ProfileService {
 		this.applyStorageCapacityFromCompleted(ctx, completed);
 		this.applyMainBuildingFromCompleted(ctx, completed);
 
-		const currentMainLvl = ctx.profile.possessions?.[0]?.mainBuildingLvl ?? 1;
+		const currentMainLvl = this.managedPossession(ctx)?.mainBuildingLvl ?? 1;
 		this.applyMainBuildingBonusesAbsolute(ctx, currentMainLvl);
 
 		this.syncProductionWithBuildings(ctx);
@@ -255,6 +284,9 @@ export class ProfileService {
 		return {
 			profileId: ctx.profile.id,
 			possessionId: ctx.managedPossessionId,
+			warehouseCapacity: ctx.resourceManager.getCapacityAll(),
+			storageAllocation: ctx.resourceManager.getStorageAllocation(),
+			resourceProductionBreakdown: ctx.resourceManager.getProductionBreakdown(),
 			resources: ctx.resourceManager.getAllResources(),
 			science: ctx.scienceManager.getScience(),
 			scienceTree: ctx.scienceManager.getScienceTree(),
@@ -287,7 +319,7 @@ export class ProfileService {
 			buildings: ctx.buildingManager.getPlayerBuildings(),
 			mainBuildingLvl: currentMainLvl,
 			availableBuildings: ctx.buildingManager.getAllBuildingTemplates(),
-			possession,
+			possession: possession ? withoutStorageAllocation(possession) : null,
 			profileId: ctx.profile.id,
 			timestamp: Date.now(),
 			readOnly: true,
@@ -342,13 +374,13 @@ export class ProfileService {
 	}
 
 	private syncProductionWithBuildings(ctx: PlayerGameContext): void {
-		const productions = ctx.buildingManager.calculateAllProductions();
+		const productions = ctx.buildingManager.calculateProductionBreakdown();
 		ctx.resourceManager.setProductionRates(productions);
 		ctx.scienceManager.setProductionRate(
 			ctx.buildingManager.calculateScienceProduction()
 		);
 
-		const currentMainLvl = ctx.profile.possessions?.[0]?.mainBuildingLvl ?? 1;
+		const currentMainLvl = this.managedPossession(ctx)?.mainBuildingLvl ?? 1;
 		const mainCapacity =
 			this.getMainLevelData(currentMainLvl)?.capacity ?? 0;
 		const warehouseCapacity = ctx.buildingManager.calculateWarehouseCapacity();
@@ -406,8 +438,9 @@ export class ProfileService {
 
 		if (!mainCompleted) return;
 
-		if (ctx.profile.possessions?.[0]) {
-			ctx.profile.possessions[0].mainBuildingLvl = mainCompleted.newLevel;
+		const possession = this.managedPossession(ctx);
+		if (possession) {
+			possession.mainBuildingLvl = mainCompleted.newLevel;
 			upsertProfile(ctx.profile);
 		}
 
@@ -456,7 +489,7 @@ export class ProfileService {
 					return true;
 				}
 				delete mission.researchRetryAt;
-				publishResearchReport(ctx.profile,mission,true,found?{level:found.level}:null,now);
+				publishResearchReport(ctx.profile,mission,true,found?{level:found.level,newlyDiscovered:found.newlyDiscovered}:null,now);
 				markResearchAttemptCompleted(ctx,mission);
 				const cell=mission.placeArrival.cellKeyPossession;
 				if (!Array.isArray(ctx.profile.exploredCells)) ctx.profile.exploredCells=[];

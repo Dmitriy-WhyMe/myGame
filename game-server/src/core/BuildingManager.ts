@@ -25,7 +25,7 @@ import {
 	ConstructionCost,
 	Building,
 } from '../types/buildings.types';
-import { ResourceType } from '../types/resources.types';
+import { ResourceType, type ResourceProductionSource, type ResourceProductionBreakdown } from '../types/resources.types';
 
 export type CompletedBuildingInfo = {
 	id: string;
@@ -994,8 +994,8 @@ export class BuildingManager {
 		});
 	}
 
-	public calculateProductionForResource(resourceType: ResourceType): number {
-		let totalProduction = 0;
+	public getProductionSourcesForResource(resourceType: ResourceType): ResourceProductionSource[] {
+		const sources: ResourceProductionSource[] = [];
 		const completedScienceLevels = this.getCompletedScienceLevels?.() ?? {};
 		const productionMultiplier = getEconomicResourceProductionMultiplier(
 			completedScienceLevels,
@@ -1016,14 +1016,22 @@ export class BuildingManager {
 					pb.location === BuildingLocation.Township
 						? settlementProductionMultiplier
 						: 1;
-				totalProduction +=
-					levelData.extractionSpeedPerHour *
-					productionMultiplier *
-					locationMultiplier;
+				sources.push({ buildingId: pb.id, title: template.title, level: pb.level,
+					productionPerHour: levelData.extractionSpeedPerHour * productionMultiplier * locationMultiplier });
 			}
 		}
 
-		return totalProduction;
+		return sources;
+	}
+
+	public calculateProductionForResource(resourceType: ResourceType): number {
+		return this.getProductionSourcesForResource(resourceType).reduce((sum, source) => sum + source.productionPerHour, 0);
+	}
+
+	public calculateProductionBreakdown(): ResourceProductionBreakdown {
+		return Object.fromEntries(Object.values(ResourceType).map(type => [
+			type, this.getProductionSourcesForResource(type),
+		])) as ResourceProductionBreakdown;
 	}
 
 	public calculateWarehouseCapacity(): number {

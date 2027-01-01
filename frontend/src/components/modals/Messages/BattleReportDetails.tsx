@@ -5,7 +5,7 @@ import { getTroopPresentation } from '@/components/shared/TroopCard/troopPresent
 import { useAuthStore } from '@/store/useAuthStore';
 import type { BattleReport } from './inbox';
 import { getReportSideLabels } from './reportSideLabels';
-import { parseBattleReport, type BattleTroop, type BattleResource } from './parseBattleReport';
+import { parseBattleReport, readBattleMetadata, type BattleTroop, type BattleResource } from './parseBattleReport';
 import goldIcon from '@/assets/uiComponent/icons/gold.png';
 import woodIcon from '@/assets/uiComponent/icons/wood.png';
 import oreIcon from '@/assets/uiComponent/icons/stone.png';
@@ -108,7 +108,7 @@ function outcome(title: string) {
 export default function BattleReportDetails({ report }: { report: BattleReport }) {
   const possessions = useAuthStore(state => state.profile?.possessions);
   const parsed = parseBattleReport(report.text);
-  if (!parsed) return <div className={styles.details}><p className={styles.raw}>{report.text}</p></div>;
+  if (!parsed) return <div className={styles.details}><p className={styles.raw}>{readBattleMetadata(report.text).body || report.text}</p></div>;
   const result = outcome(report.title);
   const sides = getReportSideLabels(parsed, possessions?.map(p => p.cellKey) ?? []);
   // A cleared lair is already expressed by the battle result and needs no separate message.

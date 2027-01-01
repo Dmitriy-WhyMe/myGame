@@ -106,3 +106,101 @@
   color: #f9e3bc
   white-space: pre-line
   line-height: 1.65
+
+.tools
+    position: sticky
+    top: 0
+    z-index: 1
+    padding: 6px 8px
+    background: $modalSurface
+    border: 1px solid $modalBorder
+    border-radius: 6px
+
+    button
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        gap: 6px
+        min-height: 32px
+        padding: 4px 10px
+        color: $modalText
+        background: $modalSurface
+        border: 1px solid $modalBorder
+        border-radius: 5px
+        font: inherit
+        font-size: $text-sm
+        font-weight: 700
+
+        &:hover:not(:disabled)
+            background: $gameUiText
+
+        &:disabled
+            opacity: .48
+            cursor: default
+
+    .deleteAll
+        margin-left: auto
+
+    .danger
+        color: white
+        background: $primary
+        border-color: $primary
+
+        &:hover:not(:disabled)
+            background: $modalText
+
+.commands, .confirm
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 6px
+
+.confirm strong
+    margin-right: auto
+    font-size: $text-sm
+
+.pick
+    display: grid
+    place-items: center
+    width: 30px
+    min-height: 44px
+    cursor: pointer
+
+    input
+        width: 17px
+        height: 17px
+        margin: 0
+        accent-color: $modalText
+        cursor: pointer
+
+.deleteError
+    margin: 0
+    color: #78251e
+    font-weight: 700
+
+.filter
+    display: flex
+    align-items: center
+    flex-wrap: wrap
+    gap: 6px
+    font-size: $text-sm
+    font-weight: 700
+
+    select
+        min-height: 32px
+        max-width: 100%
+        padding: 4px 8px
+        color: $modalText
+        background: $modalSurface
+        border: 1px solid $modalBorder
+        border-radius: 5px
+        font: inherit
+        cursor: pointer
+
+.filterHint
+    margin: -4px 0 0
+    font-size: $text-xs
+
+@media (max-width: $sm)
+    .filter
+        flex-basis: 100%

@@ -66,3 +66,17 @@ test('fails closed on malformed/truncated/duplicate fields, impossible totals an
     example.concat('\nДобыча: нет')
   ]) assert.equal(parseBattleReport(malformed), null);
 });
+
+test('explicit battle kind is parsed only from first canonical metadata line and not shown as a note', () => {
+  for (const [kind, label] of [['monster','Монстры'], ['player','Игроки']]) {
+    const parsed = parseBattleReport('Тип боя: '+label+'\r\n'+example);
+    assert.equal(parsed.kind, kind);
+    assert.deepEqual(parsed.notes, parseBattleReport(example).notes);
+    assert.deepEqual(parsed.defenders, parseBattleReport(example).defenders);
+  }
+  assert.equal(parseBattleReport(example).kind, undefined);
+  const failed = parseBattleReport('Тип боя: Монстры\nОткуда: A\nЦель: B\nНе удалось.');
+  assert.equal(failed.kind, 'monster');
+  assert.deepEqual(failed.notes, ['Не удалось.']);
+  assert.equal(parseBattleReport(example+'\nТип боя: Игроки').kind, undefined);
+});

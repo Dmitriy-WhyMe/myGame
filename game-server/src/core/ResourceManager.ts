@@ -1,3 +1,5 @@
+import { isStorageAllocation, warehouseLimits } from './storageAllocation';
+import type { StorageAllocation, ResourceProductionBreakdown } from '../types/resources.types';
 import { getVarsResource } from '../config/resource/loader';
 import { ConstructionCost } from '../types/buildings.types';
 import {
@@ -18,7 +20,10 @@ export class ResourceManager {
 	// capacityAll храним отдельно, а лимиты по ресурсам выводим из него
 	private capacityAll = 0;
 
-	constructor(initialResources?: PlayerResources) {
+	private storageAllocation: StorageAllocation | null;
+
+	constructor(initialResources?: PlayerResources, allocation?: StorageAllocation) {
+		this.storageAllocation = isStorageAllocation(allocation) ? { ...allocation } : null;
 		this.resources = initialResources
 			? this.cloneResources(initialResources)
 			: this.initializeResources();
@@ -64,21 +69,16 @@ export class ResourceManager {
 		return Math.max(0, base * mult);
 	}
 
-	private calcSplitCapacity(capacityAll: number): number {
-		// поровну распределяем между 3 ресурсами
-		return capacityAll / 3;
-	}
-
 	// IMPORTANT: ресурсы НЕ обрезаем НИКОГДА. Только обновляем maxCapacity.
 	private applyCapacityAll(capacityAll: number): void {
 		this.capacityAll = Math.max(0, capacityAll);
 
-		const perResource = this.calcSplitCapacity(this.capacityAll);
+		const limits = warehouseLimits(this.capacityAll, this.storageAllocation);
 
 		for (const type of Object.values(ResourceType)) {
 			const res = this.resources[type];
 			if (!res) continue;
-			res.maxCapacity = perResource;
+			res.maxCapacity = limits[type];
 		}
 	}
 
@@ -148,7 +148,9 @@ export class ResourceManager {
 		this.lastProductionUpdate = now;
 	}
 
-	public setProductionRates(productions: Record<ResourceType, number>): void {
+	private productionBreakdown: ResourceProductionBreakdown = { gold: [], wood: [], ore: [] };
+
+	public setProductionRates(productions: ResourceProductionBreakdown): void {
 		const { resource } = this.getVarsResourceConfig();
 
 		for (const type of Object.values(ResourceType)) {
@@ -176,12 +178,21 @@ export class ResourceManager {
 					break;
 			}
 
-			const buildingsProduction = productions[type] ?? 0;
+			const buildings = productions[type];
+			const buildingsProduction = buildings.reduce((sum, source) => sum + source.productionPerHour, 0);
+			this.productionBreakdown[type] = [
+				{ buildingId: null, level: null, title: 'Базовое производство', productionPerHour: baseProduction * baseMultiplierProductionPerHour },
+				...buildings.map(source => ({ ...source, productionPerHour: source.productionPerHour * baseMultiplierProductionPerHour })),
+			];
 
 			res.productionPerHour =
 				(baseProduction + buildingsProduction) *
 				baseMultiplierProductionPerHour;
 		}
+	}
+
+	public getProductionBreakdown(): ResourceProductionBreakdown {
+		return this.productionBreakdown;
 	}
 
 	public getAllResources(): PlayerResources {
@@ -316,6 +327,16 @@ export class ResourceManager {
 	public reloadCapacityFromConfig(): void {
 		this.updateProduction();
 		this.applyCapacityAll(this.calcEffectiveCapacityAll());
+	}
+
+	// Called synchronously after a durable commit; production was settled immediately before staging.
+	public setStorageAllocation(allocation: StorageAllocation): void {
+		this.storageAllocation = { ...allocation };
+		this.applyCapacityAll(this.capacityAll);
+	}
+
+	public getStorageAllocation(): StorageAllocation | null {
+		return this.storageAllocation ? { ...this.storageAllocation } : null;
 	}
 
 	public getCapacityAll(): number {

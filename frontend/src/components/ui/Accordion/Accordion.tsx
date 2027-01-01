@@ -5,6 +5,8 @@ export interface AccordionItem {
   id: string;
   title: ReactNode | ((open: boolean) => ReactNode);
   expandable?: boolean;
+  /** Optional independent action, rendered beside (not inside) the summary. */
+  trailing?: ReactNode;
   meta?: ReactNode;
   content: ReactNode;
 }
@@ -33,7 +35,7 @@ export default function Accordion({ items, ariaLabel, variant = 'default' }: Acc
           return <li key={item.id} className={styles.staticItem}>{title}</li>;
         }
         return (
-          <li key={item.id}>
+          <li key={item.id} className={item.trailing != null ? styles.withTrailing : undefined}>
             <details className={styles.item} open={open}>
               <summary onClick={event => {
                 // A summary is natively focusable and activates with Enter/Space.
@@ -46,6 +48,7 @@ export default function Accordion({ items, ariaLabel, variant = 'default' }: Acc
               </summary>
               {open && item.content}
             </details>
+            {item.trailing}
           </li>
         );
       })}

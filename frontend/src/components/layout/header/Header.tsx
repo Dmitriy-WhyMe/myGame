@@ -15,12 +15,12 @@ const Header = () => {
 
   const {
     gold, wood, ore, goldPerHour, woodPerHour, orePerHour,
-    goldMax, woodMax, oreMax, warehouseCapacity,
+    goldMax, woodMax, oreMax,
   } = useResources();
   const { total, free, workers, perHour, max } = usePeople();
 
   const getValueClassName = (value: number, maxValue: number) =>
-    [styles.resourceValue, value === maxValue && styles.danger, value > maxValue && styles.error]
+    [styles.resourceValue, value === Math.floor(maxValue) && styles.danger, value > Math.floor(maxValue) && styles.error]
       .filter(Boolean).join(' ');
 
   const resourcePanel = (label: string, icon: string, value: number, maxValue: number) => (
@@ -36,13 +36,13 @@ const Header = () => {
   return (
     <header className={styles.header}>
       <div className={styles.hud}>
-        <Tooltip className={styles.tooltipTrigger} content={<><p><b>Золото</b></p>{goldPerHour > 0 && <p>Добывается: +{goldPerHour}/ч</p>}<p>Вместимость склада: {Math.round(warehouseCapacity / 3)}</p></>}>
+        <Tooltip className={styles.tooltipTrigger} content={<><p><b>Золото</b></p>{goldPerHour > 0 && <p>Добывается: +{goldPerHour}/ч</p>}<p>Вместимость склада: {Math.floor(goldMax)}</p></>}>
           {resourcePanel('Золото', GoldIcon, gold, goldMax)}
         </Tooltip>
-        <Tooltip className={styles.tooltipTrigger} content={<><p><b>Дерево</b></p>{woodPerHour > 0 && <p>Добывается: +{woodPerHour}/ч</p>}<p>Вместимость склада: {Math.round(warehouseCapacity / 3)}</p></>}>
+        <Tooltip className={styles.tooltipTrigger} content={<><p><b>Дерево</b></p>{woodPerHour > 0 && <p>Добывается: +{woodPerHour}/ч</p>}<p>Вместимость склада: {Math.floor(woodMax)}</p></>}>
           {resourcePanel('Дерево', WoodIcon, wood, woodMax)}
         </Tooltip>
-        <Tooltip className={styles.tooltipTrigger} content={<><p><b>Камень</b></p>{orePerHour > 0 && <p>Добывается: +{orePerHour}/ч</p>}<p>Вместимость склада: {Math.round(warehouseCapacity / 3)}</p></>}>
+        <Tooltip className={styles.tooltipTrigger} content={<><p><b>Камень</b></p>{orePerHour > 0 && <p>Добывается: +{orePerHour}/ч</p>}<p>Вместимость склада: {Math.floor(oreMax)}</p></>}>
           {resourcePanel('Камень', StoneIcon, ore, oreMax)}
         </Tooltip>
         <div className={`${styles.panel} ${styles.centerPanel}`} />

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import WarehousePanel from './WarehousePanel';
 import {
   Castle,
   ChevronLeft,
@@ -255,6 +256,8 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
   const closeModal = useModalStore((state) => state.closeModal);
   const openModal = useModalStore((state) => state.openModal);
   const profile = useAuthStore((s) => s.profile);
+  const possession = profile?.possessions?.find(p=>p.active) ?? profile?.possessions?.[0];
+  const [openedFor] = useState(()=>({profileId:profile?.id,possessionId:possession?.id}));
   const completedScienceLevels = useScienceStore((s) => s.completedScienceLevels);
   const scienceTree = useScienceStore((s) => s.scienceTree);
 
@@ -394,8 +397,11 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
     [titleBuilding, idBuilding],
   );
 
+  const central = idBuilding === 0;
+  const image = imageUrlBuilding || (central && currentBuildingLevel >= 1 && currentBuildingLevel <= 5
+    ? `/assets/buildings/Main/Главное здание - ${currentBuildingLevel} Уровень 1 Раса.webp` : undefined);
   return (
-    <div className={styles.ModalEnterBuilding}>
+    <div className={styles.ModalEnterBuilding} data-central={central || undefined}>
       <h2>
         {titleBuilding} [{currentBuildingLevel} ур]
       </h2>
@@ -407,9 +413,9 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
             <ChevronLeft size={32} strokeWidth={2.5} aria-hidden="true" />
           </button>
         )}
-        {imageUrlBuilding ? (
+        {image ? (
           <img
-            src={imageUrlBuilding}
+            src={image}
             alt=""
             loading="lazy"
             className={styles.ModalEnterBuilding__img}
@@ -432,6 +438,11 @@ const BuildingEnterModal = ({ content }: BuildingEnterModalProps) => {
         <MapPin size={18} aria-hidden="true" />
         Ячейка {numberCell}{typeCell === BuildingLocation.Township ? ' · Посёлок' : ''}
       </div>
+
+      {central && !isSpyView && (openedFor.profileId !== undefined && openedFor.possessionId !== undefined &&
+        openedFor.profileId === profile?.id && openedFor.possessionId === possession?.id
+        ? <WarehousePanel profileId={openedFor.profileId} possessionId={openedFor.possessionId}/>
+        : <p role="status">Владение изменилось. Откройте центральное здание заново.</p>)}
 
       <ExtractionInfo
         typeBuilding={typeBuilding}
